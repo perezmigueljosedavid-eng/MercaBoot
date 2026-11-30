@@ -109,10 +109,15 @@ export default function AcercaDe() {
       </Seccion>
 
       <Seccion titulo="Reglas de la comunidad">
-        <Punto>Trata con respeto a todas las personas, en los chats y en las reseñas.</Punto>
-        <Punto>Publica solo lo que de verdad vendes, con datos reales. No engañes con precios, pagos o enlaces.</Punto>
-        <Punto>Nada ilegal ni peligroso, y nada de spam o propaganda.</Punto>
-        <Punto>Si algo te molesta, mantén el dedo sobre un mensaje o usa el menú ⋮ del chat para reportar o bloquear. Los reportes los revisa quien administra Mercaboot.</Punto>
+        <Punto>No insultes, amenaces, acoses ni discrimines a nadie, ni en los chats ni en las reseñas.</Punto>
+        <Punto>Nada de propaganda ni de mensajes repetidos que no tengan que ver con comprar o vender.</Punto>
+        <Punto>No engañes: publica solo lo que de verdad vendes, con precios y datos reales. No pidas dinero de forma rara ni te hagas pasar por otra persona.</Punto>
+        <Punto>Nada de contenido sexual, violento o ilegal, ni de cosas que la ley prohíbe vender.</Punto>
+        <Punto>No escribas reseñas falsas, ni para subir ni para bajar la calificación de un negocio.</Punto>
+        <Punto>
+          Si algo te molesta, mantén el dedo sobre un mensaje o usa el menú ⋮ del chat para reportar o bloquear. Los reportes los revisa quien administra Mercaboot. Quien rompa estas reglas puede ser bloqueado, tener su
+          contenido borrado o su cuenta suspendida.
+        </Punto>
       </Seccion>
 
       <Seccion titulo="Créditos">

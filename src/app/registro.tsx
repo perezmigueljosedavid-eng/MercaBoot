@@ -162,6 +162,10 @@ export default function Registro() {
             onPress={() => void Linking.openURL(URL_PRIVACIDAD).catch(() => {})}
           >
             política de privacidad
+          </T>{' '}
+          y las{' '}
+          <T size={12} weight={700} color={C.green} accessibilityRole="link" onPress={() => router.push('/acerca-de')}>
+            reglas de la comunidad
           </T>
           .
         </T>

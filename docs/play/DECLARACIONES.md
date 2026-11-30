@@ -60,6 +60,13 @@ Ver **`SEGURIDAD-DE-DATOS.md`** (respuestas ya hechas, pregunta por pregunta).
 Google exige que las apps con IA generativa **dejen reportar** lo que genera. Mercaboot ya lo tiene: cada receta de IA trae **«Reportar esta receta»** (la receta se quita de la pantalla al instante y llega a revisión). En la ficha de la tienda se avisa que algunas recetas las escribe una IA.
 - Cómo revisar los reportes: `docs/MODERACION.md` (sección «Recetas escritas por la IA»).
 
+## 8 bis · Contenido que escribe la gente (chat, reseñas, descripciones)
+Google tiene una política para apps donde las personas escriben cosas (lo llama «contenido generado por los usuarios»). No es un formulario aparte, pero el revisor la mira, y la pregunta de moderación del cuestionario de clasificación (sección 4) depende de esto. Mercaboot ya cumple:
+- **Aceptar reglas antes de publicar algo:** al crear la cuenta, la pantalla dice «Al crearla aceptas la política de privacidad y las reglas de la comunidad» (las dos son enlaces).
+- **Reglas que definen lo prohibido:** «Acerca de Mercaboot → Reglas de la comunidad» (insultos, spam, engaños, contenido sexual, violento o ilegal, reseñas falsas) y lo que pasa a quien las rompa.
+- **Reportar y bloquear dentro de la app:** mensajes, personas, negocios, reseñas y recetas de IA se pueden reportar; las personas se pueden bloquear.
+- **Moderación continua:** alguien revisa los reportes. Ese alguien eres tú: `docs/MODERACION.md` explica cómo, y conviene hacerlo **cada semana** mientras la app esté publicada.
+
 ## 9 · Funciones financieras
 **«Mi app no ofrece ninguna función financiera».** Mercaboot **no cobra, no mueve dinero y no guarda tarjetas**: solo muestra al cliente los datos de transferencia del negocio y cada pago se hace fuera de la app.
 

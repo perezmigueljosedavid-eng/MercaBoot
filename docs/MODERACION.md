@@ -228,6 +228,8 @@ Mercaboot es para que los vecinos encuentren lo que necesitan en los negocios de
 
 Quien rompa estas reglas puede ser bloqueado por otras personas, tener su contenido borrado o su cuenta suspendida.
 
+La app las muestra en «Acerca de Mercaboot → Reglas de la comunidad», y la pantalla de crear cuenta dice «Al crearla aceptas la política de privacidad y las reglas de la comunidad» (Google Play pide que se acepten las reglas antes de que la persona pueda escribir o publicar algo). Si cambias las reglas aquí, cámbialas también en la app: una prueba automática revisa que digan lo mismo.
+
 ## 6. Cómo se instala en la base de datos
 
 El archivo [`supabase/actualizacion-v2-reportes.sql`](../supabase/actualizacion-v2-reportes.sql) crea las dos tablas (`bloqueos` y

@@ -146,3 +146,31 @@ test('la ficha de la tienda respeta los límites de Google Play', () => {
   const todo = ['titulo.txt', 'descripcion-corta.txt', 'descripcion-completa.txt', 'novedades.txt'].map(ficha).join('\n');
   assert.ok(!/\b(el mejor|la mejor|número 1|no\.? ?1|#1|gratis para siempre|descarga ya|★|⭐)/i.test(todo), 'la ficha tiene frases que Google puede rechazar');
 });
+
+test('al crear la cuenta se aceptan las reglas de la comunidad, y la app y MODERACION.md las dicen igual', () => {
+  // Google Play (contenido que escribe la gente): hay que aceptar las reglas antes de publicar algo, y las reglas tienen que definir lo prohibido.
+  const leerApp = (...partes) => fs.readFileSync(path.join(raiz, 'src', ...partes), 'utf8');
+  const registro = leerApp('app', 'registro.tsx');
+  assert.match(registro, /Al crearla aceptas la/);
+  assert.match(registro, /reglas de la comunidad/);
+  assert.match(registro, /router\.push\('\/acerca-de'\)/);
+  // «Acerca de» se abre desde el registro, o sea sin haber iniciado sesión
+  assert.match(leerApp('app', '_layout.tsx'), /PANTALLAS_PUBLICAS = new Set\(\[[^\]]*'acerca-de'/);
+
+  const acerca = leerApp('app', 'acerca-de.tsx').replace(/\s+/g, ' ');
+  const moderacion = fs.readFileSync(path.join(raiz, 'docs', 'MODERACION.md'), 'utf8');
+  // Cada regla del documento tiene su par en la pantalla (la primera frase es la de la app; la segunda, la del documento)
+  const reglas = [
+    ['No insultes, amenaces, acoses ni discrimines', 'Insultar, amenazar, acosar o discriminar'],
+    ['propaganda ni de mensajes repetidos', 'Mandar propaganda o mensajes repetidos'],
+    ['te hagas pasar por otra persona', 'hacerse pasar por otra persona'],
+    ['contenido sexual, violento o ilegal', 'Publicar contenido sexual, violento o ilegal'],
+    ['reseñas falsas', 'Escribir reseñas falsas'],
+    ['su cuenta suspendida', 'su cuenta suspendida'],
+  ];
+  for (const [enLaApp, enElDocumento] of reglas) {
+    assert.ok(acerca.includes(enLaApp), `«Acerca de» no dice: ${enLaApp}`);
+    assert.ok(moderacion.includes(enElDocumento), `MODERACION.md no dice: ${enElDocumento}`);
+  }
+  assert.ok(acerca.includes('reportar o bloquear'), '«Acerca de» tiene que decir cómo reportar y bloquear');
+});
