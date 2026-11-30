@@ -22,7 +22,14 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
+      # Ojo: el repositorio trae un archivo viejo con signos de interrogacion en el nombre (de septiembre) que Windows no puede crear,
+      # asi que un checkout completo se detiene en Windows. Aqui solo se bajan los dos archivos de la herramienta.
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/crear-llave-de-subida.ps1
+            scripts/crear-llave-de-subida.bat
+          sparse-checkout-cone-mode: false
 
       - uses: actions/setup-java@v4
         with:
@@ -41,6 +48,11 @@ jobs:
             exit 1
           }
           Write-Host ('OK: sin errores de sintaxis (PowerShell {0})' -f $PSVersionTable.PSVersion)
+          # Huella de los archivos tal como los baja Windows (para compararla con la de la copia que tiene David en su computadora)
+          foreach ($nombre in @('crear-llave-de-subida.ps1', 'crear-llave-de-subida.bat')) {
+            $h = (Get-FileHash (Join-Path $PWD ('scripts\' + $nombre)) -Algorithm SHA256).Hash.ToLower()
+            Write-Host ('SHA-256 {0}: {1}' -f $nombre, $h)
+          }
           # El .bat tiene que apuntar al programa que esta a su lado
           $bat = Get-Content (Join-Path $PWD 'scripts\crear-llave-de-subida.bat') -Raw
           if ($bat -notmatch 'crear-llave-de-subida\.ps1') { Write-Host 'ERROR: el .bat no llama a crear-llave-de-subida.ps1'; exit 1 }
