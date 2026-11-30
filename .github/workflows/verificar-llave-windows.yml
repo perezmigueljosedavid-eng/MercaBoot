@@ -23,13 +23,29 @@ jobs:
     timeout-minutes: 15
     steps:
       # Ojo: el repositorio trae un archivo viejo con signos de interrogacion en el nombre (de septiembre) que Windows no puede crear,
-      # asi que un checkout completo se detiene en Windows. Aqui solo se bajan los dos archivos de la herramienta.
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            scripts/crear-llave-de-subida.ps1
-            scripts/crear-llave-de-subida.bat
-          sparse-checkout-cone-mode: false
+      # asi que ni siquiera un checkout parcial funciona en Windows. Por eso aqui no se hace checkout: se bajan solo los dos archivos
+      # de la herramienta por la API de GitHub, igual que estan en este commit, y se les pone el fin de linea de Windows (CRLF)
+      # que les pone .gitattributes cuando se bajan de GitHub.
+      - name: Bajar los dos archivos de la herramienta
+        shell: powershell
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+          New-Item -ItemType Directory -Force -Path (Join-Path $PWD 'scripts') | Out-Null
+          $cab = @{ Authorization = ('Bearer ' + $env:GH_TOKEN); Accept = 'application/vnd.github.raw+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
+          foreach ($nombre in @('crear-llave-de-subida.ps1', 'crear-llave-de-subida.bat')) {
+            $url = 'https://api.github.com/repos/' + $env:REPO + '/contents/scripts/' + $nombre + '?ref=' + $env:SHA
+            $destino = Join-Path $PWD ('scripts\' + $nombre)
+            Invoke-WebRequest -Uri $url -Headers $cab -OutFile $destino -UseBasicParsing
+            $texto = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($destino))
+            $texto = $texto -replace "(?<!`r)`n", "`r`n"
+            [IO.File]::WriteAllBytes($destino, [Text.Encoding]::UTF8.GetBytes($texto))
+            $archivo = Get-Item $destino
+            Write-Host ('OK: {0} ({1} bytes)' -f $nombre, $archivo.Length)
+          }
 
       - uses: actions/setup-java@v4
         with:
