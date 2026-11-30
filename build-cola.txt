@@ -1,0 +1,300 @@
+> Task :react-native-async-storage_async-storage:checkReleaseAarMetadata
+> Task :react-native-async-storage_async-storage:stripReleaseDebugSymbols NO-SOURCE
+> Task :react-native-async-storage_async-storage:copyReleaseJniLibsProjectAndLocalJars
+> Task :react-native-async-storage_async-storage:extractDeepLinksForAarRelease
+> Task :react-native-async-storage_async-storage:extractReleaseAnnotations
+> Task :react-native-async-storage_async-storage:mergeReleaseConsumerProguardFiles
+> Task :react-native-async-storage_async-storage:mergeReleaseJavaResource
+> Task :react-native-async-storage_async-storage:syncReleaseLibJars
+> Task :expo-modules-core:syncReleaseLibJars
+> Task :react-native-async-storage_async-storage:bundleReleaseLocalLintAar
+> Task :react-native-masked-view_masked-view:checkReleaseAarMetadata
+> Task :react-native-masked-view_masked-view:stripReleaseDebugSymbols NO-SOURCE
+> Task :react-native-masked-view_masked-view:copyReleaseJniLibsProjectAndLocalJars
+> Task :react-native-masked-view_masked-view:extractDeepLinksForAarRelease
+> Task :react-native-svg:checkReleaseAarMetadata
+> Task :react-native-svg:stripReleaseDebugSymbols NO-SOURCE
+> Task :react-native-svg:copyReleaseJniLibsProjectAndLocalJars
+> Task :react-native-svg:extractDeepLinksForAarRelease
+> Task :react-native-masked-view_masked-view:extractReleaseAnnotations
+> Task :react-native-masked-view_masked-view:mergeReleaseConsumerProguardFiles
+> Task :react-native-masked-view_masked-view:mergeReleaseJavaResource
+> Task :react-native-svg:extractReleaseAnnotations
+> Task :react-native-svg:mergeReleaseConsumerProguardFiles
+> Task :react-native-svg:mergeReleaseJavaResource
+> Task :react-native-masked-view_masked-view:syncReleaseLibJars
+> Task :react-native-masked-view_masked-view:bundleReleaseLocalLintAar
+> Task :react-native-worklets:configureCMakeRelWithDebInfo[armeabi-v7a]
+> Task :expo-log-box:checkReleaseAarMetadata
+> Task :expo-log-box:stripReleaseDebugSymbols NO-SOURCE
+> Task :expo-log-box:copyReleaseJniLibsProjectAndLocalJars
+> Task :expo-log-box:extractDeepLinksForAarRelease
+> Task :expo-log-box:extractReleaseAnnotations
+> Task :expo-log-box:mergeReleaseConsumerProguardFiles
+> Task :expo-log-box:mergeReleaseJavaResource
+> Task :expo-log-box:syncReleaseLibJars
+> Task :react-native-svg:syncReleaseLibJars
+> Task :expo-log-box:bundleReleaseLocalLintAar
+> Task :react-native-svg:bundleReleaseLocalLintAar
+> Task :expo-dom-webview:checkReleaseAarMetadata
+> Task :expo-dom-webview:stripReleaseDebugSymbols NO-SOURCE
+> Task :expo-dom-webview:copyReleaseJniLibsProjectAndLocalJars
+> Task :expo-dom-webview:extractDeepLinksForAarRelease
+> Task :expo-constants:checkReleaseAarMetadata
+> Task :expo-constants:stripReleaseDebugSymbols NO-SOURCE
+> Task :expo-constants:copyReleaseJniLibsProjectAndLocalJars
+> Task :expo-constants:extractDeepLinksForAarRelease
+> Task :expo-constants:extractReleaseAnnotations
+> Task :expo-constants:mergeReleaseConsumerProguardFiles
+> Task :expo-constants:mergeReleaseJavaResource
+> Task :expo-dom-webview:extractReleaseAnnotations
+> Task :expo-dom-webview:mergeReleaseConsumerProguardFiles
+> Task :expo-constants:syncReleaseLibJars
+> Task :expo-constants:bundleReleaseLocalLintAar
+> Task :expo-dom-webview:mergeReleaseJavaResource
+> Task :expo-constants:writeReleaseLintModelMetadata
+> Task :expo-log-box:writeReleaseLintModelMetadata
+> Task :expo-dom-webview:syncReleaseLibJars
+> Task :expo-modules-core:writeReleaseLintModelMetadata
+> Task :expo:writeReleaseLintModelMetadata
+> Task :react-native-async-storage_async-storage:lintVitalAnalyzeRelease SKIPPED
+> Task :expo-dom-webview:bundleReleaseLocalLintAar
+> Task :react-native-async-storage_async-storage:writeReleaseLintModelMetadata
+> Task :react-native-reanimated:writeReleaseLintModelMetadata
+> Task :expo-dom-webview:writeReleaseLintModelMetadata
+> Task :react-native-svg:writeReleaseLintModelMetadata
+> Task :react-native-masked-view_masked-view:lintVitalAnalyzeRelease SKIPPED
+> Task :react-native-gesture-handler:writeReleaseLintModelMetadata
+> Task :react-native-safe-area-context:lintVitalAnalyzeRelease SKIPPED
+> Task :react-native-masked-view_masked-view:writeReleaseLintModelMetadata
+> Task :react-native-screens:lintVitalAnalyzeRelease SKIPPED
+> Task :react-native-safe-area-context:writeReleaseLintModelMetadata
+> Task :react-native-svg:lintVitalAnalyzeRelease SKIPPED
+> Task :react-native-screens:writeReleaseLintModelMetadata
+> Task :react-native-masked-view_masked-view:generateReleaseLintVitalModel
+> Task :react-native-async-storage_async-storage:generateReleaseLintVitalModel
+> Task :react-native-safe-area-context:generateReleaseLintVitalModel
+> Task :react-native-screens:generateReleaseLintVitalModel
+> Task :app:parseReleaseIntegrityConfig
+> Task :react-native-svg:generateReleaseLintVitalModel
+> Task :app:validateSigningRelease
+> Task :expo:bundleReleaseAar
+> Task :app:compressReleaseAssets
+> Task :app:sdkReleaseDependencyData
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:optimizeReleaseResources
+> Task :expo-constants:bundleReleaseAar
+> Task :expo-constants:mergeReleaseResources
+> Task :expo-constants:verifyReleaseResources
+> Task :expo-constants:assembleRelease
+> Task :expo-dom-webview:bundleReleaseAar
+> Task :expo-dom-webview:mergeReleaseResources
+> Task :expo-dom-webview:verifyReleaseResources
+> Task :expo-dom-webview:assembleRelease
+> Task :expo-log-box:bundleReleaseAar
+> Task :expo-log-box:mergeReleaseResources
+> Task :expo:mergeReleaseResources
+> Task :expo-log-box:verifyReleaseResources
+> Task :expo-log-box:assembleRelease
+> Task :expo-modules-core:mergeReleaseResources
+> Task :expo:verifyReleaseResources
+> Task :expo:assembleRelease
+> Task :react-native-async-storage_async-storage:bundleReleaseAar
+> Task :react-native-async-storage_async-storage:mergeReleaseResources
+> Task :expo-modules-core:verifyReleaseResources
+> Task :react-native-async-storage_async-storage:verifyReleaseResources
+> Task :react-native-async-storage_async-storage:assembleRelease
+> Task :react-native-masked-view_masked-view:bundleReleaseAar
+> Task :react-native-gesture-handler:mergeReleaseResources
+> Task :app:minifyReleaseWithR8
+> Task :react-native-masked-view_masked-view:mergeReleaseResources
+> Task :react-native-masked-view_masked-view:verifyReleaseResources
+> Task :react-native-masked-view_masked-view:assembleRelease
+> Task :react-native-gesture-handler:verifyReleaseResources
+> Task :react-native-safe-area-context:bundleReleaseAar
+> Task :react-native-reanimated:mergeReleaseResources
+> Task :react-native-safe-area-context:mergeReleaseResources
+> Task :react-native-worklets:buildCMakeRelWithDebInfo[armeabi-v7a][worklets]
+> Task :react-native-reanimated:verifyReleaseResources
+> Task :react-native-screens:bundleReleaseAar
+> Task :react-native-safe-area-context:verifyReleaseResources
+> Task :react-native-safe-area-context:assembleRelease
+> Task :react-native-svg:bundleReleaseAar
+> Task :react-native-svg:mergeReleaseResources
+> Task :react-native-screens:mergeReleaseResources
+> Task :react-native-svg:verifyReleaseResources
+> Task :react-native-svg:assembleRelease
+> Task :react-native-screens:verifyReleaseResources
+> Task :react-native-screens:assembleRelease
+> Task :react-native-worklets:externalNativeBuildRelease
+> Task :react-native-worklets:generateJsonModelRelease
+> Task :react-native-worklets:prefabReleaseConfigurePackage
+> Task :react-native-worklets:prefabReleasePackage
+> Task :react-native-worklets:mergeReleaseJniLibFolders
+> Task :react-native-worklets:mergeReleaseNativeLibs
+> Task :react-native-worklets:copyReleaseJniLibsProjectOnly
+> Task :react-native-worklets:createFullJarRelease
+> Task :react-native-worklets:extractProguardFiles
+> Task :expo-modules-core:configureCMakeRelWithDebInfo[arm64-v8a]
+> Task :react-native-reanimated:configureCMakeRelWithDebInfo[arm64-v8a]
+> Task :react-native-reanimated:configureCMakeRelWithDebInfo[armeabi-v7a]
+> Task :react-native-reanimated:generateJsonModelRelease
+> Task :react-native-reanimated:prefabReleaseConfigurePackage
+> Task :react-native-worklets:generateReleaseLintModel
+> Task :app:configureCMakeRelWithDebInfo[arm64-v8a]
+> Task :app:configureCMakeRelWithDebInfo[armeabi-v7a]
+> Task :react-native-gesture-handler:configureCMakeRelWithDebInfo[arm64-v8a]
+> Task :react-native-gesture-handler:configureCMakeRelWithDebInfo[armeabi-v7a]
+> Task :react-native-worklets:prepareLintJarForPublish
+> Task :react-native-worklets:checkReleaseAarMetadata
+> Task :react-native-worklets:stripReleaseDebugSymbols
+> Task :react-native-worklets:copyReleaseJniLibsProjectAndLocalJars
+> Task :react-native-worklets:extractDeepLinksForAarRelease
+> Task :react-native-worklets:extractReleaseAnnotations
+> Task :react-native-worklets:mergeReleaseConsumerProguardFiles
+> Task :react-native-worklets:mergeReleaseJavaResource
+> Task :react-native-worklets:syncReleaseLibJars
+> Task :react-native-worklets:bundleReleaseLocalLintAar
+> Task :react-native-worklets:writeReleaseLintModelMetadata
+> Task :react-native-worklets:lintVitalAnalyzeRelease SKIPPED
+> Task :react-native-worklets:generateReleaseLintVitalModel
+> Task :react-native-worklets:bundleReleaseAar
+> Task :expo-modules-core:buildCMakeRelWithDebInfo[arm64-v8a]
+> Task :react-native-worklets:mergeReleaseResources
+> Task :react-native-reanimated:buildCMakeRelWithDebInfo[arm64-v8a][reanimated]
+> Task :react-native-worklets:verifyReleaseResources
+> Task :react-native-worklets:assembleRelease
+> Task :expo-modules-core:configureCMakeRelWithDebInfo[armeabi-v7a]
+> Task :expo-modules-core:buildCMakeRelWithDebInfo[armeabi-v7a]
+> Task :expo-modules-core:mergeReleaseNativeLibs
+> Task :expo-modules-core:generateReleaseLintModel
+> Task :expo-constants:generateReleaseLintModel
+> Task :expo-modules-core:copyReleaseJniLibsProjectOnly
+> Task :expo-dom-webview:generateReleaseLintModel
+> Task :expo-log-box:generateReleaseLintModel
+> Task :expo-modules-core:stripReleaseDebugSymbols
+> Task :expo-modules-core:copyReleaseJniLibsProjectAndLocalJars
+> Task :expo-modules-core:bundleReleaseLocalLintAar
+> Task :expo-constants:lintVitalAnalyzeRelease SKIPPED
+> Task :expo-dom-webview:lintVitalAnalyzeRelease SKIPPED
+> Task :expo-log-box:lintVitalAnalyzeRelease SKIPPED
+> Task :expo-modules-core:lintVitalAnalyzeRelease SKIPPED
+> Task :expo-constants:generateReleaseLintVitalModel
+> Task :expo-dom-webview:generateReleaseLintVitalModel
+> Task :expo-log-box:generateReleaseLintVitalModel
+> Task :expo-modules-core:generateReleaseLintVitalModel
+> Task :expo-modules-core:bundleReleaseAar
+> Task :expo-modules-core:assembleRelease
+> Task :expo:generateReleaseLintModel
+> Task :expo:lintVitalAnalyzeRelease SKIPPED
+> Task :expo:generateReleaseLintVitalModel
+> Task :react-native-reanimated:buildCMakeRelWithDebInfo[armeabi-v7a][reanimated]
+> Task :react-native-reanimated:externalNativeBuildRelease
+> Task :react-native-reanimated:prefabReleasePackage
+> Task :react-native-reanimated:mergeReleaseNativeLibs
+> Task :react-native-reanimated:copyReleaseJniLibsProjectOnly
+> Task :react-native-reanimated:generateReleaseLintModel
+> Task :react-native-reanimated:stripReleaseDebugSymbols
+> Task :react-native-reanimated:copyReleaseJniLibsProjectAndLocalJars
+> Task :react-native-reanimated:bundleReleaseLocalLintAar
+> Task :react-native-reanimated:lintVitalAnalyzeRelease SKIPPED
+> Task :react-native-reanimated:generateReleaseLintVitalModel
+> Task :react-native-gesture-handler:buildCMakeRelWithDebInfo[arm64-v8a]
+> Task :react-native-reanimated:bundleReleaseAar
+> Task :react-native-reanimated:assembleRelease
+> Task :react-native-gesture-handler:buildCMakeRelWithDebInfo[armeabi-v7a]
+> Task :react-native-gesture-handler:mergeReleaseNativeLibs
+> Task :app:buildCMakeRelWithDebInfo[arm64-v8a]
+> Task :react-native-gesture-handler:generateReleaseLintModel
+> Task :react-native-gesture-handler:stripReleaseDebugSymbols
+> Task :react-native-gesture-handler:copyReleaseJniLibsProjectAndLocalJars
+> Task :react-native-gesture-handler:bundleReleaseLocalLintAar
+> Task :react-native-gesture-handler:copyReleaseJniLibsProjectOnly
+> Task :react-native-gesture-handler:lintVitalAnalyzeRelease SKIPPED
+> Task :react-native-gesture-handler:generateReleaseLintVitalModel
+> Task :react-native-gesture-handler:bundleReleaseAar
+> Task :react-native-gesture-handler:assembleRelease
+> Task :app:buildCMakeRelWithDebInfo[armeabi-v7a]
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:compileReleaseArtProfile
+> Task :app:mergeReleaseNativeLibs
+> Task :app:stripReleaseDebugSymbols
+> Task :app:buildReleasePreBundle
+> Task :app:extractReleaseNativeSymbolTables
+> Task :app:mergeReleaseNativeDebugMetadata
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+> Task :app:packageReleaseBundle
+> Task :app:signReleaseBundle
+> Task :app:produceReleaseBundleIdeListingFile
+> Task :app:createReleaseBundleListingFileRedirect
+> Task :app:bundleRelease
+
+[Incubating] Problems report is available at: file:///home/runner/work/MercaBoot/MercaBoot/android/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 17m 43s
+665 actionable tasks: 665 executed
+paquete=com.mercaboot.v2 · versionCode=9 · targetSdk=36
+✓ Firma, paquete, versión y Android objetivo en orden.
+✓ Permisos en orden (APK): CAMERA, INTERNET, ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION, POST_NOTIFICATIONS.
+== Mercaboot-v2-revision.apk ==
+  arm64-v8a: 29 bibliotecas (64 bits, se revisan)
+  armeabi-v7a: 29 bibliotecas (32 bits, solo informativo)
+  • lib/armeabi-v7a/libappmodules.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libbarhopper_v3.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libc++_shared.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libexpo-modules-core.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libexpo-modules-jsi.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libexpo-modules-v2.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libexpo-modules-worklets.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libfbjni.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libgesturehandler.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libhermestooling.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libhermesvm.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libjsi.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libreact_codegen_rngesturehandler_codegen.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libreact_codegen_rnscreens.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libreact_codegen_safeareacontext.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libreactnative.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libreanimated.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/librnscreens.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libworklets.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  ✓ Todas las bibliotecas de 64 bits están alineadas a 16 KB o más.
+== Mercaboot-v2.aab ==
+  arm64-v8a: 29 bibliotecas (64 bits, se revisan)
+  armeabi-v7a: 29 bibliotecas (32 bits, solo informativo)
+  • lib/armeabi-v7a/libappmodules.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libbarhopper_v3.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libc++_shared.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libexpo-modules-core.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libexpo-modules-jsi.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libexpo-modules-v2.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libexpo-modules-worklets.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libfbjni.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libgesturehandler.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libhermestooling.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libhermesvm.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libjsi.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libreact_codegen_rngesturehandler_codegen.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libreact_codegen_rnscreens.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libreact_codegen_safeareacontext.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libreactnative.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libreanimated.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/librnscreens.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  • lib/armeabi-v7a/libworklets.so: alineación de 4096 bytes (debe ser 16384 o más) (32 bits: no cuenta para Google Play)
+  ✓ Todas las bibliotecas de 64 bits están alineadas a 16 KB o más.
+60442342 res/zq.xml (OK - compressed)
+60442656 res/zw.9.png (OK)
+60444206 res/zz.xml (OK - compressed)
+60444656 resources.arsc (OK)
+Verification successful

@@ -1,0 +1,27 @@
+== firma del AAB ==
+Owner: CN=Mercaboot PRUEBA NO SUBIR, O=Autoprueba, C=MX
+Issuer: CN=Mercaboot PRUEBA NO SUBIR, O=Autoprueba, C=MX
+Serial number: 1d1d3f5daff36473
+Valid from: Mon Nov 30 22:50:29 UTC 2026 until: Fri Apr 17 22:50:29 UTC 2054
+	 SHA1: 51:EB:BD:93:B7:8C:50:6A:40:37:33:15:97:A7:FC:F8:26:C1:A3:1C
+	 SHA256: 3F:14:D9:77:5E:D7:FA:DF:A2:83:5E:C9:0E:0C:25:4B:D1:B4:68:23:A9:DA:C7:D9:73:9A:B3:82:03:DF:AD:31
+Signature algorithm name: SHA384withRSA
+Subject Public Key Algorithm: 2048-bit RSA key
+== apksigner (APK de revisión) ==
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V2 Signer: certificate DN: CN=Mercaboot PRUEBA NO SUBIR, O=Autoprueba, C=MX
+V2 Signer: certificate SHA-256 digest: 3f14d9775ed7fadfa2835ec90e0c254bd1b46823a9dac7d9739ab38203dfad31
+V2 Signer: certificate SHA-1 digest: 51ebbd93b78c506a4037331597a7fcf826c1a31c
+== aapt2 (APK de revisión) ==
+package: name='com.mercaboot.v2' versionCode='9' versionName='5.0.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+targetSdkVersion:'36'
+application-label:'Mercaboot 2'
+native-code: 'arm64-v8a' 'armeabi-v7a'

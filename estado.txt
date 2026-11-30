@@ -1,0 +1,9 @@
+resultado: success
+firma: prueba
+avisos-al-telefono: true
+corrida: 1
+commit: e9a3c2dc7ceca0ac3f4cd44173124b89ad3be766
+rama: version-2
+fecha: 2026-11-30T23:08:53Z
+config-lista: true
+pasos: nube=success llave=success instalar=success iconos=success tipos=success prebuild=success firma-proyecto=success permisos-proyecto=success gradle=success nombres=success revisar=success permisos-apk=success paginas-16kb=success
