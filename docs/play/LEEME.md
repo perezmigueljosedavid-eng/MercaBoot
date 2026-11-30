@@ -83,6 +83,8 @@ Google exige una **dirección web pública** con la política de privacidad y ot
 
 > ⚠️ **Nunca subas** el archivo `PRUEBA-NO-SUBIR-a-Google-Play-aab`. La primera vez que subes un `.aab`, Google recuerda *esa* llave como la tuya para siempre.
 
+> ⚠️ **En tu teléfono:** si tienes instalada la APK de pruebas «Mercaboot 2» (la del enlace `v2-apk` de GitHub), **desinstálala antes** de instalar la de Play Store. Están firmadas con llaves distintas y Android no deja poner una encima de la otra. No pierdes tus datos: viven en la nube; solo tendrás que volver a iniciar sesión.
+
 ### H · Prueba cerrada y producción 👤 (14 días + ≈ 7) → guía: `PRUEBA-CERRADA.md`
 Cuenta personal = Google pide **12 probadores inscritos 14 días seguidos** antes de dejarte publicar para todos. Consigue **15 a 20** (para que, aunque se salgan algunos, queden 12). Al día 14 pides el acceso a producción y Google responde casi siempre en 7 días o menos.
 
