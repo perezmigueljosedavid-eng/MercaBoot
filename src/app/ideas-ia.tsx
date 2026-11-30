@@ -3,17 +3,19 @@ import { Pressable, ScrollView, ScrollViewInstance, TextInput, View } from 'reac
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { bienvenida, responder, responderConRecetaIA, responderSinRecetaIA } from '../ia/motor';
-import type { Bloque } from '../ia/vista';
+import { textoDeReceta } from '../ia/reporteIA';
+import type { Bloque, RecetaVista } from '../ia/vista';
 import { crearAlerta, quitarAlerta } from '../lib/alertas';
 import { avisosDisponibles, leerLocal } from '../lib/avisosTelefono';
 import { registrarSinResultado } from '../lib/busquedas';
 import { borrarHistorial, guardarHistorial, Historial, historialDe, historialVacio } from '../lib/historialIA';
-import { cargarRecetasIA, pedirRecetaIA } from '../lib/recetaIA';
+import { cargarRecetasIA, olvidarRecetaIA, pedirRecetaIA } from '../lib/recetaIA';
 import { useCatalogo } from '../lib/usarDatos';
 import { useStore } from '../store';
 import { Bloques } from '../ui/Bloques';
 import { Icon } from '../ui/Icon';
 import { BackBtn, Chip, Screen } from '../ui/kit';
+import { ReportarHoja, type ObjetoReportado } from '../ui/Reportar';
 import { T } from '../ui/T';
 import { C, FONT } from '../ui/theme';
 
@@ -45,6 +47,8 @@ export default function IdeasIA() {
   const [texto, setTexto] = useState('');
   /** Lo que se muestra mientras se prepara la respuesta; vacío si no se está esperando nada. */
   const [pensando, setPensando] = useState<string | null>(null);
+  /** La receta de la IA que la persona está reportando (la hoja de reporte se abre mientras haya una). */
+  const [reportando, setReportando] = useState<ObjetoReportado | null>(null);
   const cuentaId = cuenta?.id ?? 'anonimo';
 
   const [h, setH] = useState<Historial>(() => {
@@ -133,6 +137,41 @@ export default function IdeasIA() {
     enviar(a);
   }, [params.antojo, params.t, enviar, poner]);
 
+  /** Cambia la receta reportada, en toda la charla, por un aviso corto: la receta ya no se ve. */
+  const quitarRecetaReportada = useCallback(
+    (clave: string) => {
+      void olvidarRecetaIA(clave);
+      const act = hRef.current;
+      poner({
+        ...act,
+        turnos: act.turnos.map((t) =>
+          t.quien === 'ia'
+            ? {
+                ...t,
+                bloques: t.bloques.map(
+                  (b): Bloque =>
+                    b.t === 'receta' && b.receta.claveIA === clave
+                      ? { t: 'texto', texto: 'Quité esa receta porque la reportaste. Gracias por avisarnos: la vamos a revisar.' }
+                      : b,
+                ),
+              }
+            : t,
+        ),
+      });
+    },
+    [poner],
+  );
+
+  /** «Reportar esta receta»: abre la hoja de reporte con la receta tal como se ve. */
+  const reportarReceta = useCallback(
+    (r: RecetaVista) => {
+      const clave = r.claveIA;
+      if (!clave) return;
+      setReportando({ tipo: 'receta_ia', id: clave, queSe: 'esta receta', titulo: r.nombre, contenido: textoDeReceta(r), onListo: () => quitarRecetaReportada(clave) });
+    },
+    [quitarRecetaReportada],
+  );
+
   function reiniciar() {
     charla.current += 1;
     borrarHistorial(cuentaId);
@@ -208,7 +247,7 @@ export default function IdeasIA() {
               </T>
             </View>
           ) : (
-            <Bloques key={t.id} bloques={t.bloques} hayProductos={hayProductos} onElegir={enviar} />
+            <Bloques key={t.id} bloques={t.bloques} hayProductos={hayProductos} onElegir={enviar} onReportarReceta={reportarReceta} />
           ),
         )}
         {pensando ? (
@@ -251,6 +290,7 @@ export default function IdeasIA() {
           </Pressable>
         </View>
       </View>
+      <ReportarHoja objeto={reportando} onCerrar={() => setReportando(null)} />
     </Screen>
   );
 }

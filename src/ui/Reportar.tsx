@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { MAX_DETALLE, MOTIVOS, reportar, type MotivoDeReporte, type TipoDeReporte } from '../lib/seguridad';
+import { MOTIVOS_RECETA_IA, type MotivoRecetaIA } from '../ia/reporteIA';
+import { MAX_DETALLE, MOTIVOS, reportar, reportarRecetaIA, type MotivoDeReporte, type TipoDeReporte } from '../lib/seguridad';
 import { Hoja } from './Hoja';
 import { Icon } from './Icon';
 import { Btn, Field } from './kit';
@@ -9,10 +10,16 @@ import { C } from './theme';
 
 /** Lo que se va a reportar. */
 export interface ObjetoReportado {
-  tipo: TipoDeReporte;
+  /** Algo de la gente (un mensaje, una reseña…) o una receta que escribió la IA («receta_ia»; en ese caso `id` es la clave de la receta). */
+  tipo: TipoDeReporte | 'receta_ia';
   id: string;
   /** Con palabras de la gente: «este mensaje», «esta reseña», «a Lupita»… */
   queSe: string;
+  /** Solo para recetas de la IA: su nombre y la receta en una línea (se guardan con el reporte). */
+  titulo?: string;
+  contenido?: string;
+  /** Se llama cuando el reporte ya quedó enviado (por ejemplo, para quitar la receta de la pantalla). */
+  onListo?: () => void;
 }
 
 /**
@@ -29,7 +36,9 @@ export function ReportarHoja({ objeto, onCerrar }: { objeto: ObjetoReportado | n
 }
 
 function Formulario({ objeto, onCerrar }: { objeto: ObjetoReportado; onCerrar: () => void }) {
-  const [motivo, setMotivo] = useState<MotivoDeReporte | null>(null);
+  const esReceta = objeto.tipo === 'receta_ia';
+  const motivos: { clave: MotivoDeReporte | MotivoRecetaIA; etiqueta: string; ayuda: string }[] = esReceta ? MOTIVOS_RECETA_IA : MOTIVOS;
+  const [motivo, setMotivo] = useState<MotivoDeReporte | MotivoRecetaIA | null>(null);
   const [detalle, setDetalle] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
@@ -39,10 +48,18 @@ function Formulario({ objeto, onCerrar }: { objeto: ObjetoReportado; onCerrar: (
     if (!motivo || enviando) return;
     setEnviando(true);
     setError('');
-    const err = await reportar(objeto.tipo, objeto.id, motivo, detalle);
+    // Los motivos de cada lista son los que acepta la base de datos para ese tipo de reporte
+    const err =
+      objeto.tipo === 'receta_ia'
+        ? await reportarRecetaIA(objeto.id, objeto.titulo ?? '', objeto.contenido ?? '', motivo as MotivoRecetaIA, detalle)
+        : await reportar(objeto.tipo, objeto.id, motivo as MotivoDeReporte, detalle);
     setEnviando(false);
-    if (err) setError(err);
-    else setListo(true);
+    if (err) {
+      setError(err);
+    } else {
+      setListo(true);
+      objeto.onListo?.();
+    }
   }
 
   if (listo) {
@@ -55,7 +72,9 @@ function Formulario({ objeto, onCerrar }: { objeto: ObjetoReportado; onCerrar: (
           Gracias por avisarnos
         </T>
         <T size={14} lh={1.5} color={C.muted} style={{ textAlign: 'center' }}>
-          Recibimos tu reporte y lo vamos a revisar. Si no quieres seguir recibiendo mensajes de esa persona, también puedes bloquearla desde el chat.
+          {esReceta
+            ? 'Recibimos tu reporte y lo vamos a revisar. Ya quitamos esa receta de tu teléfono y no te la volveremos a mostrar.'
+            : 'Recibimos tu reporte y lo vamos a revisar. Si no quieres seguir recibiendo mensajes de esa persona, también puedes bloquearla desde el chat.'}
         </T>
         <Btn label="Listo" h={50} onPress={onCerrar} style={{ alignSelf: 'stretch' }} />
       </View>
@@ -68,7 +87,7 @@ function Formulario({ objeto, onCerrar }: { objeto: ObjetoReportado; onCerrar: (
         ¿Qué pasa con {objeto.queSe}?
       </T>
       <View style={{ gap: 8 }}>
-        {MOTIVOS.map((m) => {
+        {motivos.map((m) => {
           const elegido = motivo === m.clave;
           return (
             <Pressable
@@ -116,7 +135,7 @@ function Formulario({ objeto, onCerrar }: { objeto: ObjetoReportado; onCerrar: (
         multiline
         h={80}
         maxLength={MAX_DETALLE}
-        placeholder="Por ejemplo: me insultó dos veces"
+        placeholder={esReceta ? 'Por ejemplo: dice que el pollo se come crudo' : 'Por ejemplo: me insultó dos veces'}
       />
       {error ? (
         <T size={13} weight={600} color={C.red} accessibilityRole="alert">
@@ -125,7 +144,7 @@ function Formulario({ objeto, onCerrar }: { objeto: ObjetoReportado; onCerrar: (
       ) : null}
       <Btn label={enviando ? 'Enviando…' : 'Enviar reporte'} h={50} disabled={!motivo || enviando} onPress={() => void enviar()} />
       <T size={12} lh={1.4} color={C.muted} style={{ textAlign: 'center' }}>
-        Tu reporte es privado: la otra persona no se entera de que fuiste tú.
+        {esReceta ? 'Tu reporte es privado. Lo usamos para mejorar las recetas que escribe la IA.' : 'Tu reporte es privado: la otra persona no se entera de que fuiste tú.'}
       </T>
     </ScrollView>
   );

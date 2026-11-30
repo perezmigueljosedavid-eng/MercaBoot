@@ -24,8 +24,25 @@ const NECESARIOS_PROYECTO = [
 // En el APK ya armado también está el que agrega la librería de avisos (en el proyecto todavía no aparece, se suma al armar).
 const NECESARIOS_APK = [...NECESARIOS_PROYECTO, ['android.permission.POST_NOTIFICATIONS', 'los avisos (Android 13 en adelante)']];
 
-// Bloqueados a propósito: la app no graba audio.
-const BLOQUEADOS_A_PROPOSITO = new Set(['android.permission.RECORD_AUDIO']);
+// Bloqueados a propósito: la app no graba audio ni dibuja encima de otras apps.
+const BLOQUEADOS_A_PROPOSITO = new Set(['android.permission.RECORD_AUDIO', 'android.permission.SYSTEM_ALERT_WINDOW']);
+
+// Permisos que la app NO debe pedir nunca: no los usa y Google Play los revisa con lupa (o los rechaza). Si una librería nueva
+// los agrega sin avisar, la compilación se detiene para que se bloqueen en app.json → android.blockedPermissions.
+const PROHIBIDOS = [
+  ['android.permission.SYSTEM_ALERT_WINDOW', 'dibujar encima de otras apps; la app no lo usa'],
+  ['android.permission.RECORD_AUDIO', 'grabar audio; la app no tiene micrófono'],
+  ['android.permission.ACCESS_BACKGROUND_LOCATION', 'ubicación en segundo plano; la app solo la usa con la app abierta'],
+  ['android.permission.MANAGE_EXTERNAL_STORAGE', 'acceso a todos los archivos; Google Play casi nunca lo permite'],
+  ['android.permission.QUERY_ALL_PACKAGES', 'ver todas las apps instaladas; Google Play lo restringe'],
+  ['android.permission.REQUEST_INSTALL_PACKAGES', 'instalar otras apps; Google Play lo restringe'],
+  ['android.permission.READ_SMS', 'leer mensajes de texto; Google Play lo restringe'],
+  ['android.permission.RECEIVE_SMS', 'recibir mensajes de texto; Google Play lo restringe'],
+  ['android.permission.READ_CALL_LOG', 'leer el historial de llamadas; Google Play lo restringe'],
+  ['android.permission.READ_CONTACTS', 'leer los contactos; la app no los usa'],
+  ['android.permission.READ_MEDIA_IMAGES', 'ver todas las fotos; basta el selector de fotos de Android'],
+  ['android.permission.READ_MEDIA_VIDEO', 'ver todos los videos; basta el selector de Android'],
+];
 
 const args = process.argv.slice(2);
 const modoApk = args[0] === '--apk';
@@ -73,6 +90,14 @@ for (const [permiso, para] of necesarios) {
   } else {
     fallas.push(`${corto} no está en ${modoApk ? 'el APK' : 'el proyecto'} y la app lo necesita para ${para}.`);
   }
+}
+
+for (const [permiso, porQue] of PROHIBIDOS) {
+  if (!declarados.has(permiso)) continue;
+  fallas.push(
+    `${permiso.replace('android.permission.', '')} está en ${modoApk ? 'el APK' : 'el proyecto'} y no debe estar: pide ${porQue}. ` +
+      'Se bloquea en app.json, en android.blockedPermissions (con el nombre completo, por ejemplo "android.permission.SYSTEM_ALERT_WINDOW").',
+  );
 }
 
 const inesperados = [...bloqueados].filter((p) => !BLOQUEADOS_A_PROPOSITO.has(p) && !necesarios.some(([n]) => n === p));

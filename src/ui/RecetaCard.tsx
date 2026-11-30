@@ -124,11 +124,14 @@ export function RecetaCard({
   receta,
   verPasos,
   hayProductos,
+  onReportar,
 }: {
   receta: RecetaVista;
   verPasos: boolean;
   /** Si todavía no hay productos publicados no se marca nada como "falta". */
   hayProductos: boolean;
+  /** Si se da, las recetas que escribió la IA muestran «Reportar esta receta» (Google Play lo pide para todo lo que genera la IA). */
+  onReportar?: (receta: RecetaVista) => void;
 }) {
   const [abierta, setAbierta] = useState(verPasos);
   const mejor = receta.mejorTienda;
@@ -236,6 +239,19 @@ export function RecetaCard({
             <T size={12} lh={1.4} color={C.amberDeep}>
               {receta.aviso}
             </T>
+          ) : null}
+          {receta.ia && receta.claveIA && onReportar ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Reportar esta receta escrita por la IA"
+              hitSlop={10}
+              onPress={() => onReportar(receta)}
+              style={{ alignSelf: 'flex-start', paddingVertical: 6 }}
+            >
+              <T size={12} weight={700} color={C.amberDeep} style={{ textDecorationLine: 'underline' }}>
+                Reportar esta receta
+              </T>
+            </Pressable>
           ) : null}
         </View>
       ) : null}

@@ -256,6 +256,7 @@ export function vistaReceta(ev: Evaluada): RecetaVista {
     pasos: ev.r.pasos,
     tip: ev.r.tip,
     ia: ev.r.ia ? true : undefined,
+    claveIA: ev.r.ia ? ev.r.claveIA : undefined,
     aviso: ev.r.aviso || undefined,
     completa: ev.completa,
     faltan: ev.faltan.map((i) => i.txt),

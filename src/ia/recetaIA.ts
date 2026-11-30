@@ -85,7 +85,7 @@ export function recetaDesdeIA(json: RecetaIAJson, clave: string): Receta {
   const sab = json.sabores.map((s) => SABOR[s]).filter(Boolean).join('') || 'S';
   const mom = json.momentos.map((m) => MOMENTO[m]).filter(Boolean).join('') || 'c';
   const base = R(`ia-${hashCorto(clave)}`, json.nombre, sab, mom, json.minutos, json.porciones, '', ing, json.pasos, json.consejo || undefined);
-  return { ...base, ia: true, aviso: json.aviso || undefined };
+  return { ...base, ia: true, claveIA: clave, aviso: json.aviso || undefined };
 }
 
 /** ¿Lo que llegó parece una receta de la función? (para no fiarse de lo guardado en el teléfono) */

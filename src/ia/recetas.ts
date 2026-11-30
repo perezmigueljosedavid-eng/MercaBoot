@@ -88,6 +88,11 @@ export function registrarRecetaIA(clave: string, r: Receta): void {
 
 export const recetaIAPorClave = (clave: string): Receta | undefined => DE_IA.get(clave);
 
+/** Quita una receta de la IA de la memoria (por ejemplo, la que la persona reportó): no se vuelve a proponer. */
+export function quitarRecetaIA(clave: string): void {
+  if (DE_IA.delete(clave)) TODAS = null;
+}
+
 /** Las recetas escritas por la IA que se guardaron (para conservarlas en el teléfono). */
 export const recetasIAGuardadas = (): [clave: string, receta: Receta][] => [...DE_IA.entries()];
 

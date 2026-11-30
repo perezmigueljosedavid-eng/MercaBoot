@@ -1,0 +1,3 @@
+Disparador de compilación del AAB de «Mercaboot 2» (versión 2) para Google Play.
+Al subir cambios que incluyan este archivo, GitHub vuelve a armar el AAB (Actions → «Construir AAB para Google Play»).
+Compilación n.º 1 · Mercaboot 2 · autoprueba del flujo (firma temporal, revisión de 16 KB, permisos y botón «Reportar esta receta» de la IA; versionCode 9)

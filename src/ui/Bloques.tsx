@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import type { Bloque, DondeVista, GrupoIdeas, NegocioVista } from '../ia/vista';
+import type { Bloque, DondeVista, GrupoIdeas, NegocioVista, RecetaVista } from '../ia/vista';
 import { useStore } from '../store';
 import { AvisoFila, textoPrecio } from './bits';
 import { Icon } from './Icon';
@@ -115,11 +115,14 @@ export function Bloques({
   bloques,
   hayProductos,
   onElegir,
+  onReportarReceta,
 }: {
   bloques: Bloque[];
   hayProductos: boolean;
   /** Se llama con el texto de una idea que la persona toca. */
   onElegir?: (texto: string) => void;
+  /** Se llama cuando la persona toca «Reportar esta receta» en una receta escrita por la IA. */
+  onReportarReceta?: (receta: RecetaVista) => void;
 }) {
   return (
     <View style={{ gap: 10 }}>
@@ -149,7 +152,7 @@ export function Bloques({
               </View>
             );
           case 'receta':
-            return <RecetaCard key={i} receta={b.receta} verPasos={b.verPasos} hayProductos={hayProductos} />;
+            return <RecetaCard key={i} receta={b.receta} verPasos={b.verPasos} hayProductos={hayProductos} onReportar={onReportarReceta} />;
           case 'productos':
             return (
               <View key={i} style={{ gap: 6 }}>

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { MotivoRecetaIA } from '../ia/reporteIA';
 import { textoError } from './nube';
 import { supabase } from './supabase';
 
@@ -157,6 +158,28 @@ export async function reportar(tipo: TipoDeReporte, id: string, motivo: MotivoDe
   const nota = detalle?.trim().slice(0, MAX_DETALLE);
   try {
     const { data, error } = await supabase.rpc('reportar', { p_tipo: tipo, p_id: id, p_motivo: motivo, p_detalle: nota ? nota : null });
+    if (error) return motivoDeError(error);
+    return typeof data === 'string' && data ? data : null;
+  } catch (e) {
+    return textoError(e);
+  }
+}
+
+/**
+ * Reporta una receta que escribió la IA («Ideas para cocinar»). Google Play pide que lo que genera la IA se pueda reportar dentro de
+ * la app. `clave` identifica la receta, `titulo` es su nombre y `contenido` la receta en una línea (ver textoDeReceta).
+ * `null` = listo; si no, el motivo en español.
+ */
+export async function reportarRecetaIA(clave: string, titulo: string, contenido: string, motivo: MotivoRecetaIA, detalle?: string): Promise<string | null> {
+  const nota = detalle?.trim().slice(0, MAX_DETALLE);
+  try {
+    const { data, error } = await supabase.rpc('reportar_receta_ia', {
+      p_clave: clave,
+      p_titulo: titulo,
+      p_contenido: contenido,
+      p_motivo: motivo,
+      p_detalle: nota ? nota : null,
+    });
     if (error) return motivoDeError(error);
     return typeof data === 'string' && data ? data : null;
   } catch (e) {

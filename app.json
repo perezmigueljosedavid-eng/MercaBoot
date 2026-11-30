@@ -14,7 +14,10 @@
     },
     "android": {
       "package": "com.mercaboot.v2",
-      "versionCode": 8,
+      "versionCode": 9,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#1F7A4D",
         "foregroundImage": "./assets/adaptive-icon.png"
@@ -80,7 +83,8 @@
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
-      ]
+      ],
+      "./plugins/con-firma-de-subida.js"
     ]
   }
 }

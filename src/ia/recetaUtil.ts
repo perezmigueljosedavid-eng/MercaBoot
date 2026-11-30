@@ -38,6 +38,8 @@ export interface Receta {
   verduras: number;
   /** La escribió la IA de Mercaboot (no está revisada por el equipo): se muestra con una etiqueta. */
   ia?: boolean;
+  /** Solo en las de la IA: la clave con la que se pidió (sirve para reportarla y para quitarla del teléfono). */
+  claveIA?: string;
   /** Recordatorio de seguridad que se muestra junto a la receta (por ejemplo, cocer bien la carne). */
   aviso?: string;
 }

@@ -23,6 +23,7 @@ const SALIDA = path.join(carpeta, 'actualizacion-v2-todo.sql');
 // productos, receta-ia y v2-productos. Lo que falta, en este orden (cada parte solo depende de las anteriores):
 const PARTES = [
   ['actualizacion-v2-reportes.sql', 'Reportar y bloquear'],
+  ['actualizacion-v2-reportes-ia.sql', 'Reportar las recetas que escribe la IA'],
   ['actualizacion-v2-codigos.sql', 'Códigos de barras compartidos'],
   ['actualizacion-v2-boti.sql', 'Boti: lo que la gente busca y no encuentra'],
   ['actualizacion-v2-notificaciones.sql', 'Avisos al teléfono y alertas de productos'],

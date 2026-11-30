@@ -64,6 +64,8 @@ export interface RecetaVista {
   tip?: string;
   /** La escribió la IA de Mercaboot: se muestra con una etiqueta para que se revise antes de cocinar. */
   ia?: boolean;
+  /** Solo en las de la IA: con qué clave se pidió (para poder reportarla y quitarla del teléfono). */
+  claveIA?: string;
   /** Recordatorio de seguridad (por ejemplo, cocer bien la carne y el huevo). */
   aviso?: string;
   /** Todos los ingredientes principales se consiguen o ya se tienen. */

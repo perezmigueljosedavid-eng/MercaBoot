@@ -309,7 +309,7 @@ export function responderConRecetaIA(r: Receta, pedido: PeticionIA, cat: Catalog
 }
 
 /** Por qué no se pudo escribir la receta. */
-export type MotivoSinIA = 'no_es_comida' | 'sin_sesion' | 'limite' | 'limite_diario' | 'no_activada' | 'no_disponible';
+export type MotivoSinIA = 'no_es_comida' | 'sin_sesion' | 'limite' | 'limite_diario' | 'no_activada' | 'no_disponible' | 'oculta';
 
 const TEXTO_MOTIVO: Record<MotivoSinIA, (consulta: string) => string> = {
   no_es_comida: (c) => `«${c}» no me suena a un platillo ni a una bebida que se pueda preparar. Prueba con el nombre del platillo, por ejemplo «galletas de naranja» o «sopa de calabaza».`,
@@ -318,6 +318,7 @@ const TEXTO_MOTIVO: Record<MotivoSinIA, (consulta: string) => string> = {
   limite_diario: (c) => `Todavía no tengo la receta de «${c}». Hoy ya te escribí varias recetas nuevas y no puedo hacer más por hoy; mañana vuelvo a poder.`,
   no_activada: (c) => `Todavía no tengo la receta de «${c}». Escribir recetas nuevas con IA aún no está activado en esta versión de Mercaboot; mientras tanto puedo proponerte otras con lo que hay en las tiendas.`,
   no_disponible: (c) => `Todavía no tengo la receta de «${c}» y ahora no pude escribirla (puede ser la conexión o que el servicio esté ocupado). Inténtalo de nuevo en un rato.`,
+  oculta: (c) => `Quitaste la receta de «${c}» porque la reportaste, y no te la vuelvo a mostrar. Prueba con otro platillo o dime qué se te antoja y te propongo otras.`,
 };
 
 /** La respuesta provisional, con el motivo por el que no se pudo escribir la receta. */

@@ -1,0 +1,311 @@
+name: Construir AAB para Google Play
+
+# Arma el AAB de «Mercaboot 2» (versión 2): el archivo que se SUBE a Google Play Console (Google no acepta APK para apps nuevas).
+# Se ejecuta solo al subir cambios que incluyan el archivo «disparador-aab.txt» (para volver a armarlo, edita ese archivo en GitHub
+# y haz Commit) o con el botón «Run workflow». Resultado: en la página de la corrida, abajo, en «Artifacts».
+# El AAB NO se publica en Releases (es un archivo para Google Play, no para instalar).
+#
+# La firma («llave de subida»):
+#   · Con los secretos ANDROID_KEYSTORE_BASE64 y ANDROID_KEYSTORE_PASSWORD (los crea scripts/crear-llave-de-subida.ps1, ver
+#     docs/play/LLAVE-DE-SUBIDA.md) el AAB sale firmado con TU llave y el archivo se llama «Mercaboot-v2-AAB-para-Google-Play».
+#   · Sin esos secretos la corrida es una AUTOPRUEBA: se firma con una llave temporal que se crea en el momento, para comprobar que
+#     todo lo demás funciona. Ese archivo se llama «PRUEBA-NO-SUBIR…» y NO sirve para Google Play (no lo subas: Play recordaría esa llave
+#     temporal como tu llave de subida).
+#   · Los secretos nunca se imprimen ni se guardan en el repositorio. Si el archivo de llaves o la clave no abren, la corrida se
+#     detiene al inicio (no después de 20 minutos de compilación).
+#
+# Antes de entregar el AAB se revisa: que la firma sea la de subida (no la de prueba de Android), el paquete, la versión, que apunte
+# a Android 16 (API 36, lo que Google Play pide), los permisos y que las bibliotecas nativas de 64 bits estén alineadas a 16 KB.
+on:
+  workflow_dispatch:
+  push:
+    paths: [disparador-aab.txt]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-aab-v2
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Revisar la conexión con la base de datos (src/config.ts)
+        id: nube
+        run: node scripts/revisar-config.cjs 2>&1 | tee -a build.log
+
+      # La llave de subida va ANTES de todo lo largo: si el archivo o la clave están mal, se avisa en el primer minuto.
+      - name: Preparar la llave de subida (o una temporal de autoprueba)
+        id: llave
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_CLAVE: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          archivo="$RUNNER_TEMP/llave-de-subida.jks"
+          alias="mercaboot-upload"
+          if [ -n "$KS_B64" ] && [ -n "$KS_CLAVE" ]; then
+            printf '%s' "$KS_B64" | tr -d '\r\n ' | base64 -d > "$archivo" 2>/dev/null || {
+              echo "✗ El secreto ANDROID_KEYSTORE_BASE64 no es un texto base64 válido. Vuelve a correr scripts/crear-llave-de-subida.ps1 y pega TODO lo que copia." | tee -a build.log
+              exit 1
+            }
+            if ! keytool -list -keystore "$archivo" -storepass:env KS_CLAVE -alias "$alias" > "$RUNNER_TEMP/llave-lista.txt" 2>&1; then
+              echo "✗ No pude abrir la llave de subida: o el archivo (ANDROID_KEYSTORE_BASE64) está incompleto, o la clave (ANDROID_KEYSTORE_PASSWORD) no coincide, o el alias no es «$alias»." | tee -a build.log
+              exit 1
+            fi
+            echo "✓ Llave de subida real abierta correctamente (alias «$alias»)." | tee -a build.log
+            echo "tipo=real" >> "$GITHUB_OUTPUT"
+          else
+            echo "• Faltan los secretos ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD: AUTOPRUEBA con una llave temporal (el AAB NO sirve para Google Play)." | tee -a build.log
+            clave="$(openssl rand -hex 16)"
+            echo "::add-mask::$clave"
+            printf '%s' "$clave" > "$RUNNER_TEMP/llave-prueba.txt"
+            KS_PRUEBA="$clave" keytool -genkeypair -keystore "$archivo" -storetype PKCS12 -storepass:env KS_PRUEBA -keypass:env KS_PRUEBA \
+              -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Mercaboot PRUEBA NO SUBIR, O=Autoprueba, C=MX" > /dev/null 2>&1
+            echo "tipo=prueba" >> "$GITHUB_OUTPUT"
+          fi
+          # Aquí solo van el archivo y el alias (no son secretos). La CLAVE no se comparte con los demás pasos (por ejemplo, con los
+          # programas que instala «npm install»): solo la recibe el paso que compila, más abajo.
+          {
+            echo "MERCABOOT_LLAVE_ARCHIVO=$archivo"
+            echo "MERCABOOT_LLAVE_ALIAS=$alias"
+          } >> "$GITHUB_ENV"
+
+      # El servidor de GitHub ya trae el SDK de Android; solo hay que aceptar las licencias.
+      - name: Aceptar las licencias de Android
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Instalar dependencias
+        id: instalar
+        run: npm install --no-audit --no-fund 2>&1 | tee -a build.log
+
+      - name: Crear los íconos (carpeta assets)
+        id: iconos
+        run: |
+          mkdir -p "$RUNNER_TEMP/iconos"
+          (cd "$RUNNER_TEMP/iconos" && npm init -y >/dev/null && npm i sharp --no-audit --no-fund 2>&1 | tail -3)
+          NODE_PATH="$RUNNER_TEMP/iconos/node_modules" node scripts/hacer-iconos.cjs 2>&1 | tee -a build.log
+
+      - name: Revisar tipos (TypeScript)
+        id: tipos
+        continue-on-error: true
+        run: npx tsc --noEmit 2>&1 | tee -a build.log
+
+      # Avisos al teléfono: el archivo google-services.json NO es secreto, pero se guarda como secreto para no subirlo al repositorio.
+      - name: Avisos al teléfono (Firebase), si ya hay archivo
+        id: firebase
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
+            node scripts/revisar-firebase.cjs google-services.json com.mercaboot.v2 2>&1 | tee -a build.log
+            echo "con=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "• Sin el secreto GOOGLE_SERVICES_JSON: el AAB sale sin avisos al teléfono (todo lo demás funciona)." | tee -a build.log
+            echo "con=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # La variable MERCABOOT_LLAVE_ARCHIVO (puesta arriba) hace que plugins/con-firma-de-subida.js agregue la firma al proyecto.
+      - name: Generar el proyecto Android
+        id: prebuild
+        run: npx expo prebuild --platform android --no-install 2>&1 | tee -a build.log
+
+      - name: Comprobar que el proyecto quedó con la firma de subida (y no con la de prueba de Android)
+        id: firma-proyecto
+        run: |
+          g=android/app/build.gradle
+          grep -q 'System.getenv("MERCABOOT_LLAVE_ARCHIVO")' "$g" || { echo "✗ El proyecto no trae la firma de subida (falta el bloque en $g). Revisa plugins/con-firma-de-subida.js." | tee -a build.log; exit 1; }
+          # En buildTypes → release debe usarse la firma «release»
+          awk '/buildTypes[ \t]*\{/{b=1} b&&/release[ \t]*\{/{r=1} r&&/signingConfig /{print; exit}' "$g" | grep -q 'signingConfigs.release' \
+            || { echo "✗ La versión de tienda (release) sigue firmándose con la llave de prueba. Revisa plugins/con-firma-de-subida.js." | tee -a build.log; exit 1; }
+          echo "✓ La versión de tienda (release) usa la firma de subida." | tee -a build.log
+
+      - name: Revisar los permisos del proyecto
+        id: permisos-proyecto
+        run: node scripts/revisar-permisos.cjs android/app/src/main/AndroidManifest.xml 2>&1 | tee -a build.log
+
+      - name: Dar más memoria a Gradle
+        run: sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g/' android/gradle.properties
+
+      # Se arma el AAB (lo que se sube a Google Play) y, en la misma pasada, un APK de revisión firmado igual: las herramientas de Android
+      # leen mejor el APK para comprobar paquete, versión y permisos. El APK de revisión no se entrega.
+      - name: Compilar el AAB
+        id: gradle
+        working-directory: android
+        env:
+          # Solo este paso recibe la clave de la llave real (en la autoprueba se lee la temporal)
+          MERCABOOT_LLAVE_CLAVE: ${{ steps.llave.outputs.tipo == 'real' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+        run: |
+          if [ -z "$MERCABOOT_LLAVE_CLAVE" ]; then MERCABOOT_LLAVE_CLAVE="$(cat "$RUNNER_TEMP/llave-prueba.txt")"; export MERCABOOT_LLAVE_CLAVE; fi
+          ./gradlew bundleRelease assembleRelease --no-daemon --stacktrace -PreactNativeArchitectures=armeabi-v7a,arm64-v8a 2>&1 | tee -a ../build.log
+
+      - name: Poner nombres a los archivos
+        id: nombres
+        run: |
+          cp android/app/build/outputs/bundle/release/app-release.aab Mercaboot-v2.aab
+          cp android/app/build/outputs/apk/release/app-release.apk Mercaboot-v2-revision.apk
+          ls -l Mercaboot-v2.aab Mercaboot-v2-revision.apk
+
+      - name: Revisar la firma, el paquete y la versión
+        id: revisar
+        env:
+          TIPO_LLAVE: ${{ steps.llave.outputs.tipo }}
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          keytool -printcert -jarfile Mercaboot-v2.aab > firma-aab.txt 2>&1 || true
+          "$BT/apksigner" verify --verbose --print-certs Mercaboot-v2-revision.apk > apksigner.txt 2>&1 || true
+          "$BT/aapt2" dump badging Mercaboot-v2-revision.apk > badging.txt 2>&1 || true
+          {
+            echo "== firma del AAB =="
+            grep -E "^(Owner|Issuer|Serial|Valid from|Signature algorithm|Subject Public Key Algorithm)|SHA256:|SHA1:" firma-aab.txt || true
+            echo "== apksigner (APK de revisión) =="
+            head -12 apksigner.txt
+            echo "== aapt2 (APK de revisión) =="
+            grep -E "^package|sdkVersion|targetSdkVersion|application-label:|native-code" badging.txt || true
+          } 2>&1 | tee info-aab.txt
+
+          fallas=0
+          grep -q "^Verifies" apksigner.txt || { echo "✗ La firma del APK de revisión no se pudo verificar." | tee -a build.log; fallas=1; }
+          propietario="$(sed -n 's/^Owner: //p' firma-aab.txt | head -1)"
+          [ -n "$propietario" ] || { echo "✗ El AAB no trae ninguna firma." | tee -a build.log; fallas=1; }
+          if echo "$propietario" | grep -qi "Android Debug"; then
+            echo "✗ El AAB está firmado con la llave de PRUEBA de Android: Google Play lo rechazaría. Revisa plugins/con-firma-de-subida.js." | tee -a build.log; fallas=1
+          fi
+          if [ "$TIPO_LLAVE" = "real" ] && echo "$propietario" | grep -qi "PRUEBA"; then
+            echo "✗ Se esperaba la llave de subida real y el AAB trae la de autoprueba." | tee -a build.log; fallas=1
+          fi
+          hasta="$(sed -n 's/.*until: //p' firma-aab.txt | head -1)"
+          anio="$(echo "$hasta" | grep -oE '[0-9]{4}' | tail -1 || true)"
+          if [ -n "$anio" ] && [ "$anio" -lt 2034 ]; then
+            echo "✗ La llave vence en $anio; Google Play pide que sea válida al menos hasta octubre de 2033. Crea una nueva con scripts/crear-llave-de-subida.ps1." | tee -a build.log; fallas=1
+          fi
+
+          paquete="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" badging.txt)"
+          codigo="$(sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p" badging.txt)"
+          objetivo="$(sed -n "s/^targetSdkVersion:'\([0-9]*\)'.*/\1/p" badging.txt)"
+          [ "$paquete" = "com.mercaboot.v2" ] || { echo "✗ El paquete es «$paquete» y debe ser com.mercaboot.v2 (no se puede cambiar después de publicar)." | tee -a build.log; fallas=1; }
+          if [ -z "$objetivo" ] || [ "$objetivo" -lt 36 ]; then
+            echo "✗ La app apunta a Android API ${objetivo:-?}; Google Play pide API 36 o más para apps nuevas y actualizaciones." | tee -a build.log; fallas=1
+          fi
+          echo "paquete=$paquete · versionCode=$codigo · targetSdk=$objetivo" | tee -a build.log
+          [ "$fallas" -eq 0 ] || exit 1
+          echo "✓ Firma, paquete, versión y Android objetivo en orden." | tee -a build.log
+
+      - name: Comprobar los permisos (si falta o sobra alguno, no se entrega)
+        id: permisos-apk
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BT/aapt2" dump permissions Mercaboot-v2-revision.apk > permisos-aab.txt
+          node scripts/revisar-permisos.cjs --apk permisos-aab.txt 2>&1 | tee -a build.log
+
+      # Google Play rechaza el AAB si las bibliotecas nativas de 64 bits no están alineadas a 16 KB.
+      - name: Comprobar las páginas de 16 KB (si falla, no se entrega)
+        id: paginas
+        run: node scripts/revisar-16kb.cjs Mercaboot-v2-revision.apk Mercaboot-v2.aab 2>&1 | tee -a build.log | tee paginas-16kb.txt
+
+      - name: Alineación del zip a 16 KB (informativo)
+        continue-on-error: true
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BT/zipalign" -c -P 16 -v 4 Mercaboot-v2-revision.apk 2>&1 | tail -5 | tee -a build.log
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.llave.outputs.tipo == 'real' && steps.nube.outputs.lista == 'true' && 'Mercaboot-v2-AAB-para-Google-Play' || 'PRUEBA-NO-SUBIR-a-Google-Play-aab' }}
+          path: Mercaboot-v2.aab
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Resumen de la corrida
+        if: always()
+        env:
+          TIPO_LLAVE: ${{ steps.llave.outputs.tipo }}
+          CONFIG_LISTA: ${{ steps.nube.outputs.lista }}
+          CON_FIREBASE: ${{ steps.firebase.outputs.con }}
+          RESULTADO: ${{ job.status }}
+        run: |
+          {
+            echo "## AAB de Mercaboot 2 para Google Play"
+            echo
+            echo "- Resultado: **$RESULTADO**"
+            if [ "$TIPO_LLAVE" = "real" ]; then
+              echo "- Firma: **llave de subida real** (la tuya)"
+            else
+              echo "- Firma: **llave temporal de AUTOPRUEBA**: este archivo NO sirve para Google Play. Crea tu llave con \`scripts/crear-llave-de-subida.ps1\` (guía: docs/play/LLAVE-DE-SUBIDA.md)."
+            fi
+            [ "$CONFIG_LISTA" = "true" ] || echo "- ⚠ src/config.ts todavía tiene los datos de ejemplo: el AAB saldría sin base de datos."
+            echo "- Avisos al teléfono (Firebase): **${CON_FIREBASE:-no}**"
+            echo
+            if [ -f info-aab.txt ]; then echo '```'; cat info-aab.txt; echo '```'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar cómo terminó la corrida (rama «build-log-aab»)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULTADO: ${{ job.status }}
+          TIPO_LLAVE: ${{ steps.llave.outputs.tipo }}
+          P_NUBE: ${{ steps.nube.outcome }}
+          CONFIG_LISTA: ${{ steps.nube.outputs.lista }}
+          P_LLAVE: ${{ steps.llave.outcome }}
+          P_INSTALAR: ${{ steps.instalar.outcome }}
+          P_ICONOS: ${{ steps.iconos.outcome }}
+          P_TIPOS: ${{ steps.tipos.outcome }}
+          P_PREBUILD: ${{ steps.prebuild.outcome }}
+          P_FIRMA_PROYECTO: ${{ steps.firma-proyecto.outcome }}
+          P_PERMISOS_PROYECTO: ${{ steps.permisos-proyecto.outcome }}
+          P_GRADLE: ${{ steps.gradle.outcome }}
+          P_NOMBRES: ${{ steps.nombres.outcome }}
+          P_REVISAR: ${{ steps.revisar.outcome }}
+          P_PERMISOS_APK: ${{ steps.permisos-apk.outcome }}
+          P_PAGINAS: ${{ steps.paginas.outcome }}
+          CON_FIREBASE: ${{ steps.firebase.outputs.con }}
+        run: |
+          d="$(mktemp -d)"
+          {
+            echo "resultado: $RESULTADO"
+            echo "firma: ${TIPO_LLAVE:-ninguna}"
+            echo "avisos-al-telefono: ${CON_FIREBASE:-no}"
+            echo "corrida: ${{ github.run_number }}"
+            echo "commit: ${{ github.sha }}"
+            echo "rama: ${{ github.ref_name }}"
+            date -u +"fecha: %Y-%m-%dT%H:%M:%SZ"
+            echo "config-lista: ${CONFIG_LISTA:-no}"
+            echo "pasos: nube=$P_NUBE llave=$P_LLAVE instalar=$P_INSTALAR iconos=$P_ICONOS tipos=$P_TIPOS prebuild=$P_PREBUILD firma-proyecto=$P_FIRMA_PROYECTO permisos-proyecto=$P_PERMISOS_PROYECTO gradle=$P_GRADLE nombres=$P_NOMBRES revisar=$P_REVISAR permisos-apk=$P_PERMISOS_APK paginas-16kb=$P_PAGINAS"
+          } > "$d/estado.txt"
+          for f in info-aab.txt permisos-aab.txt paginas-16kb.txt; do
+            if [ -f "$f" ]; then cp "$f" "$d/$f"; fi
+          done
+          if [ -f build.log ]; then
+            tail -n 300 build.log > "$d/build-cola.txt"
+            grep -n -B2 -A14 -E "FAILURE: Build failed|What went wrong|^e: |error TS|npm error|ERR!|Error:|✗" build.log | head -n 400 > "$d/errores.txt" || true
+          fi
+          cd "$d"
+          git init -q -b build-log-aab
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Corrida #${{ github.run_number }}: $RESULTADO"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" HEAD:refs/heads/build-log-aab
