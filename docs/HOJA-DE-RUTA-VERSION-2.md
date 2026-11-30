@@ -78,12 +78,15 @@ Falta que el autor revise que las recetas tengan el sabor de la región.
 | Avisos de las tiendas favoritas y «ya hay…» de lo que la persona le pidió a Boti | ✅ 🔑 |
 | Pantalla **Perfil → «Avisos al teléfono»**: elegir qué recibir (mensajes, pedidos, avisos de favoritas) y «No molestar de noche» (10 pm a 7 am; los pedidos sí llegan) | ✅ |
 | Al tocar el aviso se abre ese chat o pedido | ✅ |
+| Botón **«Mandarme un aviso de prueba»** (Perfil → Avisos al teléfono): manda un aviso real al propio teléfono y, si algo falla, dice **en qué paso se atoró** (permiso de Android, Firebase, llave del servidor…) con palabras sencillas; incluye la lista «¿No te llegan? Revisa esto» (permisos, «No molestar», ahorro de batería de Xiaomi, Huawei, Oppo, Vivo y Samsung) | ✅ 🔑 |
+| Con la app abierta, el aviso también **salta arriba de la pantalla y suena** (antes, en Android, solo quedaba en la lista de avisos); solo se calla si la persona ya está viendo ese chat o pedido | ✅ |
 | Opción de **ocultar el texto** del mensaje en la pantalla bloqueada | ☐ Pendiente: la notificación muestra los primeros 140 caracteres del mensaje |
 | iPhone | ☐ Necesita una cuenta de pago de Apple |
 
 **Cómo funciona.** Alguien manda un mensaje → su app le avisa a la función `enviar-notificacion` → la función le pregunta a la base de datos si procede y a quién avisar (la base de datos decide, no la app)
 → le pide a Firebase (FCM v1) que toque el teléfono. Hay límites por persona y por día, y los teléfonos que ya no existen se borran solos.
-**Dormido por diseño:** si el APK se arma sin `google-services.json`, la app no pide permisos ni llama a la función; sin la llave `FCM_SERVICE_ACCOUNT`, la función no hace nada.
+**Dormido por diseño:** si el APK se arma sin `google-services.json`, la app no pide permisos ni llama a la función; sin la llave `FCM_SERVICE_ACCOUNT`, la función no hace nada (y si la llave está pero no es la correcta, lo dice: «llave_invalida»).
+**Para que ningún aviso se pierda:** la función pide el pase de Google **antes** de que la base de datos marque el hecho como «ya avisado» (si la llave no sirve, el aviso no se gasta), reintenta una vez si Firebase está saturado, y si Firebase rechaza algo deja en los registros **una palabra** que dice por qué (`SERVICE_DISABLED`, `PERMISSION_DENIED`, `SENDER_ID_MISMATCH`…), sin datos privados. Un problema de la llave **nunca** borra teléfonos de la lista; solo se borran los que Firebase dice que ya no existen.
 
 ### 2.4 Fase 4 · Boti con más funciones
 
@@ -152,9 +155,9 @@ Son cosas que un ingeniero de software agregaría para que la app sea segura y f
 - **Todo lo nuevo de la base de datos es solo aditivo** y está en **un solo archivo** (`supabase/actualizacion-v2-todo.sql`), que se arma con un script y se revisa solo (falla si alguien le agrega un `DROP` o un `TRUNCATE`). Se aplica en una sola operación y se puede repetir sin problema.
 - **Dormido por diseño:** lo que necesita una llave o una cuenta no falla ni estorba si no está; avisa con un texto amable.
 - **App aparte:** «Mercaboot 2» se instala junto a las otras dos y no las reemplaza; usa la misma base de datos y las mismas cuentas.
-- **Revisión en cada subida de código** (`.github/workflows/verificar.yml`): tipos, estilo, que no haya llaves secretas en la conexión y que el archivo único de la base de datos esté al día y solo agregue cosas. Si algo falla, GitHub marca la subida con una ✗ roja.
+- **Revisión en cada subida de código** (`.github/workflows/verificar.yml`): tipos, estilo, las pruebas automáticas de la carpeta `pruebas/` (`npm test`), que no haya llaves secretas en la conexión y que el archivo único de la base de datos esté al día y solo agregue cosas. Si algo falla, GitHub marca la subida con una ✗ roja.
 - **Revisiones en cada compilación:** tipos (`tsc`), datos de conexión sin llaves secretas, `google-services.json` del paquete correcto, **permisos de Android** (que no falte la cámara, internet, la ubicación ni los avisos, tanto en el proyecto como en el APK ya armado; si falta alguno, la corrida se detiene y no publica nada) y registro de cómo terminó cada corrida en la rama técnica `build-log-v2`.
-- **Pruebas automáticas** de la lógica y de la base de datos (sección 5). Se corrieron con programas de prueba aparte; pasarlos al repositorio para correrlos en cada subida está pendiente (sección 6).
+- **Pruebas automáticas** de la lógica y de la base de datos (sección 5). Las de los **avisos al teléfono** (35 pruebas, incluida la función real del servidor corriendo contra un Firebase y una base de datos de mentira) ya están en el repositorio (`pruebas/`, comando `npm test`) y corren en cada subida; las demás se corrieron con programas de prueba aparte y pasarlas al repositorio sigue pendiente (sección 6).
 
 ## 5. Pruebas
 
@@ -201,7 +204,7 @@ el cartel en PDF en un celular, el pago con un link real y la apariencia de las 
 | Avisos en iPhone | Necesita una cuenta de pago de Apple | Cuando haya cuenta |
 | Cobro con tarjeta integrado (camino B) | Obligaciones legales y fiscales, más trabajo | Solo si hay negocios reales que lo pidan |
 | Página web de la versión 2 | Hoy la web (iPhone, enlaces y QR) es la de la versión 4.3. Publicar la nueva reemplazaría la que usa la versión registrada | Decisión del autor |
-| Pruebas dentro del repositorio | Los programas de prueba de la sección 5 se corrieron desde un entorno de trabajo aparte; **no están en el repositorio**, así que hoy no se pueden volver a correr desde GitHub | Pasarlos a una carpeta `pruebas/` con un comando `npm test` y correrlos en cada subida. Ojo: la prueba de avisos depende de la hora (de 10 de la noche a 7 de la mañana entra «No molestar» y el aviso no sale), así que al pasarla hay que fijarle una hora de día |
+| Pruebas dentro del repositorio (las que faltan) | Las de los avisos al teléfono ya están en `pruebas/` (`npm test`, en cada subida). Las demás de la sección 5 (base de datos, catálogo, códigos, recetas…) se corrieron desde un entorno de trabajo aparte y **no están en el repositorio**, así que hoy no se pueden volver a correr desde GitHub | Pasarlas a `pruebas/`. Las de la base de datos necesitan un Postgres de prueba en la subida. Ojo: la prueba de avisos de la base de datos depende de la hora (de 10 de la noche a 7 de la mañana entra «No molestar» y el aviso no sale), así que al pasarla hay que fijarle una hora de día |
 | Panel para revisar reportes | Hoy se revisan en Supabase (tabla `reportes`) | Hacerlo si crece el uso |
 | `LICENSE` | Dice «versión final 4.3» | Decidir con INDAUTOR o un abogado si se registra la versión 2 (guía, sección 8) |
 
@@ -218,13 +221,13 @@ el cartel en PDF en un celular, el pago con un link real y la apariencia de las 
 |---|---|---|
 | `receta-ia` | Recetas con IA | Sí (dormida: falta `ANTHROPIC_API_KEY`) |
 | `foto-a-productos` | Lista de precios desde una foto | Sí (dormida: falta `ANTHROPIC_API_KEY`) |
-| `enviar-notificacion` | Avisos al teléfono | Sí (dormida: falta `FCM_SERVICE_ACCOUNT`) |
+| `enviar-notificacion` | Avisos al teléfono (y el aviso de prueba) | Sí, versión 2 del 30-nov-2026 (dormida: falta `FCM_SERVICE_ACCOUNT`) |
 
 **Cómo se aplicó (23 de noviembre de 2026).** El archivo único entró como **una sola migración**: o entraba todo o no entraba nada. Después se comprobó, solo leyendo, que la base real quedó igual a la copia local probada: las 26 funciones nuevas con las mismas definiciones y los mismos permisos, 9 tablas nuevas (26 tablas y 79 funciones en total) y los datos que ya había, intactos. El asesor de seguridad de Supabase solo marca avisos esperados: las funciones que la app usa a propósito con sesión iniciada (más 3 públicas para el registro que ya existían), un ajuste opcional que sigue pendiente en `lista_de_textos_cortos` y la protección contra contraseñas filtradas, que solo ofrece el plan de pago.
 
 **Un ajuste de seguridad antes de aplicarla.** Al probar la copia local con los mismos permisos por omisión que usa Supabase se vio que las funciones nuevas nacen abiertas para cualquiera con sesión iniciada, incluso las internas (las de ayuda y las de los disparadores). Las seis partes y el archivo único se corrigieron para cerrarlas y abrir solo las que usa la app (cambio guardado en el commit `adda722`).
 
-La APK vigente (código 7) se armó con el commit `6e509d3`; los cambios posteriores solo agregan documentación y archivos de la base de datos, no código de la app, así que **no hace falta armar otra APK**.
+La APK vigente (código 7) se armó con el commit `6e509d3` y **no trae avisos al teléfono** (se armó sin `google-services.json`). Hasta el 23-nov los cambios posteriores solo agregaron documentación y archivos de la base de datos; **desde el 30-nov sí cambia el código de la app** (pantalla de avisos con el botón de prueba y el arreglo de cómo se muestran los avisos). Esos cambios entran en la **próxima APK**, la que se arme con Firebase (guía, sección 4): no hace falta armar una antes.
 
 ## 8. Lo que no se agregará por ahora
 
@@ -288,3 +291,4 @@ Por eso la tarjeta solo conviene en pedidos grandes y la transferencia y el efec
 - **2026-11-23.** Entrega de la versión 2: el documento pasa de propuesta a estado real. Cada fase y mejora se marca como hecha, dormida, parcial o pendiente, se agregan las mejoras de ingeniería, las pruebas, el estado de la base de datos y los pendientes. La guía para activar lo que depende de cuentas del autor está en [GUIA-DE-ACTIVACION.md](GUIA-DE-ACTIVACION.md).
 - **2026-11-23 (noche).** Se encontró y corrigió que la primera APK no traía el permiso de la cámara (ver la sección 5). Cambios: `app.json` (código 7), revisión automática de permisos en cada compilación, texto de la Ayuda corregido («¿Qué se te antoja?» → «Pedir ideas») y este documento al día. Se quitó de pendientes el texto de la Ayuda.
 - **2026-11-23 (más tarde, de noche).** Se aplicó la actualización de la base de datos a la base real y se publicaron las funciones `enviar-notificacion` y `foto-a-productos`. Antes se encontró y corrigió que las funciones nuevas nacían abiertas para quien tiene sesión iniciada (sección 7). Este documento y la [guía de activación](GUIA-DE-ACTIVACION.md) pasan de «pendiente» a «aplicado». Cambios en archivos: las seis partes de `supabase/actualizacion-v2-*.sql`, `actualizacion-v2-todo.sql` y estos documentos; el código de la app no cambia.
+- **2026-11-30.** Revisión de punta a punta de los avisos al teléfono para que sí se vean en los teléfonos. Se corrigió en la app: con la app abierta el aviso no saltaba arriba de la pantalla (en Android, `shouldPlaySound` apagado lo impide), el permiso podía pedirse antes de que existieran los canales de aviso (Android 13 o más nuevo), se usan las funciones nuevas de Expo para abrir el aviso con el que se abrió la app, y si el servidor no tenía la llave de Firebase la app esperaba 6 horas para volver a intentar (ahora 10 minutos). Se agregó el botón **«Mandarme un aviso de prueba»** y la lista «¿No te llegan?». En la función del servidor: aviso de prueba solo al propio teléfono, pase de Google antes de gastar el «ya avisado», un reintento si Firebase está saturado, la palabra del rechazo en los registros y «llave_invalida». Se agregó la carpeta `pruebas/` con 35 pruebas automáticas (`npm test`, también en cada subida). Cambios en archivos: `src/lib/avisosTelefono.ts`, `src/lib/avisosLogica.ts` (nuevo), `src/app/avisos-telefono.tsx`, `supabase/functions/enviar-notificacion/`, `pruebas/`, `package.json`, `.github/workflows/verificar.yml` y estos documentos. La base de datos no cambia.

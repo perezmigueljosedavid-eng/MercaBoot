@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, View } from 'react-native';
 import { alertasEnMemoria, cargarAlertas, quitarAlerta, suscribirAlertas } from '../lib/alertas';
-import { activarAvisos, avisosDisponibles, desactivarAvisos, leerLocal, permisoConcedido } from '../lib/avisosTelefono';
+import { debeMostrarEjemplo, mensajeDePrueba, type ResultadoPrueba } from '../lib/avisosLogica';
+import { activarAvisos, avisosDisponibles, desactivarAvisos, leerLocal, mostrarAvisoDeEjemplo, permisoConcedido, probarAviso } from '../lib/avisosTelefono';
 import { textoError } from '../lib/nube';
 import { supabase } from '../lib/supabase';
 import { useStore } from '../store';
@@ -22,6 +23,40 @@ interface Prefs {
 }
 
 const PREFS_INICIALES: Prefs = { mensajes: true, pedidos: true, avisos: true, silencio: true };
+
+/** Lo que casi siempre explica que un aviso no se vea, en el orden en que conviene revisarlo. */
+const SI_NO_LLEGAN = [
+  'El interruptor de arriba debe estar prendido y Android debe tener permitidos los avisos de Mercaboot (Ajustes del teléfono → Aplicaciones → Mercaboot → Notificaciones).',
+  'El teléfono no debe estar en «No molestar» ni en ahorro de batería extremo.',
+  'En algunos celulares (Xiaomi, Huawei, Oppo, Vivo, Samsung) hay que poner a Mercaboot en «Sin restricciones» dentro de Batería y permitir el inicio automático; si no, el teléfono duerme la app y no deja pasar los avisos.',
+  'Si cerraste la app deslizándola a la fuerza, algunos teléfonos no dejan pasar avisos hasta que la abras otra vez.',
+  'Y necesitas internet (datos o wifi).',
+];
+
+/** El resultado de la prueba, con su color: verde si salió bien, ámbar si falta un paso, rojo si algo falló. */
+function ResultadoDePrueba({ r }: { r: ResultadoPrueba }) {
+  const m = mensajeDePrueba(r);
+  const colores =
+    m.tono === 'ok'
+      ? { fondo: C.greenTint, borde: C.green, texto: C.greenDark }
+      : m.tono === 'aviso'
+        ? { fondo: C.amberTint, borde: C.amber, texto: C.amberDeep }
+        : { fondo: C.redTint, borde: C.redLine, texto: C.redDeep };
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      style={{ gap: 6, padding: 14, borderRadius: 14, borderWidth: 1, backgroundColor: colores.fondo, borderColor: colores.borde }}
+    >
+      <T size={14.5} weight={700} color={colores.texto}>
+        {m.titulo}
+      </T>
+      <T size={13} lh={1.45} color={colores.texto}>
+        {m.texto}
+      </T>
+      {m.ajustes ? <Btn label="Abrir los ajustes del teléfono" variant="outline" h={44} r={12} size={14} onPress={() => void Linking.openSettings()} /> : null}
+    </View>
+  );
+}
 
 function Opcion({ titulo, detalle, valor, onCambiar, apagado = false }: { titulo: string; detalle: string; valor: boolean; onCambiar: (v: boolean) => void; apagado?: boolean }) {
   return (
@@ -46,6 +81,8 @@ export default function AvisosTelefono() {
   const [permiso, setPermiso] = useState<boolean | null>(null);
   const [prefs, setPrefs] = useState<Prefs>(PREFS_INICIALES);
   const [ocupado, setOcupado] = useState(false);
+  const [probando, setProbando] = useState(false);
+  const [prueba, setPrueba] = useState<ResultadoPrueba | null>(null);
   const [leido, setLeido] = useState(false);
   const cargado = leido || !disponible || !cuenta;
   const vivo = useRef(true);
@@ -123,6 +160,23 @@ export default function AvisosTelefono() {
     }
   };
 
+  /** Manda un aviso de prueba a este teléfono y explica, con palabras sencillas, si llegó o en qué paso se atoró. */
+  const probar = async () => {
+    if (probando) return;
+    setProbando(true);
+    setPrueba(null);
+    try {
+      const r = await probarAviso();
+      if (!vivo.current) return;
+      setPrueba(r);
+      if (r.estado === 'sin-permiso') setPermiso(false);
+      // Si al servidor todavía le falta algo, al menos se ve cómo se verá un aviso (y se comprueba que Android sí los muestra)
+      if (debeMostrarEjemplo(r)) void mostrarAvisoDeEjemplo();
+    } finally {
+      if (vivo.current) setProbando(false);
+    }
+  };
+
   const cambiarPref = async (clave: keyof Prefs, valor: boolean) => {
     const antes = prefs;
     const nuevas = { ...prefs, [clave]: valor };
@@ -182,6 +236,19 @@ export default function AvisosTelefono() {
               ) : null}
             </Card>
 
+            {activo ? (
+              <Card style={{ padding: 16, gap: 10 }}>
+                <T size={16} weight={700}>
+                  Probar que sí te llega
+                </T>
+                <T size={13} lh={1.45} color={C.muted}>
+                  Toca el botón y en unos segundos te mandamos un aviso de prueba a este teléfono. Para verlo como te llegará de verdad, sal de la app o bloquea la pantalla justo después de tocar.
+                </T>
+                <Btn label={probando ? 'Enviando…' : 'Mandarme un aviso de prueba'} h={48} r={12} size={15} disabled={probando} onPress={() => void probar()} />
+                {prueba ? <ResultadoDePrueba r={prueba} /> : null}
+              </Card>
+            ) : null}
+
             <T size={13} weight={700} color={C.muted} style={{ paddingTop: 6, paddingLeft: 4 }}>
               ¿DE QUÉ QUIERES QUE TE AVISEMOS?
             </T>
@@ -194,6 +261,23 @@ export default function AvisosTelefono() {
             <T size={12.5} lh={1.45} color={C.muted} style={{ paddingHorizontal: 4 }}>
               Estas opciones valen para tu cuenta en todos tus teléfonos. Para apagar los avisos solo en este teléfono, usa el interruptor de arriba.
             </T>
+
+            <Card style={{ padding: 16, gap: 8 }}>
+              <T size={15} weight={700}>
+                ¿No te llegan? Revisa esto
+              </T>
+              {SI_NO_LLEGAN.map((paso, i) => (
+                <View key={paso} style={{ flexDirection: 'row', gap: 8 }}>
+                  <T size={13} weight={700} color={C.green}>
+                    {i + 1}.
+                  </T>
+                  <T size={13} lh={1.45} color={C.muted} style={{ flex: 1 }}>
+                    {paso}
+                  </T>
+                </View>
+              ))}
+              <Btn label="Abrir los ajustes del teléfono" variant="outline" h={44} r={12} size={14} onPress={() => void Linking.openSettings()} />
+            </Card>
           </>
         )}
 

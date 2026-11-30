@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
+import { interpretarPrueba, rutaDeAviso, servidorNoListo, type ResultadoPrueba } from './avisosLogica';
 import { supabase } from './supabase';
 
 /**
@@ -87,35 +88,46 @@ export const fijarRutaActual = (ruta: string) => {
   rutaActual = ruta;
 };
 
-/** Solo se abren pantallas conocidas de la app (nunca direcciones de afuera). */
-export function rutaDeAviso(ruta: unknown): string | null {
-  if (typeof ruta !== 'string') return null;
-  return /^\/(chat-cliente|chat-negocio|pedido|negocio)\/[A-Za-z0-9_-]{1,80}$/.test(ruta) ? ruta : null;
-}
+export { rutaDeAviso };
 
 /* ───────── preparar el módulo (una sola vez) ───────── */
 
-let configurado = false;
+let preparacion: Promise<void> | null = null;
 
-/** Canales de Android y qué hacer cuando llega un aviso con la app abierta. */
-async function configurar(N: Modulo): Promise<void> {
-  if (configurado) return;
-  configurado = true;
+/**
+ * Canales de Android y qué hacer cuando llega un aviso con la app abierta. Se prepara una sola vez y TODOS los que lo piden
+ * esperan a la misma preparación: así el permiso (Android 13 o más nuevo) nunca se pide antes de que existan los canales,
+ * aunque otra parte de la app ya hubiera empezado a prepararlos.
+ */
+function configurar(N: Modulo): Promise<void> {
+  if (!preparacion) preparacion = prepararModulo(N);
+  return preparacion;
+}
+
+async function prepararModulo(N: Modulo): Promise<void> {
   try {
     N.setNotificationHandler({
       handleNotification: async (n) => {
         const ruta = (n.request.content.data as { ruta?: unknown } | null)?.ruta;
-        // Con la app abierta: sin sonido, y no se muestra si la persona ya está en esa misma pantalla
+        // Con la app abierta el aviso también salta arriba y suena (en Android, con «shouldPlaySound» apagado el aviso no
+        // salta: solo quedaba en la lista). Solo se calla si la persona ya está viendo esa misma pantalla.
         const yaLoVe = typeof ruta === 'string' && ruta.length > 1 && rutaActual.startsWith(ruta);
-        return { shouldShowBanner: !yaLoVe, shouldShowList: !yaLoVe, shouldPlaySound: false, shouldSetBadge: false };
+        return { shouldShowBanner: !yaLoVe, shouldShowList: !yaLoVe, shouldPlaySound: !yaLoVe, shouldSetBadge: false };
       },
     });
-    // Los canales tienen que existir antes de pedir el permiso (Android 13 o más nuevo)
-    await N.setNotificationChannelAsync('mensajes', { name: 'Mensajes', importance: N.AndroidImportance.HIGH, vibrationPattern: [0, 200, 150, 200] });
-    await N.setNotificationChannelAsync('pedidos', { name: 'Pedidos', importance: N.AndroidImportance.HIGH, vibrationPattern: [0, 250, 150, 250] });
-    await N.setNotificationChannelAsync('avisos', { name: 'Avisos de tus tiendas', importance: N.AndroidImportance.DEFAULT });
   } catch {
-    // si Android no deja crear los canales, los avisos llegan por el canal general
+    // sin esto, Android decide solo cómo mostrar los avisos con la app abierta
+  }
+  // Los canales tienen que existir antes de pedir el permiso (Android 13 o más nuevo). Cada uno va por separado: si uno falla,
+  // se crean los demás (y, si ninguno se pudo, los avisos llegan por el canal general).
+  try {
+    await Promise.allSettled([
+      N.setNotificationChannelAsync('mensajes', { name: 'Mensajes', importance: N.AndroidImportance.HIGH, vibrationPattern: [0, 200, 150, 200] }),
+      N.setNotificationChannelAsync('pedidos', { name: 'Pedidos', importance: N.AndroidImportance.HIGH, vibrationPattern: [0, 250, 150, 250] }),
+      N.setNotificationChannelAsync('avisos', { name: 'Avisos de tus tiendas', importance: N.AndroidImportance.DEFAULT }),
+    ]);
+  } catch {
+    // Android no dejó crear los canales
   }
 }
 
@@ -256,15 +268,76 @@ export function escucharAvisos(): () => void {
       }),
     );
     // Si la app se abrió tocando un aviso (estaba cerrada), se abre esa pantalla
-    const ultimo = N.getLastNotificationResponse();
-    if (ultimo) {
-      setTimeout(() => abrirDesde(ultimo), 400);
-      N.clearLastNotificationResponse();
-    }
+    void (async () => {
+      try {
+        const ultimo = await N.getLastNotificationResponseAsync();
+        if (ultimo) {
+          setTimeout(() => abrirDesde(ultimo), 400);
+          await N.clearLastNotificationResponseAsync();
+        }
+      } catch {
+        // sin esto, la persona abre la app normalmente
+      }
+    })();
   } catch {
     // sin avisos, pero la app sigue
   }
   return () => subs.forEach((s) => s.remove());
+}
+
+/* ───────── probar que el aviso sí llega ───────── */
+
+/** Habla con «enviar-notificacion» y devuelve el número HTTP y el cuerpo (status null = no hubo conexión). */
+async function pedirPrueba(token: string): Promise<{ status: number | null; cuerpo: unknown }> {
+  try {
+    const { data, error } = await supabase.functions.invoke('enviar-notificacion', { body: { tipo: 'prueba', token } });
+    if (!error) return { status: 200, cuerpo: data };
+    // Cuando el servidor contesta con error, supabase-js deja la respuesta completa en «context»
+    const ctx = (error as { context?: { status?: unknown; json?: () => Promise<unknown> } }).context;
+    if (ctx && typeof ctx.status === 'number' && typeof ctx.json === 'function') {
+      const cuerpo = await ctx.json().catch(() => null);
+      return { status: ctx.status, cuerpo };
+    }
+    return { status: null, cuerpo: null };
+  } catch {
+    return { status: null, cuerpo: null };
+  }
+}
+
+/**
+ * Manda un aviso de prueba a ESTE teléfono por el camino real (servidor → Firebase → teléfono) y dice en qué paso se atoró,
+ * si se atoró. Solo llega al teléfono de quien lo pide.
+ */
+export async function probarAviso(): Promise<ResultadoPrueba> {
+  const N = notificaciones();
+  if (!N) return { estado: 'no-disponible' };
+  try {
+    await configurar(N);
+    if (!(await N.getPermissionsAsync()).granted) return { estado: 'sin-permiso' };
+    const token = await tokenDeEsteTelefono(N);
+    if (!token) return { estado: 'sin-codigo' };
+    if (!(await registrar(token))) return { estado: 'sin-registro' };
+    return interpretarPrueba(await pedirPrueba(token));
+  } catch {
+    return { estado: 'error' };
+  }
+}
+
+/** Un aviso de ejemplo hecho en este mismo teléfono (sin servidor): para ver cómo se ve y comprobar que Android sí los muestra. */
+export async function mostrarAvisoDeEjemplo(): Promise<boolean> {
+  const N = notificaciones();
+  if (!N) return false;
+  try {
+    await configurar(N);
+    if (!(await N.getPermissionsAsync()).granted) return false;
+    await N.scheduleNotificationAsync({
+      content: { title: 'Mercaboot', body: 'Así se verá un aviso en tu teléfono.', data: { ruta: '/' } },
+      trigger: { channelId: 'mensajes' },
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /* ───────── avisar a la otra persona ───────── */
@@ -282,8 +355,9 @@ export function avisarAlOtro(tipo: 'mensaje' | 'pedido' | 'aviso' | 'producto', 
       const { data, error } = await supabase.functions.invoke('enviar-notificacion', { body: { tipo, id } });
       if (error) return;
       const motivo = (data as { motivo?: string } | null)?.motivo;
-      // Si el servidor todavía no tiene Firebase, no se insiste durante un rato
-      if (motivo === 'sin_firebase') noAntesDe = Date.now() + 6 * 3600_000;
+      // Si el servidor todavía no tiene la llave de Firebase (o no sirve), no se insiste durante unos minutos: así, en cuanto se
+      // arregla, los avisos vuelven a salir sin esperar horas
+      if (servidorNoListo(motivo)) noAntesDe = Date.now() + 10 * 60_000;
     } catch {
       // sin avisos esta vez
     }

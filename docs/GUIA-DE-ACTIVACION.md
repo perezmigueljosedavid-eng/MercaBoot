@@ -165,8 +165,24 @@ Hacen falta **dos archivos distintos** de Firebase. Es fácil confundirlos, por 
 6. En Firebase: **Configuración del proyecto** (el engrane) → pestaña **Cuentas de servicio** → **Generar nueva clave privada** → se descarga un archivo `.json`. **Es secreto: no lo mandes por chat, correo ni GitHub.**
 7. En Supabase: **Edge Functions → Secrets** → Nombre: `FCM_SERVICE_ACCOUNT` · Valor: **todo el contenido** de ese archivo → **Save**. Después borra el archivo de tu computadora o guárdalo en un lugar privado.
 8. El **paso 1** ya está hecho: la función `enviar-notificacion` ya está publicada en tu Supabase y las tablas de avisos ya existen. No tienes que hacer nada aquí.
-9. **Prueba con dos celulares** (no se puede probar con uno solo): uno como cliente y otro como comerciante, los dos con «Mercaboot 2» y los avisos permitidos.
-   Manda un mensaje desde uno, con la app **cerrada** en el otro: debe llegar la notificación y, al tocarla, abrir ese chat.
+9. **Prueba con UN solo celular (lo más fácil).** Abre **Perfil → Avisos al teléfono**, prende **«Recibir avisos en este teléfono»** (acepta el permiso que pide Android) y toca **«Mandarme un aviso de prueba»**.
+   En unos segundos debe saltar un aviso arriba de la pantalla. Para verlo como lo verá la gente, sal de la app o bloquea la pantalla justo después de tocar el botón.
+   Si algo falla, la propia pantalla te dice **en qué paso se atoró** y qué hacer (tabla de abajo); más abajo en esa pantalla hay una lista «¿No te llegan? Revisa esto».
+10. **Prueba con dos celulares** (el camino completo): uno como cliente y otro como comerciante, los dos con «Mercaboot 2» y los avisos permitidos.
+    Manda un mensaje desde uno, con la app **cerrada** en el otro: debe llegar la notificación y, al tocarla, abrir ese chat.
+    **Ojo con la hora:** de **10 de la noche a 7 de la mañana** (hora de Ciudad de México) los mensajes y los avisos de tiendas **no llegan** si «No molestar de noche» está prendido (es lo normal; los pedidos sí llegan, y el aviso de prueba también). Si pruebas de noche, apaga ese interruptor.
+
+**Qué significa lo que dice la prueba**
+
+| La pantalla dice | Qué pasó | Qué hacer |
+|---|---|---|
+| **«¡Listo, te lo mandamos!»** | Todo funciona de punta a punta: app → servidor → Firebase → teléfono | Nada |
+| **«Falta un paso en el servidor»** | El teléfono y la app están bien, pero a Supabase le falta el secreto `FCM_SERVICE_ACCOUNT` (te muestra un aviso de ejemplo hecho en el propio teléfono) | Pasos 6 y 7 |
+| **«La llave de Firebase no sirve»** | Hay un secreto guardado, pero Google no lo aceptó: casi siempre se pegó el `google-services.json` en vez de la llave privada, o quedó incompleto | Genera una llave nueva (paso 6) y pégala **completa** (paso 7) |
+| **«Firebase rechazó el aviso»** + una explicación | Firebase contestó que no: la API de mensajes está apagada, la llave es de otro proyecto o no tiene permiso | Haz lo que dice la explicación; si dice una palabra en mayúsculas (por ejemplo `SERVICE_DISABLED`), esa palabra también queda en los **Logs** de la función |
+| **«Este teléfono no pudo conectarse con Firebase»** | Sin internet o sin Google Play, o la APK se armó con un `google-services.json` que no es el de este proyecto | Revisa el internet; si sigue, arma la APK otra vez (paso 5) con el archivo correcto |
+| **«Android tiene bloqueados los avisos»** | El permiso está negado | Botón «Abrir los ajustes del teléfono» → Notificaciones → permitir |
+| **«El servidor no conoce este teléfono»** / **«Firebase dice que este teléfono ya no sirve»** | El teléfono no estaba en la lista o había cambiado de código | Apaga y vuelve a prender el interruptor de arriba y prueba otra vez |
 
 Si Firebase dice que la **API de Cloud Messaging (V1)** está desactivada, en **Configuración del proyecto → Cloud Messaging** actívala. Es gratis.
 
@@ -189,6 +205,7 @@ Un celular es el **comerciante (A)** y otro el **cliente (B)**, los dos con «Me
 
 | # | En… | Haz esto | Debe pasar |
 |---|---|---|---|
+| 0 | A y B | **Perfil → «Avisos al teléfono»**: prende el interruptor y toca **«Mandarme un aviso de prueba»** (paso 4) | A cada uno le salta un aviso arriba de la pantalla |
 | 1 | A | **Perfil → «Compartir mi negocio (QR y cartel)»** | Salen el enlace, el QR y el cartel para imprimir |
 | 2 | B | **Perfil → «Escanear QR de un negocio»** (o abre el enlace) y apunta al QR de A | La primera vez pide permiso para la cámara (toca «Mientras se usa la app»); se abre el negocio de A |
 | 3 | A | **Productos → «Catálogo Mercaboot»**: palomea 10 productos | Aparecen de golpe, sin foto, con su dibujito |
@@ -243,7 +260,7 @@ reportar y bloquear en lo que escribe la gente (ya lo tiene) y un archivo de pub
 | «Avisos al teléfono: no disponible en esta versión» | La APK se armó sin `google-services.json` | Pasos 4.4 y 4.5 |
 | La cámara no abre o dice que no tiene permiso | Se negó el permiso de la cámara (o tienes la primera APK, que salió sin él) | Ajustes del teléfono → Apps → Mercaboot 2 → Permisos → Cámara → permitir. Si en esa lista no aparece «Cámara», baja otra vez la APK de Releases e instálala encima: se actualiza sin perder tu sesión |
 | El permiso de avisos se negó | Android no deja volver a preguntar | Ajustes del teléfono → Apps → Mercaboot 2 → Notificaciones → permitir |
-| No llegan avisos aunque todo está puesto | Revisa: ahorro de batería del teléfono, el secreto `FCM_SERVICE_ACCOUNT` completo, y los **Logs** de la función `enviar-notificacion` (Supabase → Edge Functions) | Si el secreto está mal pegado, vuelve a pegarlo completo |
+| No llegan avisos aunque todo está puesto | Toca **«Mandarme un aviso de prueba»** (Perfil → Avisos al teléfono): te dice en qué paso se atoró (tabla del paso 4). Si la prueba sí llega pero los mensajes no: ¿es de noche (10 pm a 7 am)? ¿está apagado «Mensajes» o «Pedidos» en esa pantalla? Si es un celular Xiaomi, Huawei, Oppo, Vivo o Samsung: ahorro de batería («Sin restricciones» para Mercaboot) | Sigue lo que diga la prueba y la lista «¿No te llegan?» de esa pantalla; si sigue igual, mira los **Logs** de la función `enviar-notificacion` (Supabase → Edge Functions) |
 | La compilación del APK se puso en rojo | Falló algo al armarla | GitHub → **Actions**; el detalle técnico queda en la rama `build-log-v2` (archivos `estado.txt` y `errores.txt`). Mándamelo |
 | «Supabase está pausado» o la app no carga | El plan gratis pausa tras 1 semana sin uso | Supabase → **Restore project** (conviene hacerlo antes de una demostración) |
 

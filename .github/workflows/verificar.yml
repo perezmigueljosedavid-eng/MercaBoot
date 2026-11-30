@@ -2,6 +2,7 @@ name: Verificar el código
 
 # Revisa el código de «Mercaboot 2» cada vez que se sube un cambio a la rama version-2 (y en los pull requests):
 #   · tipos (TypeScript) y estilo (lint);
+#   · las pruebas automáticas de la carpeta pruebas/ (los avisos al teléfono y la firma con la llave de Firebase);
 #   · que src/config.ts no tenga una llave secreta;
 #   · que supabase/actualizacion-v2-todo.sql esté al día con sus partes y solo agregue cosas (sin DROP ni TRUNCATE).
 # No arma el APK (eso lo hace «Construir APK»). Si algo sale mal, la subida muestra una ✗ roja en GitHub y la pestaña Actions dice qué fue.
@@ -47,6 +48,9 @@ jobs:
 
       - name: Revisar estilo (lint)
         run: npx expo lint
+
+      - name: Correr las pruebas automáticas (avisos al teléfono y llave de Firebase)
+        run: npm test
 
       - name: Revisar la conexión con la base de datos (sin llaves secretas)
         run: node scripts/revisar-config.cjs

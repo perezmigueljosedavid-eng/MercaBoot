@@ -36,7 +36,7 @@ const aBase64Url = (bytes: Uint8Array): string => {
 const textoABase64Url = (t: string): string => aBase64Url(new TextEncoder().encode(t));
 
 /** «-----BEGIN PRIVATE KEY-----…» → los bytes de la llave (formato PKCS#8). */
-export function pemABytes(pem: string): Uint8Array {
+export function pemABytes(pem: string): Uint8Array<ArrayBuffer> {
   const cuerpo = pem.replace(/-----BEGIN PRIVATE KEY-----/, '').replace(/-----END PRIVATE KEY-----/, '').replace(/\s+/g, '');
   const bin = atob(cuerpo);
   const bytes = new Uint8Array(bin.length);
@@ -112,6 +112,28 @@ export function esTelefonoInvalido(status: number, cuerpo: unknown): boolean {
   return status === 400 && e.status === 'INVALID_ARGUMENT' && /registration token|token/i.test(e.message ?? '');
 }
 
+/**
+ * Una sola palabra que explica por qué Firebase rechazó un envío (sin datos privados), para el registro y para la prueba:
+ * primero el código propio de FCM (UNREGISTERED, SENDER_ID_MISMATCH…), luego la razón de Google (SERVICE_DISABLED…),
+ * luego el estado (PERMISSION_DENIED…) y, si no hay nada, HTTP_<número>.
+ */
+export function codigoDeErrorFcm(status: number, cuerpo: unknown): string {
+  const e = (cuerpo as { error?: { status?: unknown; details?: { errorCode?: unknown; reason?: unknown }[] } } | null)?.error;
+  const detalles = Array.isArray(e?.details) ? e.details : [];
+  const candidatos = [
+    detalles.find((d) => typeof d?.errorCode === 'string')?.errorCode,
+    detalles.find((d) => typeof d?.reason === 'string')?.reason,
+    e?.status,
+  ];
+  for (const c of candidatos) if (typeof c === 'string' && /^[A-Z][A-Z0-9_]{2,40}$/.test(c)) return c;
+  return `HTTP_${status}`;
+}
+
+/** Los fallos que suelen pasar solos: se vuelve a intentar una vez. */
+export function esReintentable(status: number): boolean {
+  return status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
+}
+
 /** Parte una lista en grupos del mismo tamaño (para no mandar todo al mismo tiempo). */
 export function repartir<T>(lista: T[], n: number): T[][] {
   const r: T[][] = [];
@@ -122,10 +144,34 @@ export function repartir<T>(lista: T[], n: number): T[][] {
 export const TIPOS_VALIDOS = new Set(['mensaje', 'pedido', 'aviso', 'producto']);
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Revisa lo que manda la app: {tipo, id}. */
-export function leerPeticion(bruto: unknown): { tipo: string; id: string } | null {
-  const o = bruto as { tipo?: unknown; id?: unknown } | null;
-  if (!o || typeof o.tipo !== 'string' || typeof o.id !== 'string') return null;
+/** El aviso de prueba («Avisos al teléfono» → «Mandarme un aviso de prueba»): solo se manda al teléfono de quien lo pide. */
+export const TIPO_PRUEBA = 'prueba';
+
+export const AVISO_DE_PRUEBA: AvisoParaEnviar = {
+  titulo: 'Mercaboot',
+  cuerpo: '¡Funciona! Así te va a llegar cada aviso.',
+  ruta: '/',
+  // El canal «Mensajes» es el que salta arriba de la pantalla y suena: la prueba tiene que verse.
+  canal: 'mensajes',
+  tipo: TIPO_PRUEBA,
+};
+
+export interface Peticion {
+  tipo: string;
+  id: string;
+  /** Solo en la prueba: el código del teléfono que pide el aviso. */
+  token?: string;
+}
+
+/** Revisa lo que manda la app: {tipo, id} o, para la prueba, {tipo: 'prueba', token}. */
+export function leerPeticion(bruto: unknown): Peticion | null {
+  const o = bruto as { tipo?: unknown; id?: unknown; token?: unknown } | null;
+  if (!o || typeof o.tipo !== 'string') return null;
+  if (o.tipo === TIPO_PRUEBA) {
+    const t = typeof o.token === 'string' ? o.token.trim() : '';
+    return t.length >= 20 && t.length <= 1000 && !/\s/.test(t) ? { tipo: TIPO_PRUEBA, id: '', token: t } : null;
+  }
+  if (typeof o.id !== 'string') return null;
   if (!TIPOS_VALIDOS.has(o.tipo) || !UUID.test(o.id)) return null;
   return { tipo: o.tipo, id: o.id.toLowerCase() };
 }

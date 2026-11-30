@@ -50,6 +50,7 @@
     "android": "expo run:android",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
+    "test": "node --test \"pruebas/*.test.mjs\"",
     "lint": "expo lint"
   },
   "private": true
