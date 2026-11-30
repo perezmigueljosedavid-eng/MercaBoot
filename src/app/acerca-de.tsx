@@ -1,6 +1,7 @@
 import React from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import Constants from 'expo-constants';
+import { URL_ELIMINAR_CUENTA, URL_PRIVACIDAD } from '../config';
 import { BackBtn, Card, Screen } from '../ui/kit';
 import { T } from '../ui/T';
 import { C } from '../ui/theme';
@@ -95,6 +96,16 @@ export default function AcercaDe() {
         <Punto>Mercaboot no cobra ni guarda tarjetas, y no mueve dinero: cada pago va directo al negocio. Los datos de transferencia y los links de pago son privados y solo llegan al cliente de un pedido aceptado.</Punto>
         <Punto>No vendemos tus datos ni mostramos anuncios.</Punto>
         <Punto>Puedes eliminar tu cuenta cuando quieras desde tu perfil («Eliminar mi cuenta»). Se borra lo tuyo y, si tienes un negocio, también el negocio. Solo puede quedarse, sin tu nombre, un reporte sobre algo que escribiste y un registro de seguridad que dice qué pasó y cuándo.</Punto>
+        <Pressable accessibilityRole="link" onPress={() => abrir(URL_PRIVACIDAD)} hitSlop={8}>
+          <T size={13} weight={700} color={C.green}>
+            Leer la política de privacidad completa ›
+          </T>
+        </Pressable>
+        <Pressable accessibilityRole="link" onPress={() => abrir(URL_ELIMINAR_CUENTA)} hitSlop={8}>
+          <T size={13} weight={700} color={C.green}>
+            Cómo borrar mi cuenta (también sin la app) ›
+          </T>
+        </Pressable>
       </Seccion>
 
       <Seccion titulo="Reglas de la comunidad">

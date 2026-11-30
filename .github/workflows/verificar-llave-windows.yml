@@ -1,0 +1,78 @@
+name: Verificar la herramienta de la llave (Windows)
+
+# «crear-llave-de-subida» es lo único que tú corres en tu computadora para publicar en Google Play, así que se prueba aquí, en un
+# Windows de verdad y con el mismo PowerShell que usa el .bat (Windows PowerShell 5.1):
+#   1) que el programa se lea sin errores de sintaxis,
+#   2) que keytool reciba los argumentos tal como el programa se los pasa y que la llave que sale abra con la clave y el alias esperados.
+# Corre solo cuando cambia el programa o este archivo (o con el botón «Run workflow»).
+# Los mensajes de los pasos van sin acentos a propósito: así ningún cambio de codificación de Windows PowerShell puede romper el paso.
+# Autor: José David Pérez Miguel
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/crear-llave-de-subida.*'
+      - '.github/workflows/verificar-llave-windows.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: El programa se lee sin errores en Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $ruta = Join-Path $PWD 'scripts\crear-llave-de-subida.ps1'
+          $tokens = $null
+          $errores = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile($ruta, [ref]$tokens, [ref]$errores)
+          if ($errores -and $errores.Count -gt 0) {
+            foreach ($e in $errores) { Write-Host ('ERROR linea {0}: {1}' -f $e.Extent.StartLineNumber, $e.Message) }
+            exit 1
+          }
+          Write-Host ('OK: sin errores de sintaxis (PowerShell {0})' -f $PSVersionTable.PSVersion)
+          # El .bat tiene que apuntar al programa que esta a su lado
+          $bat = Get-Content (Join-Path $PWD 'scripts\crear-llave-de-subida.bat') -Raw
+          if ($bat -notmatch 'crear-llave-de-subida\.ps1') { Write-Host 'ERROR: el .bat no llama a crear-llave-de-subida.ps1'; exit 1 }
+          Write-Host 'OK: el .bat llama al programa'
+
+      - name: keytool recibe los argumentos igual que en el programa y la llave abre
+        shell: powershell
+        run: |
+          # Estas lineas son las mismas que usa scripts/crear-llave-de-subida.ps1 (si cambias una alla, cambiala aqui).
+          $ErrorActionPreference = 'Continue'
+          $keytool = (Get-Command keytool -ErrorAction Stop).Source
+          $Archivo = Join-Path $env:RUNNER_TEMP 'mercaboot-prueba.jks'
+          $Alias = 'mercaboot-upload'
+          $env:MERCABOOT_CLAVE_TEMPORAL = 'ClaveDePrueba2026x'
+          try {
+            & $keytool -genkeypair -keystore $Archivo -storetype PKCS12 -storepass:env MERCABOOT_CLAVE_TEMPORAL -keypass:env MERCABOOT_CLAVE_TEMPORAL `
+              -alias $Alias -keyalg RSA -keysize 2048 -validity 10000 `
+              -dname 'CN=Mercaboot, O=Jose David Perez Miguel, L=Oaxaca, ST=Oaxaca, C=MX' 2>&1 | Out-Null
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Archivo)) { Write-Host 'ERROR: keytool no creo la llave'; exit 1 }
+            $detalle = & $keytool -list -v -keystore $Archivo -storepass:env MERCABOOT_CLAVE_TEMPORAL -alias $Alias 2>&1
+            if ($LASTEXITCODE -ne 0) { Write-Host 'ERROR: la llave recien creada no abre con su alias'; exit 1 }
+            $texto = ($detalle | Out-String)
+            foreach ($esperado in @('Alias name: mercaboot-upload', 'RSA', '2048', 'CN=Mercaboot')) {
+              if ($texto -notmatch [regex]::Escape($esperado)) { Write-Host ('ERROR: falta en la llave: {0}' -f $esperado); exit 1 }
+            }
+            # Una clave equivocada NO debe abrirla (el programa depende de eso para avisar que esa clave no abre la llave)
+            $env:MERCABOOT_CLAVE_TEMPORAL = 'OtraClaveDistinta99'
+            & $keytool -list -keystore $Archivo -storepass:env MERCABOOT_CLAVE_TEMPORAL -alias $Alias > $null 2>&1
+            if ($LASTEXITCODE -eq 0) { Write-Host 'ERROR: la llave abrio con una clave equivocada'; exit 1 }
+            Write-Host 'OK: keytool crea la llave, abre con la clave correcta y rechaza la equivocada'
+            $vigencia = ($texto -split "`n" | Select-String -Pattern 'Valid from:' | Select-Object -First 1)
+            if ($vigencia) { Write-Host ('  ' + $vigencia.Line.Trim()) }
+          } finally {
+            Remove-Item Env:\MERCABOOT_CLAVE_TEMPORAL -ErrorAction SilentlyContinue
+          }

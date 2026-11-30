@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { URL_PRIVACIDAD } from '../config';
 import type { Rol } from '../data/tipos';
 import { verDestino } from '../lib/enlaces';
 import type { AltaNegocio } from '../store';
@@ -152,7 +153,17 @@ export default function Registro() {
         <View style={{ flex: 1, minHeight: 8 }} />
         <Btn label={cargando ? 'Creando…' : 'Crear cuenta'} onPress={cargando ? undefined : crear} />
         <T size={12} lh={1.4} color={C.muted} style={{ textAlign: 'center' }}>
-          Tu cuenta se guarda en la nube de Mercaboot: puedes entrar desde cualquier teléfono con tu correo y tu contraseña.
+          Tu cuenta se guarda en la nube de Mercaboot: puedes entrar desde cualquier teléfono con tu correo y tu contraseña. Al crearla aceptas la{' '}
+          <T
+            size={12}
+            weight={700}
+            color={C.green}
+            accessibilityRole="link"
+            onPress={() => void Linking.openURL(URL_PRIVACIDAD).catch(() => {})}
+          >
+            política de privacidad
+          </T>
+          .
         </T>
       </View>
 

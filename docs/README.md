@@ -11,5 +11,6 @@ Autor principal: José David Pérez Miguel · Segunda autora: Izebel Altamirano 
 | [Diagnóstico de «Ideas para cocinar»](IDEAS-PARA-COCINAR-DIAGNOSTICO.md) | Por qué el asistente no daba receta con cualquier texto, cómo se arregló y el resultado (las 37 frases de platillos ya dan su receta). |
 | [Reportes y bloqueos](MODERACION.md) | Qué pasa cuando alguien reporta o bloquea, cómo se revisan los reportes y las reglas de la comunidad. |
 | [Pagos: transferencia y tarjeta](PAGOS.md) | Cómo se paga un pedido, qué ve cada persona, qué tan seguro es el link de pago y qué comisión cobra el proveedor. |
+| [**Google Play: guía maestra**](play/LEEME.md) | **Para publicar la app.** El orden de los pasos, qué hace cada quien, la llave de subida, la prueba de 12 probadores × 14 días, las respuestas de los formularios de Google, los textos de la ficha y las páginas de privacidad y de eliminar cuenta. |
 
 Otros archivos importantes: [`LEEME.md`](../LEEME.md) (manual de uso y de instalación), [`THIRD-PARTY-LICENSES.md`](../THIRD-PARTY-LICENSES.md) (licencias de terceros) y [`supabase/actualizacion-v2-todo.sql`](../supabase/actualizacion-v2-todo.sql) (toda la actualización de la base de datos en un solo archivo).

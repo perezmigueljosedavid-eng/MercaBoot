@@ -22,6 +22,7 @@ contenido que escribe la gente.
 | Avisar sobre **un negocio** (datos o productos falsos, engaños) | En la pantalla del negocio, al final: «Reportar este negocio». También en el menú ⋮ del chat |
 | Avisar sobre **una reseña** | En la pestaña Reseñas, debajo de cada reseña ajena: «Reportar» |
 | **Dejar de recibir** cosas de alguien | En el chat, ⋮ → «Bloquear». Se desbloquea con el mismo menú o en Perfil → «Personas bloqueadas» |
+| Avisar que una **receta escrita por la IA** es peligrosa, incorrecta u ofensiva | En «Pregúntale a Boti», dentro de la receta: «Reportar esta receta» (ver 4 bis) |
 
 Los motivos que se ofrecen son: insultos o malos tratos, propaganda o spam, fraude o engaño, contenido inapropiado y otro motivo
 (con un espacio de hasta 300 letras para contar qué pasó).
@@ -125,8 +126,9 @@ update public.negocios set abierto = false where id = 'PEGA-AQUI-EL-OBJETO_ID';
 ```
 
 Suspender una cuenta: en **Supabase → Authentication → Users** se busca la cuenta por correo y, en el menú de esa cuenta, hay opciones para
-bloquearla (*Ban user*) o eliminarla. Los nombres de los botones pueden cambiar un poco con el tiempo. Suspender es mejor que eliminar:
-conserva las pruebas y se puede revertir si hubo un error.
+bloquearla (*Ban user*). Los nombres de los botones pueden cambiar un poco con el tiempo. Suspender es mejor que eliminar:
+conserva las pruebas y se puede revertir si hubo un error. Si de verdad hay que **eliminar** una cuenta, hazlo con la instrucción de la
+sección 4 ter (borra también su negocio); el botón de borrar usuario de Supabase deja el negocio sin dueño.
 
 ### 4.4 Cuánto tardar y cuánto guardar
 
@@ -139,6 +141,80 @@ delete from public.reportes
  where estado in ('atendido', 'descartado')
    and creado < now() - interval '12 months';
 ```
+
+## 4 bis. Recetas escritas por la inteligencia artificial
+
+Google Play exige que, si una app muestra cosas escritas por una IA, la persona pueda **reportarlas** desde la propia app. En Mercaboot,
+cada receta de la IA (en «Pregúntale a Boti») trae un botón **«Reportar esta receta»**.
+
+**Qué pasa cuando alguien la reporta:**
+- Elige el motivo: *peligrosa* (por ejemplo, «dice que el pollo se come crudo»), *incorrecta*, *inapropiada*, *ofensiva* u *otro*, y puede contar más (hasta 300 letras).
+- La receta **se quita al instante de su teléfono** y no se la vuelve a mostrar (aunque la pida otra vez).
+- El reporte se guarda en la tabla `reportes_ia` (aparte de `reportes`, porque esa solo acepta tipos fijos): quién reportó, el nombre y el texto de la receta en una línea, el motivo, el detalle, el identificador de la receta (`receta_id`) y el estado (`nuevo`, `revisado`, `atendido`, `descartado`).
+- Cada persona puede reportar una receta una sola vez, y hasta 20 reportes por hora. Nadie puede leer la tabla desde la app: solo quien administra Supabase.
+- Si quien reportó borra su cuenta, el reporte se conserva sin su nombre.
+
+**Revisar los reportes nuevos** (Supabase → SQL Editor):
+
+```sql
+select r.creado, r.motivo, r.detalle, r.titulo, r.contenido, r.clave, r.receta_id,
+       r.id as id_del_reporte,
+       coalesce(p.nombre, '(cuenta borrada)') as reportado_por
+  from public.reportes_ia r
+  left join public.perfiles p on p.id = r.reportante_id
+ where r.estado = 'nuevo'
+ order by r.creado desc;
+```
+
+Las recetas se comparten entre todas las personas (para no pedirle lo mismo dos veces a la IA), así que **una receta mala la verían otros**. Si el
+reporte tiene razón, se **bloquea** para todos. Pon el `receta_id` de la consulta de arriba:
+
+```sql
+-- Bloquear la receta: a partir de ahora, quien pida ese platillo recibe «eso no parece comida» en vez de la receta mala
+update public.recetas_ia set rechazada = true, receta = null where id = 'PEGA-AQUI-EL-RECETA_ID';
+```
+
+Si prefieres que la IA la **escriba de nuevo** (por ejemplo, el platillo es válido pero la receta salió mal), bórrala. Ojo: puede volver a salir parecida, así que revisa la nueva:
+
+```sql
+delete from public.recetas_ia where id = 'PEGA-AQUI-EL-RECETA_ID';
+```
+
+Y se marca el reporte como resuelto:
+
+```sql
+update public.reportes_ia set estado = 'atendido' where id = 'PEGA-AQUI-EL-ID-DEL-REPORTE';
+-- otros estados: 'revisado' (ya lo vi) · 'descartado' (no procede)
+```
+
+Meta sugerida: una receta reportada como **peligrosa** se revisa **el mismo día**; las demás, dentro de 48 horas.
+
+## 4 ter. Borrar una cuenta a petición de la persona (por correo)
+
+Google Play exige que quien **ya no puede abrir la app** (perdió el teléfono, desinstaló…) también pueda pedir que se borre su cuenta. La página
+`eliminar-cuenta.html` (ver `docs/play/web/`) le dice que escriba al correo de contacto. Cuando llegue ese correo:
+
+1. **Comprueba que viene del mismo correo con el que se registró** (así nadie borra la cuenta de otra persona). Si viene de otro correo, pídele que lo confirme desde el correo de la cuenta.
+2. En **Supabase → SQL Editor** busca la cuenta y anota su `id`:
+
+   ```sql
+   select id, email, created_at from auth.users where lower(email) = lower('correo-de-la-persona@ejemplo.com');
+   ```
+
+3. Pega esta instrucción **cambiando el `id`** y toca «Run». Hace exactamente lo mismo que el botón «Eliminar mi cuenta» de la app (borra la cuenta y todo lo suyo, y su negocio si lo tiene):
+
+   ```sql
+   with ajuste as (select set_config('request.jwt.claim.sub', 'PEGA-AQUI-EL-ID', true) as listo)
+   select public.borrar_mi_cuenta('ELIMINAR') as resultado from ajuste;
+   ```
+
+4. Mira la columna **resultado**:
+   - **vacía (`null`)** → se borró. Contéstale a la persona que ya quedó.
+   - **un texto** (por ejemplo, «Tienes pedidos en curso…») → **no se borró**. Dile qué falta (terminar o cancelar sus pedidos) y repite cuando lo haga.
+5. Responde el correo confirmando el borrado. La meta (y lo que promete la página) es **a más tardar en 20 días hábiles**.
+
+> **No uses** el botón de borrar usuario de *Authentication → Users* para esto: borra la cuenta pero deja el negocio de esa persona sin dueño. La instrucción de arriba lo hace completo.
+> Esta forma se probó en la base de datos real (en una prueba que se deshace sola): cliente, comerciante con negocio, pedido en curso y confirmación equivocada.
 
 ## 5. Reglas de la comunidad (para mostrar en la app y en la ficha de la tienda)
 
@@ -158,6 +234,9 @@ El archivo [`supabase/actualizacion-v2-reportes.sql`](../supabase/actualizacion-
 `reportes`), las funciones que usa la app y tres revisiones automáticas (en mensajes, chats y pedidos). **Solo agrega**: no cambia nada de lo
 que ya existe, así que las versiones anteriores de la app siguen funcionando igual, y se puede ejecutar más de una vez sin problema.
 Antes de dejarlo así se probó con 117 comprobaciones automáticas (bloqueos en los dos sentidos, reportes, límites, tablas cerradas).
+
+Los reportes de recetas de la IA (sección 4 bis) los crea [`supabase/actualizacion-v2-reportes-ia.sql`](../supabase/actualizacion-v2-reportes-ia.sql):
+la tabla `reportes_ia` y la función `reportar_receta_ia`. También solo agrega, y ya está aplicada en la base de datos de Mercaboot.
 
 Si la base de datos todavía no tiene este archivo, la app sigue funcionando y, al intentar reportar o bloquear, avisa con un texto amable
 que la opción aún no está disponible.

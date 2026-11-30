@@ -28,3 +28,12 @@ export const NUBE_CONFIGURADA = !SUPABASE_URL.includes('REEMPLAZA') && !SUPABASE
  * dominio propio, se cambia aquí y nada más (sin la diagonal final).
  */
 export const URL_WEB = 'https://perezmigueljosedavid-eng.github.io/MercaBoot';
+
+/**
+ * Las páginas legales que Google Play pide: la política de privacidad y cómo eliminar la cuenta (también sin la app).
+ * Los textos viven en docs/play/web/ y se publican con scripts/preparar-paginas-legales.cjs (guía: docs/play/LEEME.md).
+ * Si cambia la dirección donde se publican, se cambia aquí, en Play Console y en docs/play/ (una prueba avisa si no coinciden).
+ */
+export const URL_LEGAL = 'https://perezmigueljosedavid-eng.github.io/mercaboot-legal';
+export const URL_PRIVACIDAD = `${URL_LEGAL}/privacidad.html`;
+export const URL_ELIMINAR_CUENTA = `${URL_LEGAL}/eliminar-cuenta.html`;
