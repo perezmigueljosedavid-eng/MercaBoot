@@ -101,6 +101,8 @@ jobs:
             Write-Host 'OK: keytool crea la llave, abre con la clave correcta y rechaza la equivocada'
             $vigencia = ($texto -split "`n" | Select-String -Pattern 'Valid from:' | Select-Object -First 1)
             if ($vigencia) { Write-Host ('  ' + $vigencia.Line.Trim()) }
+            # El ultimo keytool (con la clave equivocada) deja el codigo de salida en 1 a proposito: aqui todo salio como se esperaba.
+            exit 0
           } finally {
             Remove-Item Env:\MERCABOOT_CLAVE_TEMPORAL -ErrorAction SilentlyContinue
           }
