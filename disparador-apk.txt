@@ -2,3 +2,4 @@ Disparador de compilación del APK de «Mercaboot 2» (versión 2).
 Al subir cambios que incluyan este archivo, GitHub vuelve a compilar el APK.
 Compilación n.º 3 · Mercaboot 2 · con la cámara permitida (escáner, lector de QR y foto de lista), revisión automática de permisos y Ayuda corregida
 Compilación n.º 4 · Mercaboot 2 · con avisos al teléfono (Firebase), aviso visible con la app abierta y botón «Mandarme un aviso de prueba» (versionCode 8)
+Compilación n.º 5 · versión sin voz: sin la voz de Boti, sin atarse a una comunidad, sin iconos en productos, más formatos de lista, «algo barato» arreglado y permiso de avisos automático

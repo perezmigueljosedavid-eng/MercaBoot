@@ -78,7 +78,7 @@ export function resumenCatalogo(cat: Catalogo): string {
 }
 
 export const MENSAJE_SIN_PRODUCTOS =
-  'Todavía no hay productos publicados por las tiendas de San Francisco Javier, así que no puedo decirte qué hay hoy ni dónde conseguirlo. ' +
+  'Todavía no hay productos publicados por las tiendas de tu zona, así que no puedo decirte qué hay hoy ni dónde conseguirlo. ' +
   'En cuanto los comerciantes suban sus productos, aquí te diré qué cocinar con lo que realmente haya y en qué tienda encontrarlo. ' +
   'Mientras tanto puedo explicarte cómo se prepara una receta, por ejemplo: «¿cómo se hacen unas tlayudas?».';
 

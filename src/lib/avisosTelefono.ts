@@ -52,6 +52,8 @@ export interface EstadoLocal {
   activo: boolean;
   /** Ya se le preguntó (para no insistir). */
   preguntado: boolean;
+  /** Ya se le pidió el permiso solo, al entrar (una vez por teléfono; no se repite aunque diga que no). */
+  preguntadoAuto?: boolean;
   /** El último código de este teléfono que se mandó a la base de datos. */
   token?: string;
 }
@@ -63,7 +65,7 @@ export async function leerLocal(): Promise<EstadoLocal> {
     const bruto = await AsyncStorage.getItem(CLAVE_LOCAL);
     if (!bruto) return { ...POR_OMISION };
     const j = JSON.parse(bruto) as Partial<EstadoLocal>;
-    return { activo: j.activo === true, preguntado: j.preguntado === true, token: typeof j.token === 'string' ? j.token : undefined };
+    return { activo: j.activo === true, preguntado: j.preguntado === true, preguntadoAuto: j.preguntadoAuto === true, token: typeof j.token === 'string' ? j.token : undefined };
   } catch {
     return { ...POR_OMISION };
   }
@@ -79,7 +81,7 @@ async function guardarLocal(cambio: Partial<EstadoLocal>): Promise<EstadoLocal> 
   return nuevo;
 }
 
-export const marcarPreguntado = () => guardarLocal({ preguntado: true });
+export const marcarPreguntado = () => guardarLocal({ preguntado: true, preguntadoAuto: true });
 
 /* ───────── pantalla en la que está la persona (para no avisar de lo que ya está viendo) ───────── */
 
@@ -195,7 +197,7 @@ export async function activarAvisos(): Promise<ResultadoActivar> {
 /** Apaga los avisos en este teléfono: la base de datos deja de mandarle avisos. */
 export async function desactivarAvisos(): Promise<void> {
   const local = await leerLocal();
-  await guardarLocal({ activo: false, preguntado: true });
+  await guardarLocal({ activo: false, preguntado: true, preguntadoAuto: true });
   if (local.token) {
     try {
       await supabase.rpc('quitar_dispositivo', { p_token: local.token });

@@ -1,3 +1,4 @@
+import { intencionDeBusqueda } from './intencion';
 import { norm } from './texto';
 
 /**
@@ -9,6 +10,13 @@ import { norm } from './texto';
 
 /** Solo letras, de 3 a 40 letras y hasta 4 palabras, sin acentos ni mayúsculas. `null` si no sirve. */
 export function terminoDeAlerta(texto: string): string | null {
+  // «Algo barato» no es un producto, es cómo se quiere ver: no se espera, no se cuenta como «lo que nadie tiene».
+  // «Pollo barato» sí: se espera «pollo».
+  const intencion = intencionDeBusqueda(texto);
+  if (intencion.orden) {
+    if (!intencion.producto) return null;
+    texto = intencion.producto;
+  }
   const t = norm(texto)
     .replace(/[^a-z\s]/g, ' ')
     .replace(/\s+/g, ' ')

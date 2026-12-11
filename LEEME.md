@@ -1,6 +1,6 @@
 # Mercaboot · Versión 2 («Mercaboot 2»)
 
-App para saber **qué hay hoy en las tiendas de tu comunidad** (San Francisco Javier, Santa Cruz Xoxocotlán, Oaxaca).
+App para saber **qué hay hoy en las tiendas de tu comunidad** (en cualquier colonia, pueblo o ciudad de México).
 Está hecha con Expo / React Native: **el mismo código** funciona en Android, en iPhone y en el navegador.
 
 **Versión 5.0.0 · versión 2.** Parte de la versión final 4.0 de la materia de Inteligencia Artificial (UABJO, que sigue intacta en la rama `version-final`) y agrega lo que se pidió

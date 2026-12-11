@@ -3,10 +3,6 @@ import type { CategoriaProducto, Etiqueta, Sabor, TipoAviso } from './tipos';
 
 export { grupoDeGiro, unidadesPara, unidadInicial, UNIDAD_OTRA, UNIDADES } from './giros';
 
-/** Comunidad para la que está pensada la app. */
-export const COMUNIDAD = 'San Francisco Javier, Santa Cruz Xoxocotlán, Oaxaca';
-export const COMUNIDAD_CORTA = 'San Francisco Javier, Xoxocotlán';
-
 /* ───────── giros de negocio ───────── */
 
 /** `chip` es como aparece el giro en las categorías del inicio. */

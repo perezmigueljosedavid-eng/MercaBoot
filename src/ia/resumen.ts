@@ -1,4 +1,4 @@
-import { alertasCumplidas, formasDeAlerta, nombreCoincide } from './alertas';
+import { alertasCumplidas, formasDeAlerta, nombreCoincide, terminoDeAlerta } from './alertas';
 
 /**
  * «Resumen del día» del comerciante: lo que conviene atender, sacado de lo que ya sabe la app. Sin dependencias de la app, para poder probarlo solo.
@@ -27,6 +27,8 @@ export interface Demanda {
  * (si alguna tienda ya lo tiene, ya no hace falta). Si el negocio lo tiene pero agotado, se le dice cuál es.
  */
 export function demandaSinAtender(busquedas: { termino: string; veces: number }[], productos: ProductoMinimo[], negocioId: string, max = 3): Demanda[] {
+  // Lo que ya se guardó antes como «algo barato» tampoco es un producto: no se le muestra al comerciante
+  busquedas = busquedas.filter((b) => terminoDeAlerta(b.termino) === b.termino);
   if (!busquedas.length) return [];
   const ocupadas = new Set(alertasCumplidas(productos, busquedas.map((b) => b.termino)).map((c) => c.termino));
   const agotadosMios = productos.filter((p) => p.negocioId === negocioId && !p.disponible);

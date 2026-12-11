@@ -7,7 +7,6 @@ import { avisosVigentes, useStore } from '../../store';
 import { LoMasBarato } from '../../ui/Baratas';
 import { AvisoFila } from '../../ui/bits';
 import { Boti } from '../../ui/Boti';
-import { FiestaCerca } from '../../ui/FiestaCerca';
 import { Icon } from '../../ui/Icon';
 import { Chip, Group, Screen, SectionTitle } from '../../ui/kit';
 import { NegocioCard } from '../../ui/NegocioCard';
@@ -111,7 +110,7 @@ export default function HomeCliente() {
               ¿Qué se te antoja?
             </T>
             <T size={13.5} lh={1.4} color={C.white}>
-              Dile a Boti tu antojo y te da ideas con lo que hay hoy, y dónde conseguirlo. También arma tu mandado y te avisa cuando llegue lo que esperas.
+              Dile a Boti qué se te antoja y te dice qué hay hoy y dónde conseguirlo.
             </T>
           </View>
         </View>
@@ -147,9 +146,6 @@ export default function HomeCliente() {
           </Pressable>
         </View>
       </View>
-
-      {/* fiesta que se acerca */}
-      <FiestaCerca />
 
       {/* lo más barato */}
       <LoMasBarato />

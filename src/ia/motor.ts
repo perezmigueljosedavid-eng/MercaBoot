@@ -30,7 +30,7 @@ function saludo(ctx: Ctx): Parcial {
       {
         t: 'texto',
         texto:
-          `${saludoHora(ctx.ahora.getHours())}${nom ? `, ${nom}` : ''}. Soy el asistente de Mercaboot: te ayudo a decidir qué cocinar o comer con lo que hay hoy en las tiendas de San Francisco Javier, a comparar tiendas (estrellas, precio, cercanía y entrega a domicilio) y a encontrar dónde comprarlo. ` +
+          `${saludoHora(ctx.ahora.getHours())}${nom ? `, ${nom}` : ''}. Soy el asistente de Mercaboot: te ayudo a decidir qué cocinar o comer con lo que hay hoy en las tiendas cercanas, a comparar tiendas (estrellas, precio, cercanía y entrega a domicilio) y a encontrar dónde comprarlo. ` +
           `${resumenCatalogo(ctx.cat)} Prueba con «algo barato», «algo con proteína», «un plato fuerte», «dónde hay tortillas» o toca una de las ideas de abajo.`,
       },
       { t: 'ideas', grupos: gruposInicio(ctx.ahora) },

@@ -193,7 +193,6 @@ const GRUPOS: [string[], string[]][] = [
   [['ensalada'], ['lechuga', 'jitomate', 'pepino']],
 ];
 
-const COMUNIDAD_PAL = new Set(['san', 'javier', 'francisco', 'xoxocotlan', 'santa', 'cruz', 'oaxaca']);
 const STOP_NOMBRE = new Set(['el', 'la', 'los', 'las', 'de', 'del', 'y', 'e', 'en', 'mi', 'su', 'a', 'al']);
 
 const NUM: Record<string, number> = {
@@ -223,7 +222,7 @@ export function negociosEn(t: string[], negocios: Negocio[]): Negocio[] {
     for (const w of nt) {
       if (t.some((q) => palabraCoincide(q, w, w.length >= 6))) {
         m++;
-        if (w.length >= 4 && !COMUNIDAD_PAL.has(w)) fuerte = true;
+        if (w.length >= 4) fuerte = true;
       }
     }
     if (m && fuerte) res.push({ n, m });

@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { nombreCategoria } from '../../data/contenido';
 import { terminoDeAlerta } from '../../ia/alertas';
 import { precioBase } from '../../ia/comparar';
+import { intencionDeBusqueda } from '../../ia/intencion';
 import { crearAlerta } from '../../lib/alertas';
 import { registrarSinResultado } from '../../lib/busquedas';
 import {
@@ -34,12 +35,6 @@ const ORDENES: { id: OrdenProductos; label: string }[] = [
   { id: 'estrellas', label: 'Mejor calificadas' },
 ];
 
-const NOTA_ORDEN: Record<OrdenProductos, string> = {
-  cerca: 'De la tienda más cercana a la más lejana.',
-  precio: 'Del precio más bajo al más alto, comparando solo la misma medida (kilo con kilo, pieza con pieza).',
-  estrellas: 'Por estrellas de los clientes. Las tiendas sin reseñas también aparecen.',
-};
-
 export default function Buscar() {
   const params = useLocalSearchParams<{ q?: string }>();
   const { s, favoritos, avisar } = useStore();
@@ -57,14 +52,19 @@ export default function Buscar() {
     if (typeof params.q === 'string') setQ(params.q);
   }
 
-  const consulta = q.trim();
+  const escrito = q.trim();
+  // «Algo barato» o «lo más cerca» no es un producto: es cómo se quiere ver. Se ordena así y se muestran todos los productos.
+  const intencion = useMemo(() => intencionDeBusqueda(escrito), [escrito]);
+  const consulta = intencion.orden ? intencion.producto : escrito;
+  const ordenElegido = orden;
+  const ordenVigente: OrdenProductos = intencion.orden ?? ordenElegido;
 
   const productos = useMemo(() => {
-    let lista = buscarProductos(consulta, s.productos, s.negocios, coords, s.resenas);
+    let lista = buscarProductos(consulta, s.productos, s.negocios, coords, s.resenas, !!intencion.orden);
     if (disponible) lista = lista.filter((r) => r.p.disponible);
     if (domicilio) lista = lista.filter((r) => r.n.aDomicilio);
-    return ordenarEncontrados(lista, orden);
-  }, [consulta, s.productos, s.negocios, s.resenas, coords, disponible, domicilio, orden]);
+    return ordenarEncontrados(lista, ordenVigente);
+  }, [consulta, s.productos, s.negocios, s.resenas, coords, disponible, domicilio, ordenVigente, intencion.orden]);
 
   // El más barato solo se marca cuando hay con qué compararlo: mismo tipo de medida y al menos dos tiendas distintas
   const masBaratos = useMemo(() => {
@@ -89,8 +89,8 @@ export default function Buscar() {
     let lista = consulta ? buscarNegocios(consulta, negocios) : negocios;
     if (domicilio) lista = lista.filter((d) => d.n.aDomicilio);
     if (disponible) lista = lista.filter((d) => d.disponibles > 0);
-    return tiendasSegun(lista, orden === 'estrellas' ? 'estrellas' : 'cerca');
-  }, [consulta, negocios, domicilio, disponible, orden]);
+    return tiendasSegun(lista, ordenVigente === 'estrellas' ? 'estrellas' : 'cerca');
+  }, [consulta, negocios, domicilio, disponible, ordenVigente]);
   const insignias = useMemo(() => insigniasDeTiendas(tiendas), [tiendas]);
 
   const hayProductosPublicados = s.productos.length > 0;
@@ -163,22 +163,23 @@ export default function Buscar() {
         </T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {ORDENES.map((o) => (
-            <Chip key={o.id} label={o.label} h={38} px={14} size={13} tone="green" active={orden === o.id} onPress={() => setOrden(o.id)} />
+            <Chip key={o.id} label={o.label} h={38} px={14} size={13} tone="green" active={ordenVigente === o.id} onPress={() => {
+              setOrden(o.id);
+              // si lo escrito solo decía cómo verlo («algo barato»), se limpia para que mande lo que se tocó
+              if (intencion.orden) setQ(intencion.producto);
+            }} />
           ))}
         </View>
-        <T size={12} lh={1.4} color={C.muted}>
-          {NOTA_ORDEN[orden]}
-        </T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
           <Chip label="Disponible ahora" h={38} px={14} size={13} active={disponible} onPress={() => setDisponible((v) => !v)} />
           <Chip label="A domicilio" h={38} px={14} size={13} active={domicilio} onPress={() => setDomicilio((v) => !v)} />
         </View>
       </View>
 
-      {consulta ? (
+      {escrito ? (
         <>
           <T size={14} color={C.muted}>
-            Productos para “{consulta}”
+            {consulta ? `Productos para “${consulta}”` : 'Productos, ordenados como pediste'}
           </T>
           {puedeEsperar ? (
             yaEspera === terminoEsperado ? (
@@ -192,9 +193,11 @@ export default function Buscar() {
           <View style={{ gap: 10 }}>
             {productos.length === 0 ? (
               <T size={14} lh={1.45} color={C.muted}>
-                {hayProductosPublicados
-                  ? 'Ninguna tienda tiene publicado eso por ahora. Prueba con otra palabra o pregúntale a una tienda por chat.'
-                  : 'Las tiendas todavía no han publicado productos. En cuanto lo hagan, los verás aquí.'}
+                {!hayProductosPublicados
+                  ? 'Las tiendas todavía no han publicado productos. En cuanto lo hagan, los verás aquí.'
+                  : consulta
+                    ? 'Ninguna tienda tiene publicado eso por ahora. Prueba con otra palabra o pregúntale a una tienda por chat.'
+                    : 'Con esos filtros no hay productos. Quita alguno para ver más.'}
               </T>
             ) : (
               productos.map(({ p, n, dist, rep }) => (
@@ -252,7 +255,7 @@ export default function Buscar() {
       ) : null}
 
       <T size={14} color={C.muted}>
-        {consulta ? `Negocios para “${consulta}”` : orden === 'estrellas' ? 'Todos los negocios, de mejor a menor calificación' : 'Todos los negocios, del más cercano al más lejano'}
+        {consulta ? `Negocios para “${consulta}”` : ordenVigente === 'estrellas' ? 'Todos los negocios, de mejor a menor calificación' : 'Todos los negocios, del más cercano al más lejano'}
       </T>
       <View style={{ gap: 12 }}>
         {tiendas.length === 0 ? (

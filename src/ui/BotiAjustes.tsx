@@ -38,7 +38,7 @@ export function BotiAjustes() {
           </T>
         </View>
       </View>
-      <Fila titulo="Boti activo" texto="Apagado, Boti no se mueve, no suena y no te acompaña." valor={ajustes.activo} onChange={(v) => cambiar({ activo: v })} />
+      <Fila titulo="Boti activo" texto="Apagado, Boti no se mueve y no te acompaña." valor={ajustes.activo} onChange={(v) => cambiar({ activo: v })} />
       <Fila
         titulo="Que me acompañe"
         texto="Boti flota en la pantalla. Puedes arrastrarlo a otro lugar."

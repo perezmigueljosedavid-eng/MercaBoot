@@ -9,10 +9,10 @@ name: Verificar el código
 # Los cambios que solo tocan documentos (carpeta docs, archivos .md) no lo corren, porque no hay nada que revisar.
 on:
   push:
-    branches: [version-2]
+    branches: [version-2, version-sin-voz]
     paths-ignore: ['docs/**', '*.md', 'disparador-*.txt']
   pull_request:
-    branches: [version-2]
+    branches: [version-2, version-sin-voz]
     paths-ignore: ['docs/**', '*.md', 'disparador-*.txt']
 
 permissions:

@@ -76,9 +76,12 @@ export function buscarProductos(
   negocios: Negocio[],
   origen: { lat: number; lng: number } | null,
   resenas: Pick<Resena, 'negocioId' | 'estrellas'>[] = [],
+  /** Con el texto vacío, devuelve todos los productos (para «algo barato»: se ordenan por precio y ya). */
+  todosSiVacio = false,
 ): ProductoEncontrado[] {
   const consulta = tokens(q).filter((w) => w.length >= 3);
-  if (!tokens(q).length) return [];
+  const sinTexto = !tokens(q).length;
+  if (sinTexto && !todosSiVacio) return [];
   const ids = ingredientesEnTexto(q);
   const porId = new Map(negocios.map((n) => [n.id, n]));
   const reps = reputaciones(resenas);
@@ -94,6 +97,7 @@ export function buscarProductos(
     for (const w of consulta) if (palabras.some((x) => palabraCoincide(w, x, x.length >= 6) > 0)) pts += 2;
     const ing = clasificar(p.nombre).ingrediente ?? p.ingrediente;
     if (ing && ids.includes(ing)) pts += 2;
+    if (sinTexto) pts = 1;
     if (pts) res.push({ r: { p, n, dist: distanciaA(n, origen), rep: reps.get(n.id) ?? SIN_RESENAS }, pts });
   }
   return res

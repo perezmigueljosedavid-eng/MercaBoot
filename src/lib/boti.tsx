@@ -110,7 +110,7 @@ interface CtxBoti {
   emocionar: (tipo: EmocionBoti) => void;
 }
 
-const POR_DEFECTO: AjustesBoti = { activo: true, compania: true, sonidos: true };
+const POR_DEFECTO: AjustesBoti = { activo: true, compania: true, sonidos: false };
 const CLAVE = 'mercaboot:boti:v1';
 /** Muy bajito a propósito: Boti es un compañero, no una alarma. */
 const VOLUMEN = 0.3;

@@ -224,7 +224,7 @@ export default function EditarNegocio() {
             <Toggle value={aDomicilio} onChange={tocar(setADomicilio)} label="Entrega a domicilio" />
           </View>
           {aDomicilio ? (
-            <Field label="¿A dónde entregas? (opcional)" placeholder="Ej. Todo San Francisco Javier" value={zona} onChangeText={tocar(setZona)} />
+            <Field label="¿A dónde entregas? (opcional)" placeholder="Ej. Mi colonia y las de alrededor" value={zona} onChangeText={tocar(setZona)} />
           ) : null}
         </Card>
 

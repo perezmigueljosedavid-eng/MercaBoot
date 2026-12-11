@@ -13,7 +13,6 @@ import {
   MAX_BYTES,
   MAX_FILAS,
   comoCambios,
-  decodificarArchivo,
   leerCsv,
   plantillaCsv,
   productosACsv,
@@ -21,6 +20,7 @@ import {
   type LecturaCsv,
 } from '../lib/csvProductos';
 import { productosDeFotoACsv } from '../lib/fotoAProductos';
+import { archivoALista } from '../lib/libroProductos';
 import { leerListaDeFoto, tomarFotoDeLista, type OrigenDeFoto } from '../lib/leerFoto';
 import { porNombre } from '../lib/listaProductos';
 import { useStore, type ProductoDeLote } from '../store';
@@ -47,25 +47,10 @@ function Dato({ icono, color = C.muted, texto }: { icono: IconName; color?: stri
   );
 }
 
-function Paso({ n, texto }: { n: number; texto: string }) {
-  return (
-    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-      <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: C.greenTint, alignItems: 'center', justifyContent: 'center' }}>
-        <T size={13} weight={800} color={C.greenDark}>
-          {n}
-        </T>
-      </View>
-      <T size={14} lh={1.45} style={{ flex: 1 }}>
-        {texto}
-      </T>
-    </View>
-  );
-}
-
 const plural = (n: number, uno: string, varios: string) => `${n.toLocaleString('es-MX')} ${n === 1 ? uno : varios}`;
 
 /**
- * Importar productos desde Excel o Google Sheets (archivo CSV o filas copiadas) o desde la foto de una lista de precios (la lee una inteligencia
+ * Subir productos desde un archivo (Excel, Google Sheets, CSV o texto), desde filas copiadas o desde la foto de una lista de precios (la lee una inteligencia
  * artificial en el servidor), y sacar la lista propia en el mismo formato.
  * Antes de agregar nada se muestra un resumen: cuántos son nuevos, cuáles ya los tiene, qué filas no sirven y qué precios cambian.
  * Autor: José David Pérez Miguel
@@ -78,6 +63,7 @@ export default function ImportarProductos() {
   const [origen, setOrigen] = useState('');
   const [actualizar, setActualizar] = useState(true);
   const [verProblemas, setVerProblemas] = useState(false);
+  const [mas, setMas] = useState(false);
   const [trabajando, setTrabajando] = useState(false);
   const [leyendoFoto, setLeyendoFoto] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -119,15 +105,17 @@ export default function ImportarProductos() {
   };
 
   const revisarBytes = (bytes: Uint8Array, nombre: string) => {
-    const d = decodificarArchivo(bytes);
+    const d = archivoALista(bytes);
     if (!d.ok) {
       setLectura(null);
       setError(
-        d.motivo === 'excel'
-          ? 'Ese archivo es un libro de Excel (.xlsx) y todavía no lo leo directo. Ábrelo en Excel y usa «Guardar como» → «CSV». En Google Sheets: Archivo → Descargar → «Valores separados por comas (.csv)». También puedes seleccionar las celdas, copiarlas y tocar «Pegar lo que copié».'
+        d.motivo === 'xls'
+          ? 'Ese es un Excel muy antiguo (.xls). Ábrelo en Excel y usa «Guardar como» → «Libro de Excel (.xlsx)». También puedes copiar las celdas y tocar «Pegar lo que copié», o fotografiar tu lista.'
           : d.motivo === 'vacio'
             ? 'Ese archivo está vacío.'
-            : 'Ese archivo no es una lista de texto. Usa un archivo CSV (guárdalo así desde Excel o Google Sheets).',
+            : d.motivo === 'ilegible'
+              ? 'No pude abrir ese archivo. Prueba con otro, o fotografía tu lista.'
+              : 'Ese archivo no es una lista de productos. Usa uno de Excel, Google Sheets o un archivo de texto, o fotografía tu lista.',
       );
       return;
     }
@@ -145,18 +133,18 @@ export default function ImportarProductos() {
       const a = r.assets[0];
       if (a.size != null && a.size > MAX_BYTES) {
         setLectura(null);
-        setError('Ese archivo es muy grande para una lista de productos. Si tiene fotos o varias hojas, guarda solo la hoja de productos como CSV.');
+        setError('Ese archivo es muy grande para una lista de productos. Si tiene fotos o varias hojas, guarda solo la hoja de productos en un archivo nuevo.');
         return;
       }
       const bytes = await new File(a.uri).bytes();
       if (bytes.length > MAX_BYTES) {
         setLectura(null);
-        setError('Ese archivo es muy grande para una lista de productos. Si tiene fotos o varias hojas, guarda solo la hoja de productos como CSV.');
+        setError('Ese archivo es muy grande para una lista de productos. Si tiene fotos o varias hojas, guarda solo la hoja de productos en un archivo nuevo.');
         return;
       }
       revisarBytes(bytes, a.name || 'tu archivo');
     } catch {
-      setError('No pude abrir ese archivo. Prueba con otro, o copia las filas en Excel y toca «Pegar lo que copié».');
+      setError('No pude abrir ese archivo. Prueba con otro, o copia las filas y toca «Pegar lo que copié».');
     } finally {
       setTrabajando(false);
     }
@@ -173,7 +161,7 @@ export default function ImportarProductos() {
         return;
       }
       if (t.length > MAX_BYTES) {
-        setError('Lo copiado es demasiado grande. Pega la lista por partes (o guarda un CSV).');
+        setError('Lo copiado es demasiado grande. Pega la lista por partes.');
         return;
       }
       empezar(t, 'lo que copiaste');
@@ -303,53 +291,48 @@ export default function ImportarProductos() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 8, paddingBottom: 8, paddingLeft: 8, paddingRight: 16 }}>
           <BackBtn />
           <T size={18} weight={700}>
-            Importar mi lista
+            Subir mis productos
           </T>
         </View>
 
         <View style={{ gap: 14, paddingTop: 4, paddingHorizontal: 20 }}>
-          <T size={14} lh={1.5} color={C.greyText}>
-            Si ya tienes tus productos en Excel o Google Sheets, súbelos de golpe, sin escribirlos uno por uno ni subir una foto de cada producto. También sirve para cambiar muchos precios a la vez. Y si tu lista está en papel o en un pizarrón, más abajo puedes fotografiarla.
+          <T size={15} lh={1.5} color={C.greyText}>
+            Sube todos tus productos de una vez, sin escribirlos uno por uno.
           </T>
 
-          <Card style={{ gap: 12, padding: 16 }}>
-            <Paso n={1} texto="Baja la plantilla y ábrela en Excel o Google Sheets (o usa tu propio archivo)." />
-            <Paso n={2} texto="Una fila por producto: nombre, precio, unidad, categoría y si hay. Solo el nombre es obligatorio. Borra los ejemplos y guarda como CSV." />
-            <Paso n={3} texto="Elige el archivo aquí (o copia las filas y toca «Pegar»). Antes de agregar nada te muestro un resumen." />
-            <Btn label="Bajar la plantilla" variant="outline" h={46} r={12} size={15} onPress={() => void entregar(plantillaCsv(), 'plantilla-mercaboot.csv', 'Plantilla de productos')} />
-          </Card>
+          <Btn label={trabajando ? 'Abriendo…' : 'Elegir mi archivo'} h={54} r={14} size={16} disabled={trabajando || leyendoFoto} onPress={() => void elegirArchivo()} />
+          <T size={12.5} lh={1.4} color={C.muted} style={{ marginTop: -6, textAlign: 'center' }}>
+            Sirve Excel, Google Sheets, CSV o un archivo de texto.
+          </T>
+          <Btn
+            label={leyendoFoto ? 'Leyendo tu foto…' : 'Fotografiar mi lista'}
+            variant="outline"
+            h={54}
+            r={14}
+            size={16}
+            disabled={leyendoFoto || trabajando}
+            onPress={() => void desdeFoto('camara')}
+          />
+          <T size={12.5} lh={1.4} color={C.muted} style={{ marginTop: -6, textAlign: 'center' }}>
+            Para listas en papel o en un pizarrón: una inteligencia artificial las lee y tú las revisas antes de agregar nada.
+          </T>
 
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Btn label={trabajando ? 'Abriendo…' : 'Elegir archivo'} h={50} r={14} size={15} flex={1} disabled={trabajando} onPress={() => void elegirArchivo()} />
-            <Btn label="Pegar lo que copié" variant="outline" h={50} r={14} size={15} flex={1} onPress={() => void pegar()} />
-          </View>
-
-          {/* Desde una foto (la lee una inteligencia artificial en el servidor; se revisa antes de agregar) */}
-          <Card style={{ gap: 10, padding: 16 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: C.greenTint, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="camera" size={18} color={C.green} />
-              </View>
-              <T size={15} weight={700} lh={1.3} style={{ flex: 1 }}>
-                ¿Tu lista está en papel o en un pizarrón?
-              </T>
-            </View>
-            <T size={13} lh={1.45} color={C.muted}>
-              Tómale una foto de frente y con buena luz. Una inteligencia artificial lee los productos y los precios y te los muestra para que los revises antes de agregar nada. La foto solo se manda a leer: no se guarda. No fotografíes datos personales.
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: mas }} onPress={() => setMas((v) => !v)} style={{ alignSelf: 'center', paddingVertical: 6 }}>
+            <T size={13.5} weight={700} color={C.green}>
+              {mas ? 'Menos opciones' : 'Más opciones'}
             </T>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Btn
-                label={leyendoFoto ? 'Leyendo tu foto…' : 'Fotografiar mi lista'}
-                h={48}
-                r={14}
-                size={14}
-                flex={1}
-                disabled={leyendoFoto || trabajando}
-                onPress={() => void desdeFoto('camara')}
-              />
-              <Btn label="Elegir una foto" variant="outline" h={48} r={14} size={14} flex={1} disabled={leyendoFoto || trabajando} onPress={() => void desdeFoto('galeria')} />
-            </View>
-          </Card>
+          </Pressable>
+          {mas ? (
+            <Card style={{ gap: 10, padding: 16 }}>
+              <Btn label="Elegir una foto de mi galería" variant="outline" h={46} r={12} size={14} disabled={leyendoFoto || trabajando} onPress={() => void desdeFoto('galeria')} />
+              <Btn label="Pegar lo que copié" variant="outline" h={46} r={12} size={14} onPress={() => void pegar()} />
+              <Btn label="Bajar un archivo de ejemplo" variant="outline" h={46} r={12} size={14} onPress={() => void entregar(plantillaCsv(), 'ejemplo-mercaboot.csv', 'Archivo de ejemplo')} />
+              <T size={12.5} lh={1.4} color={C.muted}>
+                Solo el nombre es obligatorio. Lo demás, si lo tienes: precio, unidad, categoría y si hay. No fotografíes datos personales.
+              </T>
+              {propios.length > 0 ? <Btn label="Bajar mis productos" variant="outline" h={46} r={12} size={14} onPress={exportar} /> : null}
+            </Card>
+          ) : null}
 
           {error ? (
             <T size={13.5} weight={600} lh={1.45} color={C.red} accessibilityRole="alert">
@@ -488,21 +471,6 @@ export default function ImportarProductos() {
               ) : null}
             </Card>
           ) : null}
-
-          <Card style={{ gap: 10, padding: 16 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Icon name="share" size={18} color={C.green} />
-              <T size={15} weight={700}>
-                Tu lista en Excel
-              </T>
-            </View>
-            <T size={13.5} lh={1.45} color={C.muted}>
-              {propios.length > 0
-                ? `Baja tus ${propios.length.toLocaleString('es-MX')} productos en un archivo. Cambia los precios en Excel o Google Sheets y vuelve a subirlo aquí: se actualizan solos.`
-                : 'Cuando tengas productos podrás bajarlos en un archivo, cambiar los precios en Excel y volver a subirlo.'}
-            </T>
-            {propios.length > 0 ? <Btn label="Bajar mis productos" variant="outline" h={46} r={12} size={15} onPress={exportar} /> : null}
-          </Card>
 
           <T size={12} lh={1.4} color={C.muted}>
             Tus archivos no se suben a ningún lado: se leen en tu teléfono y solo se guardan los productos que confirmes.

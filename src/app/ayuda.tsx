@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { COMUNIDAD } from '../data/contenido';
 import { useStore } from '../store';
 import { Icon } from '../ui/Icon';
 import { BackBtn, Card, Group, Screen } from '../ui/kit';
@@ -94,10 +93,10 @@ export default function Ayuda() {
         </Group>
         <Card style={{ padding: 16, gap: 6, backgroundColor: C.greenTint, borderColor: C.greenTint }}>
           <T size={14} weight={700} color={C.greenDark}>
-            Mercaboot es para tu comunidad
+            Mercaboot es para tu comunidad, donde vivas
           </T>
           <T size={13} lh={1.45} color={C.greenDark}>
-            Hecho para los negocios de {COMUNIDAD}. Tu cuenta, tu negocio, tus productos y tus chats se guardan en la nube, así que se ven al instante en los teléfonos de los demás.
+            Hecho para los negocios de tu colonia, tu pueblo o tu ciudad. Tu cuenta, tu negocio, tus productos y tus chats se guardan en la nube, así que se ven al instante en los teléfonos de los demás.
           </T>
         </Card>
       </View>

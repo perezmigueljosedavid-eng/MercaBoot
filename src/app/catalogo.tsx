@@ -130,7 +130,6 @@ export default function Catalogo() {
           onPress={() => plegar(sec.id)}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}
         >
-          <T size={24}>{sec.emoji}</T>
           <View style={{ flex: 1, gap: 2 }}>
             <T size={15} weight={700}>
               {sec.titulo}

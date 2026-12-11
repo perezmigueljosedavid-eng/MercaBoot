@@ -1,25 +1,13 @@
 import React from 'react';
-import { Image, View } from 'react-native';
-import { emojiDeProducto } from '../data/emojis';
-import type { CategoriaProducto, Producto } from '../data/tipos';
+import { Image } from 'react-native';
+import type { Producto } from '../data/tipos';
 import { useFotoProducto } from '../lib/fotos';
-import { T } from './T';
 import { C } from './theme';
 
 type DeProducto = Pick<Producto, 'id' | 'nombre' | 'categoria' | 'ingrediente' | 'tieneFoto' | 'fotoHuella'>;
 
-const FRESCOS: CategoriaProducto[] = ['carne', 'ave', 'pescado', 'lacteo', 'masa', 'pan', 'preparado'];
-const VERDES: CategoriaProducto[] = ['verdura', 'fruta'];
-
-/** Color suave de fondo según el tipo de producto. */
-function fondoDe(c: CategoriaProducto): string {
-  if (VERDES.includes(c)) return C.greenTint;
-  if (FRESCOS.includes(c)) return C.amberTint;
-  return C.grey;
-}
-
 /**
- * La foto de un producto o, si no tiene (o mientras llega), un dibujito de lo que es sobre un color suave.
+ * La foto de un producto, solo si la tiene. Sin foto no se muestra nada (sin iconos ni ilustraciones).
  * `size`: cuadrado de ese tamaño. `ancho`: ocupa todo el ancho con proporción de foto grande (detalle del producto).
  */
 export function FotoProducto({ producto, size = 52, r = 12, ancho = false }: { producto: DeProducto; size?: number; r?: number; ancho?: boolean }) {
@@ -35,13 +23,6 @@ export function FotoProducto({ producto, size = 52, r = 12, ancho = false }: { p
       />
     );
   }
-  return (
-    <View
-      accessible={false}
-      importantForAccessibility="no-hide-descendants"
-      style={[forma, { backgroundColor: fondoDe(producto.categoria), alignItems: 'center', justifyContent: 'center', flexShrink: 0 }]}
-    >
-      <T size={ancho ? 64 : Math.round(size * 0.5)}>{emojiDeProducto(producto.nombre, producto.categoria, producto.ingrediente)}</T>
-    </View>
-  );
+  // Sin foto no se dibuja nada (ni iconos ni ilustraciones): el producto se ve con su nombre y su precio.
+  return null;
 }

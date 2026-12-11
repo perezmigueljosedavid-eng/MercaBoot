@@ -1,5 +1,4 @@
 import { Linking } from 'react-native';
-import { COMUNIDAD } from '../data/contenido';
 import type { Coord, Negocio } from '../data/tipos';
 import { coordDe } from './distancia';
 
@@ -23,7 +22,7 @@ export function enlaceMapas(n: DatosMapa): string {
   // Por seguridad solo se abre un enlace web: cualquier otra clase de enlace guardado en el negocio se ignora.
   const enlace = soloEnlaceWeb(n.mapsUrl);
   if (enlace) return enlace;
-  const q = [n.nombre, n.direccion, COMUNIDAD].filter(Boolean).join(' ');
+  const q = [n.nombre, n.direccion].filter(Boolean).join(' ');
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 }
 
