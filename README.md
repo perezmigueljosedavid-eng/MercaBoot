@@ -75,4 +75,6 @@ Detalle y estado de cada punto: [`docs/HOJA-DE-RUTA-VERSION-2.md`](docs/HOJA-DE-
 
 **Mercaboot** (aplicación, código, diseño de la interfaz, base de datos, personaje «Boti», logotipo, título, sonidos, textos y documentación) es obra de **José David Pérez Miguel** (autor principal) e **Izebel Altamirano Carreño** (segunda autora).
 
+Todos los cambios y elementos nuevos desde el 11 de diciembre de 2026 (versión «sin voz», inicio de sesión con Google, sonidos nuevos de Boti y lo que se agregue después) son obra de **José David Pérez Miguel** y los derechos de autor sobre ellos son únicamente a su nombre.
+
 Copyright © 2026 José David Pérez Miguel. **Todos los derechos reservados.** Ver el archivo [`LICENSE`](LICENSE). Las piezas de terceros conservan sus licencias: ver [`THIRD-PARTY-LICENSES.md`](THIRD-PARTY-LICENSES.md).

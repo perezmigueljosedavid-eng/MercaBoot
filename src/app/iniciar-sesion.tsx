@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useStore } from '../store';
+import { BotonGoogle } from '../ui/BotonGoogle';
 import { BackBtn, Btn, Field, Screen } from '../ui/kit';
 import { T } from '../ui/T';
 import { C } from '../ui/theme';
@@ -40,7 +41,7 @@ export default function IniciarSesion() {
             Bienvenido de nuevo
           </T>
           <T size={15} color={C.muted}>
-            Entra con tu correo y contraseña. Tus datos y tus chats están en la nube: los verás igual en cualquier teléfono.
+            Entra con tu cuenta de Google o con tu correo y contraseña. Tus datos y tus chats están en la nube: los verás igual en cualquier teléfono.
           </T>
         </View>
         <Field
@@ -78,6 +79,7 @@ export default function IniciarSesion() {
           </T>
         ) : null}
         <Btn label={cargando ? 'Entrando…' : 'Entrar'} onPress={cargando ? undefined : enviar} />
+        <BotonGoogle />
         <View style={{ flex: 1 }} />
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 4 }}>
           <T size={14} color={C.muted}>

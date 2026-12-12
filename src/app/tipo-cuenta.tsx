@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
+import { BotonGoogle } from '../ui/BotonGoogle';
 import { BackBtn, Btn, Screen } from '../ui/kit';
 import { Icon } from '../ui/Icon';
 import { T } from '../ui/T';
@@ -109,7 +110,8 @@ export default function TipoCuenta() {
           texto="Registra tu negocio, publica lo que vendes y marca si hay o ya se acabó."
         />
         <View style={{ flex: 1 }} />
-        <Btn label="Continuar" onPress={() => router.push({ pathname: '/registro', params: { rol } })} />
+        <BotonGoogle rol={rol} />
+        <Btn label="Seguir con mi correo" variant="outline" onPress={() => router.push({ pathname: '/registro', params: { rol } })} />
       </View>
     </Screen>
   );

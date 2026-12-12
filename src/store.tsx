@@ -70,6 +70,7 @@ import { MAX_LINK } from './lib/pagos';
 import { avisoDeCambio, cantidadTexto, disponibleParaPedir, esActivo, pasoCantidad, redondear, totales } from './lib/pedidos';
 import { trocear, type CambioDeProducto } from './lib/precios';
 import { olvidarBloqueos } from './lib/seguridad';
+import { pedirSesionDeGoogle } from './lib/google';
 import { supabase } from './lib/supabase';
 
 /**
@@ -560,6 +561,8 @@ interface Ctx {
   negociosLibres: () => Promise<NegocioLibre[] | null>;
   registrar: (r: Registro) => Promise<string | null>;
   entrar: (correo: string, password: string) => Promise<string | null>;
+  /** Entra con la cuenta de Google. Devuelve null si todo salió bien, '' si la persona canceló, o el texto del problema. */
+  entrarConGoogle: () => Promise<string | null>;
   salir: () => Promise<void>;
   /** Cambia entre el modo cliente y el modo comerciante de la misma cuenta. */
   cambiarModo: (rol: Rol) => string | null;
@@ -1374,6 +1377,37 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     },
     [bloquear, desbloquear, refrescar],
   );
+
+  const entrarConGoogle = useCallback<Ctx['entrarConGoogle']>(async () => {
+    if (!NUBE_CONFIGURADA) return 'Falta conectar la base de datos (src/config.ts).';
+    try {
+      const g = await pedirSesionDeGoogle();
+      if (!g.ok) return g.cancelado ? '' : g.texto;
+      bloquear();
+      try {
+        const { data, error } = await supabase.auth.setSession({ access_token: g.acceso, refresh_token: g.refresco });
+        if (error || !data.session) return 'No pudimos iniciar tu sesión. Inténtalo de nuevo.';
+        const id = data.session.user.id;
+        uidRef.current = id;
+        ultimaSesion.current = data.session;
+        try {
+          const m = await AsyncStorage.getItem(claveModo(id));
+          if (m === 'cliente' || m === 'comerciante') {
+            setModo(m);
+            modoRef.current = m;
+          } else setModo(null);
+        } catch {
+          setModo(null);
+        }
+        await refrescar();
+        return null;
+      } finally {
+        desbloquear();
+      }
+    } catch (e) {
+      return textoError(e);
+    }
+  }, [bloquear, desbloquear, refrescar]);
 
   const salir = useCallback<Ctx['salir']>(async () => {
     // Antes de cerrar la sesión, este teléfono deja de recibir los avisos de esta cuenta (se necesita la sesión abierta)
@@ -2225,6 +2259,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       negociosLibres,
       registrar,
       entrar,
+      entrarConGoogle,
       salir,
       cambiarModo,
       comprobarReclamo,
@@ -2274,7 +2309,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       ready, datos, cuenta, negocio, favoritos, numFrecuentes, pedidosPendientes, estadoRed, aviso, avisar, chatsSinLeer, refrescar, negociosLibres, registrar,
-      entrar, salir, cambiarModo, comprobarReclamo, abrirNegocio, soltarNegocio, eliminarCuenta, recuperarPassword, restablecerPassword, actualizarCuenta,
+      entrar, entrarConGoogle, salir, cambiarModo, comprobarReclamo, abrirNegocio, soltarNegocio, eliminarCuenta, recuperarPassword, restablecerPassword, actualizarCuenta,
       cambiarPassword, actualizarNegocio, toggleFavorito, agregarProducto, editarProducto, eliminarProducto, setDisponible, actualizarProductosLote, agregarProductosLote, guardarHorario, publicarAviso, quitarAviso, agregarResena, borrarResena, mensajesDe,
       observarChat, enviarComoCliente, enviarComoNegocio, marcarLeida, carrito, agregarAlCarrito, ponerCantidad, quitarDelCarrito, vaciarCarrito,
       crearPedido, accionPedido, lineasDe, datosPagoDe, leerDatosPago, guardarDatosPago, linkPagoDe, leerLinkPago, guardarLinkPago, ponerLinkPedido, miLinkPedido, marcarFrecuente, quitarFrecuente,

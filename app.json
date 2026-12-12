@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.mercaboot.v2",
-      "versionCode": 10,
+      "versionCode": 11,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],

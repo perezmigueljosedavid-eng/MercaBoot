@@ -49,7 +49,7 @@ export function BotiAjustes() {
           if (v) setTimeout(() => decir('¡Aquí estoy otra vez! Tócame si quieres una pista.', { pose: 'saludo', emocion: 'alegre' }), 400);
         }}
       />
-      <Fila titulo="Sonidos suaves" texto="Un sonidito muy bajito cuando lo tocas o te avisa algo." valor={ajustes.sonidos} activa={ajustes.activo} onChange={(v) => cambiar({ sonidos: v })} />
+      <Fila titulo="Sonidos suaves" texto="Campanitas, burbujas y otros sonidos muy bajitos cuando lo tocas." valor={ajustes.sonidos} activa={ajustes.activo} onChange={(v) => cambiar({ sonidos: v })} />
     </Card>
   );
 }

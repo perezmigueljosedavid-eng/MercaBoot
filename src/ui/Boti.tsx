@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { useBoti, type SonidoBoti } from '../lib/boti';
+import { sonidoDeToque } from '../lib/sonidosBoti';
 
 /**
  * Boti, la bolsa del mandado que guía al usuario y es la mascota de Mercaboot: una bolsa verde con asas,
@@ -399,7 +400,7 @@ export function Boti({
       return;
     }
     setEmo(null);
-    sonar(dormido ? 'dormir' : pose === 'saludo' ? (toques.current % 2 ? 'toque' : 'risa') : SONIDO_POSE[pose]);
+    sonar(sonidoDeToque({ dormido, saludando: pose === 'saludo', toques: toques.current, sonidoPose: SONIDO_POSE[pose] }));
     setCorazones((n) => n + 1);
     if (pose === 'fiesta') setRafaga((n) => n + 1);
     if (sinMovimiento) return;

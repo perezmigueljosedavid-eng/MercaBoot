@@ -4,7 +4,10 @@ Sale de la versión 2 y cambia solo esto. Las ramas `version-final`, `version-vo
 
 | Cambio | Qué se hizo |
 |---|---|
-| Sin voz | Se quitó la voz de Boti (la librería `expo-speech` y `src/lib/voz.ts`). Boti sigue en pantalla, sin hablar. Sus sonidos suaves quedan apagados de inicio (se prenden en Boti → ajustes). |
+| Sin voz | Se quitó la voz de Boti (la librería `expo-speech` y `src/lib/voz.ts`). Boti sigue en pantalla, sin hablar. Sus sonidos suaves (los de siempre) vienen prendidos de inicio; se apagan en Boti → ajustes. |
+| Sonidos nuevos de Boti | 8 sonidos «cute» nuevos (campanita, burbuja, gotita, estrella, corazón, arcoíris, marimba y cajita de música). Se mezclan con los de siempre cada vez que lo tocan. Los genera `scripts/generar-sonidos-boti.py`. |
+| Entrar con Google | Botón «Continuar con Google» al crear cuenta (cliente o comerciante) y al iniciar sesión. Falta que actives Google en Supabase: ver `docs/GOOGLE.md`. |
+| Derechos de autor | Los cambios desde el 11 de diciembre de 2026 son a nombre de José David Pérez Miguel (ver `LICENSE`). |
 | Cualquier lugar | Ya no dice «San Francisco Javier» en la app, la ayuda, el mapa, la IA ni la ficha de Google Play. |
 | Productos sin iconos | Un producto sin foto ya no lleva dibujito (emoji). Si el comerciante sube una foto, esa sí se ve. También se quitaron los dibujitos del Catálogo. |
 | Más formatos de lista | Se puede subir Excel (`.xlsx`), LibreOffice (`.ods`), CSV, TSV, texto o una foto. El `.xls` muy antiguo se pide guardarlo como `.xlsx`. |
@@ -12,5 +15,5 @@ Sale de la versión 2 y cambia solo esto. Las ramas `version-final`, `version-vo
 | Avisos al teléfono | El permiso se pide solo la primera vez que se entra (sin pantallas de por medio). Los avisos ya llevan el nombre de quien escribe y su mensaje. Se apagan de 10 pm a 7 am (se cambia en Perfil). |
 | «Algo barato» | Ya no se toma como un producto: la búsqueda ordena por precio y al comerciante ya no le sale «buscaron algo barato y nadie lo tiene». |
 
-Pruebas: `pruebas/sin-voz.test.mjs` (86 pruebas en total con las anteriores).
-El APK sale en Releases → «Mercaboot sin voz» y se instala encima de «Mercaboot 2» (misma app, `versionCode` 10).
+Pruebas: `pruebas/sin-voz.test.mjs` y `pruebas/google-sonidos.test.mjs` (97 pruebas en total con las anteriores).
+El APK sale en Releases → «Mercaboot sin voz» y se instala encima de «Mercaboot 2» (misma app, `versionCode` 11).

@@ -15,6 +15,13 @@ Titular de los derechos de autor (patrimoniales y morales que la ley le reconoce
 
 Copyright (c) 2026 José David Pérez Miguel. TODOS LOS DERECHOS RESERVADOS.
 
+Cambios y obras nuevas (a partir del 11 de diciembre de 2026):
+  Todos los cambios, adaptaciones y elementos nuevos que se hagan a Mercaboot desde el 11 de diciembre de
+  2026 —entre ellos la versión «sin voz», el inicio de sesión con Google, los sonidos nuevos de Boti
+  (campanitas, burbujas, estrellitas y cajita de música, generados con scripts/generar-sonidos-boti.py),
+  y lo que se agregue después— son obra de José David Pérez Miguel, y los derechos de autor sobre ellos
+  son únicamente a nombre de José David Pérez Miguel.
+
 Que este código esté visible en GitHub NO es una licencia de uso. Sin permiso escrito del titular
 no se puede copiar, modificar, distribuir, publicar, vender ni usar esta obra, ni sus partes,
 ni usar el nombre «Mercaboot», el logotipo o el personaje «Boti» para otros productos o servicios.
@@ -32,3 +39,6 @@ English summary: Mercaboot (v4.3, all elements: source code, UI, database design
 character, logo, title, sounds, texts and documentation) is Copyright (c) 2026 José David Pérez
 Miguel (principal author; second author: Izebel Altamirano Carreño). All rights reserved. Third-party
 components keep their own licenses (see THIRD-PARTY-LICENSES.md).
+
+Changes and new works since 11 December 2026 (the "no voice" version, Google sign-in, the new Boti sounds and everything added
+after that) are authored by José David Pérez Miguel, and the copyright in them is held solely in his name.

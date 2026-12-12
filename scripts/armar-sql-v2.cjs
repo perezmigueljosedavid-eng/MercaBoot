@@ -29,6 +29,7 @@ const PARTES = [
   ['actualizacion-v2-notificaciones.sql', 'Avisos al teléfono y alertas de productos'],
   ['actualizacion-v2-pagos.sql', 'Pagos: link de tarjeta y link por pedido'],
   ['actualizacion-v2-cuenta.sql', 'Eliminar mi cuenta'],
+  ['actualizacion-v2-google.sql', 'Entrar con Google (el perfil usa el nombre de Google)'],
 ];
 
 // Quita los comentarios del SQL (los de dos guiones y los de bloque) para buscar instrucciones peligrosas sin confundirse con el texto explicativo.

@@ -13,7 +13,7 @@ export interface AjustesBoti {
   activo: boolean;
   /** Boti flotando en la pantalla como compañero. */
   compania: boolean;
-  /** Sonidos muy suaves al tocarlo y al avisar algo. */
+  /** Sonidos muy suaves al tocarlo y al avisar algo (vienen prendidos; cada quien los apaga si quiere). */
   sonidos: boolean;
 }
 
@@ -42,7 +42,16 @@ export type SonidoBoti =
   | 'sorpresa'
   | 'enamorado'
   | 'baila'
-  | 'giro';
+  | 'giro'
+  // sonidos «cute»: campanitas, burbujas, estrellitas y una cajita de música
+  | 'campanita'
+  | 'burbuja'
+  | 'gotita'
+  | 'estrella'
+  | 'corazon'
+  | 'arcoiris'
+  | 'marimba'
+  | 'cajita';
 
 /** Los sonidos van guardados dentro de la app (assets/sonidos); cada uno se carga la primera vez que suena. */
 const ARCHIVOS: Record<SonidoBoti, number> = {
@@ -69,6 +78,14 @@ const ARCHIVOS: Record<SonidoBoti, number> = {
   enamorado: require('../../assets/sonidos/enamorado.wav'),
   baila: require('../../assets/sonidos/baila.wav'),
   giro: require('../../assets/sonidos/giro.wav'),
+  campanita: require('../../assets/sonidos/campanita.wav'),
+  burbuja: require('../../assets/sonidos/burbuja.wav'),
+  gotita: require('../../assets/sonidos/gotita.wav'),
+  estrella: require('../../assets/sonidos/estrella.wav'),
+  corazon: require('../../assets/sonidos/corazon.wav'),
+  arcoiris: require('../../assets/sonidos/arcoiris.wav'),
+  marimba: require('../../assets/sonidos/marimba.wav'),
+  cajita: require('../../assets/sonidos/cajita.wav'),
 };
 
 /** Un botón que Boti pone en su globo: lleva a otra pantalla de la app (por ejemplo «Pregúntame» o «Ver tienda»). */
@@ -110,7 +127,7 @@ interface CtxBoti {
   emocionar: (tipo: EmocionBoti) => void;
 }
 
-const POR_DEFECTO: AjustesBoti = { activo: true, compania: true, sonidos: false };
+const POR_DEFECTO: AjustesBoti = { activo: true, compania: true, sonidos: true };
 const CLAVE = 'mercaboot:boti:v1';
 /** Muy bajito a propósito: Boti es un compañero, no una alarma. */
 const VOLUMEN = 0.3;

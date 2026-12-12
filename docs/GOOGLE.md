@@ -1,0 +1,66 @@
+# Entrar con Google — lo que tienes que activar tú
+
+Autor: José David Pérez Miguel
+
+La app ya trae el botón **«Continuar con Google»** (al crear cuenta, para cliente o comerciante, y al iniciar sesión).
+Pero Google pide que **tú** crees una «llave» para Mercaboot, y esa llave no la puedo crear ni poner yo: es tuya.
+Son 4 pasos y se hacen una sola vez. Mientras no los hagas, el botón avisa «Entrar con Google todavía no está activado» y
+las personas pueden entrar con su correo y contraseña como siempre (nada se rompe).
+
+## Paso 1 · Crear el proyecto en Google
+
+1. Entra a <https://console.cloud.google.com> con tu cuenta de Google.
+2. Arriba, toca el selector de proyectos → **Proyecto nuevo** → nombre **Mercaboot** → **Crear**.
+
+## Paso 2 · Pantalla de consentimiento (lo que ve la gente al entrar)
+
+1. Menú ☰ → **APIs y servicios** → **Pantalla de consentimiento de OAuth** (o «Google Auth Platform»).
+2. Tipo de usuario: **Externo**.
+3. Nombre de la app: **Mercaboot**. Correo de asistencia: el tuyo. Correo del desarrollador: el tuyo.
+4. Dominios autorizados: agrega **supabase.co**.
+5. Permisos (scopes): deja solo los básicos: `openid`, `email` y `profile`. No agregues más.
+6. **Publicar la app** (botón «Publicar» / «Pasar a producción»). Si la dejas en «Prueba», solo podrán entrar las personas que
+   agregues a mano como usuarios de prueba.
+
+## Paso 3 · Crear la llave (ID de cliente)
+
+1. **APIs y servicios** → **Credenciales** → **Crear credenciales** → **ID de cliente de OAuth**.
+2. Tipo de aplicación: **Aplicación web**. Nombre: **Mercaboot (Supabase)**.
+3. En **URI de redireccionamiento autorizados** agrega EXACTAMENTE esto:
+
+   ```
+   https://osvcnthsulwjyisfhsny.supabase.co/auth/v1/callback
+   ```
+
+4. **Crear**. Te da dos cosas: el **ID de cliente** y el **Secreto de cliente**. Cópialos (el secreto es como una contraseña: no
+   lo compartas ni lo pegues en chats ni en el código).
+
+## Paso 4 · Encender Google en Supabase
+
+1. Abre <https://supabase.com/dashboard> → tu proyecto de Mercaboot.
+2. **Authentication** → **Sign In / Providers** → **Google** → actívalo.
+3. Pega el **ID de cliente** y el **Secreto de cliente** → **Save**.
+4. **Authentication** → **URL Configuration** → **Redirect URLs** → **Add URL** y agrega:
+
+   ```
+   mercaboot://entrada-google
+   ```
+
+   Sin esta dirección, Google entra pero no regresa a la app.
+
+## Cómo probar que quedó
+
+Instala la APK nueva (la de la página de Releases, etiqueta `sin-voz-apk`), toca **Crear cuenta** → elige cliente o comerciante →
+**Continuar con Google**. Debe abrirse la pantalla de Google, elegir tu cuenta y regresar a Mercaboot ya con la sesión iniciada.
+
+## Cosas que conviene saber
+
+- **Comerciante:** después de entrar con Google, la app lo lleva a «Abre tu negocio» para registrar el negocio (nombre, giro,
+  ubicación). Un cliente puede abrir su negocio después desde su perfil.
+- **Si ya tenía cuenta con el mismo correo** (de las de correo y contraseña), Google se junta con esa misma cuenta: conserva sus
+  favoritos, chats y negocio.
+- **Teléfono:** Google no entrega el teléfono; si alguien lo quiere en su perfil, lo escribe después.
+- **Nombre:** el perfil se crea con el nombre de la cuenta de Google (esa regla ya está aplicada en la base de datos).
+- **Para quitar Google** solo apaga el proveedor en Supabase (Authentication → Providers → Google). Las cuentas que ya entraron
+  con Google siguen existiendo.
+- La app pide a Google solo el nombre y el correo. Nunca recibe la contraseña de Google de nadie.
