@@ -1,2 +1,3 @@
 Publicación de la versión web con Google y avisos del navegador · José David Pérez Miguel · 12 dic 2026 (reemplaza la web publicada)
 Publicación del arreglo de «Entrar con Google» (avisa si falta activarlo en Supabase) · José David Pérez Miguel · 12 dic 2026 (David lo pidió al ver el error)
+Publicación n.º 3 · web con Boti nuevo (sonidos, emociones, consejos) y el minijuego «Boti al vuelo» (12 de diciembre de 2026)
