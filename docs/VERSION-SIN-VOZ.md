@@ -14,6 +14,7 @@ Sale de la versión 2 y cambia solo esto. Las ramas `version-final`, `version-vo
 | Más sencillo | «Subir mis productos» tiene dos botones grandes (archivo y foto) y lo demás en «Más opciones». En Inicio se quitó la tarjeta de fiestas. En Buscar se quitaron las notas largas. |
 | Avisos al teléfono | El permiso se pide solo la primera vez que se entra (sin pantallas de por medio). Los avisos ya llevan el nombre de quien escribe y su mensaje. Se apagan de 10 pm a 7 am (se cambia en Perfil). |
 | «Algo barato» | Ya no se toma como un producto: la búsqueda ordena por precio y al comerciante ya no le sale «buscaron algo barato y nadie lo tiene». |
+| Seguridad y orden | Revisión completa de seguridad (ver `docs/SEGURIDAD.md`): entrar con Google usa el flujo seguro PKCE, las copias de seguridad automáticas de Android quedan apagadas, el enlace de «Olvidé mi contraseña» solo vale si es de recuperación y una función de la base de datos quedó con su `search_path` fijo. Documentos ordenados en `docs/`, portada nueva y guía para iPhone y computadora (`docs/IPHONE-Y-COMPUTADORA.md`). |
 
-Pruebas: `pruebas/sin-voz.test.mjs` y `pruebas/google-sonidos.test.mjs` (97 pruebas en total con las anteriores).
+Pruebas: `pruebas/sin-voz.test.mjs` y `pruebas/google-sonidos.test.mjs` (más `pruebas/documentos.test.mjs`; 107 pruebas en total con las anteriores).
 El APK sale en Releases con el título «Mercaboot» (archivo `Mercaboot.apk`) y se instala encima de la versión anterior (misma app, `versionCode` 12). El nombre debajo del ícono y en «Acerca de» es solo «Mercaboot»: nunca lleva número de versión.

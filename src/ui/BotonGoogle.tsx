@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { URL_PRIVACIDAD } from '../config';
 import type { Rol } from '../data/tipos';
 import { verDestino } from '../lib/enlaces';
+import { GOOGLE_DISPONIBLE } from '../lib/google';
 import { useStore } from '../store';
 import { T } from './T';
 import { C } from './theme';
@@ -33,6 +34,8 @@ export function BotonGoogle({ rol, texto = 'Continuar con Google' }: { rol?: Rol
     // '' = la persona cerró la ventana de Google: no hay nada que decirle.
     if (err) setError(err);
   }
+
+  if (!GOOGLE_DISPONIBLE) return null;
 
   return (
     <View style={{ gap: 8 }}>

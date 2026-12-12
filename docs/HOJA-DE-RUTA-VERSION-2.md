@@ -1,5 +1,7 @@
 # Mercaboot · Versión 2: hoja de ruta y estado de la entrega
 
+> **Documento histórico de la versión 2.** Se conserva tal cual para ver qué se pidió y qué se hizo en ese momento. Lo que cambió después (versión «sin voz», Google, nombre «Mercaboot») está en [`VERSION-SIN-VOZ.md`](VERSION-SIN-VOZ.md).
+
 | | |
 |---|---|
 | **Proyecto** | Mercaboot |

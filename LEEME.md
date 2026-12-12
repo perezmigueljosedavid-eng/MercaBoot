@@ -1,9 +1,9 @@
-# Mercaboot · Versión 2 («Mercaboot 2»)
+# Mercaboot · Manual de instalación y uso
 
 App para saber **qué hay hoy en las tiendas de tu comunidad** (en cualquier colonia, pueblo o ciudad de México).
 Está hecha con Expo / React Native: **el mismo código** funciona en Android, en iPhone y en el navegador.
 
-**Versión 5.0.0 · versión 2.** Parte de la versión final 4.0 de la materia de Inteligencia Artificial (UABJO, que sigue intacta en la rama `version-final`) y agrega lo que se pidió
+**Versión 5.0.0 · «sin voz» (rama `version-sin-voz`).** Sale de la versión 2, que parte de la versión final 4.0 de la materia de Inteligencia Artificial (UABJO, que sigue intacta en la rama `version-final`) y agrega lo que se pidió
 después de la exposición: tiendas con muchísimos productos, pagos, un Boti con más funciones, avisos al teléfono y mejores «Ideas para cocinar».
 Qué se hizo con cada punto, qué quedó pendiente y por qué: [`docs/HOJA-DE-RUTA-VERSION-2.md`](docs/HOJA-DE-RUTA-VERSION-2.md).
 Para activar lo que depende de tus cuentas (IA, avisos al teléfono) y actualizar la base de datos: [`docs/GUIA-DE-ACTIVACION.md`](docs/GUIA-DE-ACTIVACION.md).
@@ -12,8 +12,8 @@ Para activar lo que depende de tus cuentas (IA, avisos al teléfono) y actualiza
 
 | Teléfono | Qué se instala | Dónde se consigue |
 | --- | --- | --- |
-| **Android** | El **APK** (app real instalable) | [Releases → «Mercaboot 2 · Versión 2 (Android)»](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/tag/v2-apk) |
-| **iPhone** | La **app web** (se instala desde Safari y queda como una app más en la pantalla de inicio) | <https://perezmigueljosedavid-eng.github.io/MercaBoot/> (hoy es la de la versión 4.3; la web de la versión 2 todavía no se publica) |
+| **Android** | El **APK** (app real instalable) | [Releases → «Mercaboot»](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/tag/sin-voz-apk) |
+| **iPhone** | La **app web** (se instala desde Safari y queda como una app más en la pantalla de inicio) | <https://perezmigueljosedavid-eng.github.io/MercaBoot/> (hoy es la de la versión 4.3; la web nueva se publica solo con tu permiso) · más opciones para iPhone y computadora: [`docs/IPHONE-Y-COMPUTADORA.md`](docs/IPHONE-Y-COMPUTADORA.md) |
 
 > **¿Por qué en iPhone no hay un archivo como el APK?** Apple solo permite instalar apps «de fuera de la App Store» con una cuenta de desarrollador de pago
 > (99 dólares al año). Por eso, para el iPhone la app se entrega como **app web instalable (PWA)**: es el mismo código, se ve y funciona igual
@@ -21,10 +21,10 @@ Para activar lo que depende de tus cuentas (IA, avisos al teléfono) y actualiza
 
 ### Android (APK)
 
-1. Desde el **celular**, abre el enlace de Releases de la tabla de arriba y toca **`Mercaboot-v2.apk`** (se descarga).
+1. Desde el **celular**, abre el enlace de Releases de la tabla de arriba y toca **`Mercaboot.apk`** (se descarga).
 2. Abre el archivo descargado. Si Android avisa que bloquea la instalación, toca **Configuración** y activa **Permitir desde esta fuente**.
 3. Toca **Instalar** y luego **Abrir**. Si aparece «Play Protect», toca **Instalar de todos modos** (es normal: la app no viene de Play Store).
-4. Necesita **internet** (Wi-Fi o datos). «Mercaboot 2» se instala **como otra app** y **no reemplaza** a la versión final ni a «Mercaboot Voz»; usa la misma base de datos y las mismas cuentas, así que no pierdes nada.
+4. Necesita **internet** (Wi-Fi o datos). «Mercaboot» se instala **encima de la versión 2** si ya la tenías (es la misma app) y **no reemplaza** a la versión final ni a «Mercaboot Voz», que son otras apps; todas usan la misma base de datos y las mismas cuentas, así que no pierdes nada.
 5. La primera vez que abras el escáner de códigos, el lector de QR o «Desde una foto», Android pide permiso para la **cámara**: toca **Mientras se usa la app**.
 
 ### iPhone (app web)
@@ -244,7 +244,7 @@ Eventos que anota: `cuenta_creada`, `cuenta_eliminada`, `negocio_creado`, `negoc
 - **«Invalid API key»** o no carga nada: la llave se copió incompleta o es de otro proyecto.
 - **Los cambios no llegan al instante**: confirma que `supabase/esquema.sql` se ejecutó completo. Aun así, la app se actualiza sola cada pocos segundos como respaldo.
 - **Una función nueva dice «todavía no está disponible»**: falta ejecutar `supabase/actualizacion-v2-todo.sql` (Paso 1). En el proyecto de Supabase del autor ya se aplicó el 23 de noviembre de 2026; solo hace falta en un proyecto nuevo.
-- **La cámara no abre o dice que no tiene permiso**: Ajustes del teléfono → Apps → Mercaboot 2 → Permisos → Cámara → permitir.
+- **La cámara no abre o dice que no tiene permiso**: Ajustes del teléfono → Apps → Mercaboot → Permisos → Cámara → permitir.
 - **El proyecto de Supabase «está pausado»**: el plan gratis pausa los proyectos que pasan 7 días sin usarse. Entra a supabase.com, abre el proyecto y toca **Restore project** (conviene hacerlo antes de una demostración).
 - **La página para iPhone da «404»**: falta prender GitHub Pages (Paso 2: **Settings → Pages → Branch: `gh-pages`**) o aún no termina de publicarse (espera 1–2 minutos).
 - **En el iPhone la app instalada pide iniciar sesión otra vez**: es normal la primera vez; la sesión de Safari y la de la app instalada son independientes.

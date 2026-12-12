@@ -1,4 +1,4 @@
-# Mercaboot 2 · Guía de activación, paso a paso
+# Mercaboot · Guía de activación, paso a paso
 
 | | |
 |---|---|
@@ -14,7 +14,7 @@
 
 ## Cómo leer esta guía
 
-Mercaboot 2 ya trae **todo programado**. Pero algunas funciones necesitan algo que **solo tú puedes crear**: una cuenta, una llave o un permiso.
+Mercaboot ya trae **todo programado**. Pero algunas funciones necesitan algo que **solo tú puedes crear**: una cuenta, una llave o un permiso.
 Mientras no lo pongas, esas funciones están **«dormidas»**: están en la app, no estorban y avisan con un texto amable («todavía no está disponible»).
 Cuando pongas lo que falta, **despiertan solas**, sin volver a programar nada.
 
@@ -84,12 +84,12 @@ Tu proyecto de Supabase está conectado a Claude. Dile «aplica la actualizació
 
 **Si da error.** Copia el mensaje completo y mándamelo (sin llaves). Como todo es una sola operación, no queda nada a medias y se puede volver a intentar.
 
-## 2. Instalar la APK de Mercaboot 2
+## 2. Instalar la APK de Mercaboot
 
-1. En el **celular Android**, abre [Releases](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases) y entra a **«Mercaboot 2 · Versión 2 (Android)»** (etiqueta `v2-apk`).
+1. En el **celular Android**, abre [Releases](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases) y entra a **«Mercaboot»** (etiqueta `sin-voz-apk`).
 2. Toca **`Mercaboot-v2.apk`** para descargarlo y ábrelo. Si Android avisa que bloquea la instalación, permite instalar desde esa fuente
    (Configuración → Instalar apps desconocidas). Si aparece Play Protect, toca **Instalar de todos modos** (es normal: no viene de Play Store).
-3. Se instala como **otra app llamada «Mercaboot 2»**. **No reemplaza** a la versión final registrada ni a «Mercaboot Voz».
+3. Se instala **encima de la versión 2** si ya la tenías (es la misma app, llamada «Mercaboot»). **No reemplaza** a la versión final registrada ni a «Mercaboot Voz», que son otras apps.
 4. Usa la **misma base de datos y las mismas cuentas**: inicias sesión con el mismo correo y contraseña.
 
 Cada vez que quieras volver a armarla (por ejemplo, después del paso 4), se hace sola en GitHub: edita `disparador-apk.txt` en la rama `version-2`,
@@ -168,7 +168,7 @@ Hacen falta **dos archivos distintos** de Firebase. Es fácil confundirlos, por 
 9. **Prueba con UN solo celular (lo más fácil).** Abre **Perfil → Avisos al teléfono**, prende **«Recibir avisos en este teléfono»** (acepta el permiso que pide Android) y toca **«Mandarme un aviso de prueba»**.
    En unos segundos debe saltar un aviso arriba de la pantalla. Para verlo como lo verá la gente, sal de la app o bloquea la pantalla justo después de tocar el botón.
    Si algo falla, la propia pantalla te dice **en qué paso se atoró** y qué hacer (tabla de abajo); más abajo en esa pantalla hay una lista «¿No te llegan? Revisa esto».
-10. **Prueba con dos celulares** (el camino completo): uno como cliente y otro como comerciante, los dos con «Mercaboot 2» y los avisos permitidos.
+10. **Prueba con dos celulares** (el camino completo): uno como cliente y otro como comerciante, los dos con «Mercaboot» y los avisos permitidos.
     Manda un mensaje desde uno, con la app **cerrada** en el otro: debe llegar la notificación y, al tocarla, abrir ese chat.
     **Ojo con la hora:** de **10 de la noche a 7 de la mañana** (hora de Ciudad de México) los mensajes y los avisos de tiendas **no llegan** si «No molestar de noche» está prendido (es lo normal; los pedidos sí llegan, y el aviso de prueba también). Si pruebas de noche, apaga ese interruptor.
 
@@ -201,7 +201,7 @@ Lo único que conviene que sepas:
 
 ## 6. Lista para probar todo con dos celulares
 
-Un celular es el **comerciante (A)** y otro el **cliente (B)**, los dos con «Mercaboot 2».
+Un celular es el **comerciante (A)** y otro el **cliente (B)**, los dos con «Mercaboot».
 
 | # | En… | Haz esto | Debe pasar |
 |---|---|---|---|
@@ -232,7 +232,7 @@ Un celular es el **comerciante (A)** y otro el **cliente (B)**, los dos con «Me
 3. **Quién revisa los reportes.** Alguien tiene que mirar la tabla `reportes` con cierta frecuencia (cada semana al principio). Cómo, en [MODERACION.md](MODERACION.md).
 4. **Fotos dentro de la base de datos.** Los logos y las fotos de productos todavía se guardan reducidos dentro de la base de datos (ver la [hoja de ruta](HOJA-DE-RUTA-VERSION-2.md), sección «Lo que queda pendiente»).
    Con muchas tiendas con foto, conviene pasarlas a Supabase Storage.
-5. **La página web para iPhone** sigue siendo la de la **versión 4.3**. Los enlaces y QR que compartes abren esa página; funcionan, pero la versión web de Mercaboot 2 no está publicada. Publicarla reemplazaría la página que hoy usa la versión registrada;
+5. **La página web para iPhone** sigue siendo la de la **versión 4.3**. Los enlaces y QR que compartes abren esa página; funcionan, pero la versión web de Mercaboot no está publicada. Publicarla reemplazaría la página que hoy usa la versión registrada;
    por eso **no se hizo sin preguntarte**. Si la quieres, dime y la preparo aparte.
 6. **El nombre «mercaboot://»** lo comparten las tres apps instaladas (final, Voz y 2). Si abres un enlace de ese tipo, Android puede preguntar con cuál abrirlo. Es normal.
 
@@ -258,8 +258,8 @@ reportar y bloquear en lo que escribe la gente (ya lo tiene) y un archivo de pub
 | «Vas muy rápido…» o «límite» | Se llegó a un tope de uso (por persona o diario) | Esperar o subir el tope (paso 3) |
 | La IA deja de responder y la consola habla de saldo o de un límite | Se acabó el saldo o se llegó al tope mensual | Cargar saldo o subir el tope en la consola |
 | «Avisos al teléfono: no disponible en esta versión» | La APK se armó sin `google-services.json` | Pasos 4.4 y 4.5 |
-| La cámara no abre o dice que no tiene permiso | Se negó el permiso de la cámara (o tienes la primera APK, que salió sin él) | Ajustes del teléfono → Apps → Mercaboot 2 → Permisos → Cámara → permitir. Si en esa lista no aparece «Cámara», baja otra vez la APK de Releases e instálala encima: se actualiza sin perder tu sesión |
-| El permiso de avisos se negó | Android no deja volver a preguntar | Ajustes del teléfono → Apps → Mercaboot 2 → Notificaciones → permitir |
+| La cámara no abre o dice que no tiene permiso | Se negó el permiso de la cámara (o tienes la primera APK, que salió sin él) | Ajustes del teléfono → Apps → Mercaboot → Permisos → Cámara → permitir. Si en esa lista no aparece «Cámara», baja otra vez la APK de Releases e instálala encima: se actualiza sin perder tu sesión |
+| El permiso de avisos se negó | Android no deja volver a preguntar | Ajustes del teléfono → Apps → Mercaboot → Notificaciones → permitir |
 | No llegan avisos aunque todo está puesto | Toca **«Mandarme un aviso de prueba»** (Perfil → Avisos al teléfono): te dice en qué paso se atoró (tabla del paso 4). Si la prueba sí llega pero los mensajes no: ¿es de noche (10 pm a 7 am)? ¿está apagado «Mensajes» o «Pedidos» en esa pantalla? Si es un celular Xiaomi, Huawei, Oppo, Vivo o Samsung: ahorro de batería («Sin restricciones» para Mercaboot) | Sigue lo que diga la prueba y la lista «¿No te llegan?» de esa pantalla; si sigue igual, mira los **Logs** de la función `enviar-notificacion` (Supabase → Edge Functions) |
 | La compilación del APK se puso en rojo | Falló algo al armarla | GitHub → **Actions**; el detalle técnico queda en la rama `build-log-v2` (archivos `estado.txt` y `errores.txt`). Mándamelo |
 | «Supabase está pausado» o la app no carga | El plan gratis pausa tras 1 semana sin uso | Supabase → **Restore project** (conviene hacerlo antes de una demostración) |

@@ -5,3 +5,4 @@ Compilación n.º 4 · Mercaboot 2 · con avisos al teléfono (Firebase), aviso 
 Compilación n.º 5 · versión sin voz: sin la voz de Boti, sin atarse a una comunidad, sin iconos en productos, más formatos de lista, «algo barato» arreglado y permiso de avisos automático
 Compilación n.º 6 · versión sin voz · sonidos de Boti prendidos con 8 sonidos nuevos, entrar con Google y derechos de autor a nombre de José David Pérez Miguel (versionCode 11)
 Compilación n.º 7 · la app se llama solo «Mercaboot» (debajo del ícono, en Acerca de, en el archivo Mercaboot.apk y en el título del Release), sin número ni versión (versionCode 12)
+Compilación n.º 8 · revisión de seguridad: Google entra con el flujo seguro PKCE, copias de seguridad de Android apagadas, enlace de recuperación verificado, base de datos endurecida y documentos ordenados (versionCode 13)

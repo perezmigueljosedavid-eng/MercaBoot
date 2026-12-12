@@ -1,8 +1,64 @@
-# 🛒 MercaBoot
+# 🛒 Mercaboot
 
-**MercaBoot** es un proyecto desarrollado por **José David Pérez Miguel** e **Izebel Altamirano Carreño** para la materia de **Inteligencia Artificial** de la Licenciatura en Computación.
+**Mercaboot** te dice **qué hay hoy en los negocios cerca de ti**, antes de salir de casa: productos, precios, horarios, pedidos apartados y chat con el negocio. Sirve en cualquier colonia, pueblo o ciudad.
 
-El proyecto consiste en el desarrollo de una aplicación móvil enfocada en facilitar la comunicación entre **clientes y pequeños comercios locales**, permitiendo consultar de manera sencilla la disponibilidad de productos, promociones, horarios, servicio a domicilio y otra información importante del negocio.
+Es un proyecto de **José David Pérez Miguel** e **Izebel Altamirano Carreño** para la materia de **Inteligencia Artificial** de la Licenciatura en Computación (UABJO, Oaxaca).
+
+## 📲 Descargar y probar
+
+| Dónde | Cómo | |
+|---|---|---|
+| 🤖 **Android** | Descarga **`Mercaboot.apk`** desde [Releases](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/tag/sin-voz-apk) y ábrelo | ✅ Listo |
+| 🖥️ **Computadora** | Versión web en el navegador (o `npm run web`) | ✅ Funciona · [cómo](docs/IPHONE-Y-COMPUTADORA.md) |
+| 🍎 **iPhone** | Versión web en Safari → *Añadir a pantalla de inicio* | ✅ Funciona · [cómo](docs/IPHONE-Y-COMPUTADORA.md) |
+| 🍎 App Store | Requiere cuenta Apple Developer | ⏳ [Qué falta](docs/IPHONE-Y-COMPUTADORA.md) |
+
+Instrucciones paso a paso: [`LEEME.md`](LEEME.md) · Para activar IA, avisos y Google: [`docs/GUIA-DE-ACTIVACION.md`](docs/GUIA-DE-ACTIVACION.md).
+
+## ✨ Qué trae esta versión («sin voz», rama `version-sin-voz`)
+
+* **Boti** (la mascota) con **sonidos suaves y «cute»** desde que abres la app, sin voz; se apagan cuando quieras.
+* **Entrar con Google** (en Android) o con correo y contraseña, como cliente o como comerciante.
+* **Para cualquier lugar**: ya no está atada a una sola comunidad.
+* **Tiendas con muchos productos**: subir la lista en **Excel, LibreOffice, CSV, texto o una foto**, precios de hoy, escáner de códigos de barras y horario que abre y cierra el negocio solo.
+* **Pedidos y pagos**: efectivo, transferencia o link de tarjeta del propio negocio (Mercaboot no cobra ni guarda tarjetas).
+* **Avisos al teléfono** tipo WhatsApp y **recetas con IA** (se activan con cuentas del autor; vienen listas y dormidas).
+* **Compartir el negocio** con enlace, QR y cartel para imprimir; **reportar y bloquear**; **eliminar mi cuenta**.
+
+Qué cambió exactamente: [`docs/VERSION-SIN-VOZ.md`](docs/VERSION-SIN-VOZ.md).
+
+## 🔒 Seguridad
+
+Las tablas tienen seguridad por filas, las funciones de IA y avisos exigen sesión y tienen límites, las contraseñas nunca se guardan en el teléfono y entrar con Google usa el flujo seguro PKCE. La revisión completa, con lo que **falta que haga el autor**, está en [`docs/SEGURIDAD.md`](docs/SEGURIDAD.md).
+
+## 🗂️ Cómo está ordenado este repositorio
+
+| Carpeta o archivo | Qué hay |
+|---|---|
+| `src/` | El código de la app (pantallas en `src/app`, componentes en `src/ui`, lógica en `src/lib` y `src/ia`) |
+| `supabase/` | La base de datos (`esquema.sql` y las actualizaciones, todo junto en `actualizacion-v2-todo.sql`) y las funciones del servidor |
+| `assets/` | Íconos, imágenes y los sonidos de Boti |
+| `docs/` | **Toda la documentación**, con índice en [`docs/README.md`](docs/README.md) |
+| `pruebas/` | Pruebas automáticas (`npm test`) |
+| `scripts/` | Herramientas para armar la app (íconos, web, revisiones, sonidos) |
+| `.github/workflows/` | Lo que GitHub hace solo: revisar el código, armar el APK, el AAB para Google Play y la versión web |
+| `disparador-*.txt`, `publicar-web.txt` | Archivos que, al cambiarlos, hacen que GitHub arme el APK, el AAB o la web |
+
+📚 **Documentación completa:** [`docs/README.md`](docs/README.md)
+
+## 🌿 Ramas y versiones
+
+Cada versión tiene su propia rama y su propio APK. **Las ramas de versiones anteriores no se modifican.**
+
+| Versión | Rama | Descarga |
+|---|---|---|
+| **Mercaboot (la actual, «sin voz»)** | `version-sin-voz` | [`sin-voz-apk`](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/tag/sin-voz-apk) |
+| Versión 2 | `version-2` | [`v2-apk`](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/tag/v2-apk) |
+| Mercaboot Voz (Boti habla) | `version-voz` | [`voz-apk`](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/tag/voz-apk) |
+| Versión final 4.x (la registrada) | `version-final` | [`final-apk`](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/tag/final-apk) |
+| Avances de la materia | `avance1-app`, `avance2-app` | [`avance1-apk`](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/tag/avance1-apk), [`avance2-apk`](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/tag/avance2-apk), [`avance2-1-apk`](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/tag/avance2-1-apk) |
+
+Ramas automáticas (no se editan a mano): `gh-pages` (la versión web publicada) y `build-log*` (cómo salió cada compilación).
 
 ## 💡 Idea del proyecto
 
@@ -56,20 +112,6 @@ La IA podrá generar diferentes ideas de comida o recetas y posteriormente relac
 Por ejemplo, si una receta necesita pollo, tortillas y quesillo, la aplicación podrá mostrar los negocios que actualmente cuentan con esos productos disponibles.
 
 También se contempla que la IA pueda recomendar establecimientos que ya tengan comida preparada relacionada con lo que el usuario está buscando.
-
-
-## 🚀 Versión 2 («Mercaboot 2»)
-
-Después de la exposición se armó la **versión 2** (rama `version-2`), que se instala como otra app y no reemplaza a la versión final registrada. Agrega:
-
-* Herramientas para **tiendas con muchos productos**: catálogo listo para palomear, precios de hoy, importar la lista desde Excel o Google Sheets o desde una foto, escáner de códigos de barras y horario que abre y cierra el negocio solo.
-* **Compartir el negocio** con enlace, código QR y cartel para imprimir.
-* **Pagos**: efectivo, transferencia o link de tarjeta del propio negocio (Mercaboot no cobra ni mueve dinero).
-* **Boti con más funciones**: arma «mi mandado», dice qué tiendas están abiertas y avisa cuando llega un producto.
-* **Avisos al teléfono** y **recetas con IA** para los platillos que no estén en el recetario (las dos se activan con cuentas del autor; vienen listas y dormidas).
-* **Reportar y bloquear**, **eliminar mi cuenta**, pantalla de error con reintento y pantalla «Acerca de».
-
-Detalle y estado de cada punto: [`docs/HOJA-DE-RUTA-VERSION-2.md`](docs/HOJA-DE-RUTA-VERSION-2.md). Para instalarla y activarla: [`docs/GUIA-DE-ACTIVACION.md`](docs/GUIA-DE-ACTIVACION.md) y [`LEEME.md`](LEEME.md).
 
 ## ©️ Autoría y derechos de autor
 

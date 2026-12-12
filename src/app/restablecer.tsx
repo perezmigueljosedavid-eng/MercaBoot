@@ -27,7 +27,8 @@ export default function Restablecer() {
       const q = new URLSearchParams(resto);
       const acceso = q.get('access_token');
       const refresco = q.get('refresh_token');
-      if (!acceso || !refresco || q.get('error')) {
+      // Solo sirve el enlace de recuperar contraseña (type=recovery): cualquier otro enlace con una sesión adentro se ignora.
+      if (!acceso || !refresco || q.get('error') || q.get('type') !== 'recovery') {
         if (vivo) setEstado('invalido');
         return;
       }

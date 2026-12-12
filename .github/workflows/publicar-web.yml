@@ -1,0 +1,118 @@
+name: Versión web (computadora y iPhone)
+
+# Arma la versión WEB de Mercaboot (la que se abre en el navegador de la computadora y se instala en el iPhone con
+# «Añadir a pantalla de inicio»). Hay DOS formas de usarla; la guía completa está en docs/IPHONE-Y-COMPUTADORA.md.
+#
+#  1) SOLO ARMAR (no publica nada). Al subir un cambio a «disparador-web.txt», GitHub arma la web y la deja como archivo
+#     descargable «Mercaboot-web» (Actions → la corrida → Artifacts). Sirve para probarla en tu computadora.
+#
+#  2) ARMAR Y PUBLICAR. Al subir un cambio a «publicar-web.txt» (el archivo no existe hasta que se autoriza publicar),
+#     además de lo anterior se sube a la rama «gh-pages» y GitHub Pages la muestra en
+#     https://<usuario>.github.io/<repositorio>/  ← OJO: esto REEMPLAZA la versión web que esté publicada ahí.
+#
+# Antes de armar, se revisa src/config.ts (nunca debe llevar una llave secreta).
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: '¿Publicarla también en GitHub Pages? (reemplaza la página publicada)'
+        type: boolean
+        default: false
+  push:
+    paths: [disparador-web.txt, publicar-web.txt]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar-web
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: ¿Hay que publicar, o solo armar?
+        id: modo
+        env:
+          ANTES: ${{ github.event.before }}
+          PEDIDO: ${{ github.event.inputs.publicar }}
+        run: |
+          publicar=false
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            [ "$PEDIDO" = "true" ] && publicar=true
+          elif [ -n "$ANTES" ] && ! [[ "$ANTES" =~ ^0+$ ]]; then
+            if git diff --name-only "$ANTES" "${{ github.sha }}" 2>/dev/null | grep -qx 'publicar-web.txt'; then publicar=true; fi
+          fi
+          echo "publicar=$publicar" >> "$GITHUB_OUTPUT"
+          if [ "$publicar" = "true" ]; then echo "Modo: ARMAR Y PUBLICAR en GitHub Pages"; else echo "Modo: SOLO ARMAR (no se publica nada)"; fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Revisar la conexión con la base de datos (src/config.ts)
+        id: nube
+        run: node scripts/revisar-config.cjs 2>&1 | tee -a build.log
+
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund 2>&1 | tee -a build.log
+
+      - name: Crear los íconos (carpeta assets)
+        run: |
+          mkdir -p "$RUNNER_TEMP/iconos"
+          (cd "$RUNNER_TEMP/iconos" && npm init -y >/dev/null && npm i sharp --no-audit --no-fund 2>&1 | tail -3)
+          NODE_PATH="$RUNNER_TEMP/iconos/node_modules" node scripts/hacer-iconos.cjs 2>&1 | tee -a build.log
+
+      # Versión para la computadora: sin carpeta de por medio (se abre en la raíz de cualquier servidor local).
+      - name: Armar la versión web (para la computadora)
+        run: |
+          EXPO_WEB_BASE_URL='' npx expo export --platform web --output-dir dist 2>&1 | tee -a build.log
+          EXPO_WEB_BASE_URL='' node scripts/preparar-web.cjs dist 2>&1 | tee -a build.log
+          cat > dist/COMO-ABRIRLA.txt <<'TXT'
+          Mercaboot · versión web
+          Esta carpeta NO se abre con doble clic en index.html: necesita un servidor local.
+          Con Node.js instalado, desde esta carpeta:   npx serve -s .
+          y abre en el navegador la dirección que muestre (normalmente http://localhost:3000).
+          Más detalles: docs/IPHONE-Y-COMPUTADORA.md en el repositorio.
+          TXT
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mercaboot-web
+          path: dist
+
+      # Versión para GitHub Pages: vive dentro de /<nombre-del-repositorio>. Solo si se pidió publicar.
+      - name: Armar la versión web (para GitHub Pages)
+        if: steps.modo.outputs.publicar == 'true' && steps.nube.outputs.lista == 'true'
+        env:
+          EXPO_WEB_BASE_URL: /${{ github.event.repository.name }}
+        run: |
+          rm -rf dist-pages
+          npx expo export --platform web --output-dir dist-pages 2>&1 | tee -a build.log
+          node scripts/preparar-web.cjs dist-pages 2>&1 | tee -a build.log
+
+      - name: Subir a la rama gh-pages
+        if: steps.modo.outputs.publicar == 'true' && steps.nube.outputs.lista == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist-pages
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Versión web · corrida #${{ github.run_number }} · commit ${{ github.sha }}"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" HEAD:refs/heads/gh-pages

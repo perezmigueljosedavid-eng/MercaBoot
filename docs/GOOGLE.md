@@ -1,5 +1,7 @@
 # Entrar con Google — lo que tienes que activar tú
 
+> **Nota:** el botón «Continuar con Google» solo aparece en la app de **Android**. En la versión web (computadora e iPhone) se entra con correo y contraseña; ver [IPHONE-Y-COMPUTADORA.md](IPHONE-Y-COMPUTADORA.md).
+
 Autor: José David Pérez Miguel
 
 La app ya trae el botón **«Continuar con Google»** (al crear cuenta, para cliente o comerciante, y al iniciar sesión).

@@ -7,6 +7,7 @@ node_modules/
 .expo/
 dist/
 dist-web/
+dist-pages/
 dist-android/
 web-build/
 expo-env.d.ts
@@ -50,3 +51,4 @@ service-account*.json
 
 dist-android/
 dist-web/
+dist-pages/

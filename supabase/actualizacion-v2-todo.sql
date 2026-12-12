@@ -12,21 +12,22 @@
 -- registrada, «Mercaboot Voz» y «Mercaboot 2», que comparten esta base de datos. Se puede correr varias veces sin problema.
 --
 -- Qué trae (en este orden):
---   Parte 1 de 8: Reportar y bloquear  (viene de actualizacion-v2-reportes.sql)
---   Parte 2 de 8: Reportar las recetas que escribe la IA  (viene de actualizacion-v2-reportes-ia.sql)
---   Parte 3 de 8: Códigos de barras compartidos  (viene de actualizacion-v2-codigos.sql)
---   Parte 4 de 8: Boti: lo que la gente busca y no encuentra  (viene de actualizacion-v2-boti.sql)
---   Parte 5 de 8: Avisos al teléfono y alertas de productos  (viene de actualizacion-v2-notificaciones.sql)
---   Parte 6 de 8: Pagos: link de tarjeta y link por pedido  (viene de actualizacion-v2-pagos.sql)
---   Parte 7 de 8: Eliminar mi cuenta  (viene de actualizacion-v2-cuenta.sql)
---   Parte 8 de 8: Entrar con Google (el perfil usa el nombre de Google)  (viene de actualizacion-v2-google.sql)
+--   Parte 1 de 9: Reportar y bloquear  (viene de actualizacion-v2-reportes.sql)
+--   Parte 2 de 9: Reportar las recetas que escribe la IA  (viene de actualizacion-v2-reportes-ia.sql)
+--   Parte 3 de 9: Códigos de barras compartidos  (viene de actualizacion-v2-codigos.sql)
+--   Parte 4 de 9: Boti: lo que la gente busca y no encuentra  (viene de actualizacion-v2-boti.sql)
+--   Parte 5 de 9: Avisos al teléfono y alertas de productos  (viene de actualizacion-v2-notificaciones.sql)
+--   Parte 6 de 9: Pagos: link de tarjeta y link por pedido  (viene de actualizacion-v2-pagos.sql)
+--   Parte 7 de 9: Eliminar mi cuenta  (viene de actualizacion-v2-cuenta.sql)
+--   Parte 8 de 9: Entrar con Google (el perfil usa el nombre de Google)  (viene de actualizacion-v2-google.sql)
+--   Parte 9 de 9: Endurecer la base de datos (revisión de seguridad)  (viene de actualizacion-v2-endurecer.sql)
 --
 -- Ya debe estar aplicado antes: esquema.sql y las actualizaciones 2.1, final, seguridad, detalle de productos,
 -- receta-ia y v2-productos (en tu base de datos real ya lo están).
 -- ============================================================================
 
 
--- ═════════════════════════ Parte 1 de 8 · Reportar y bloquear ═════════════════════════
+-- ═════════════════════════ Parte 1 de 9 · Reportar y bloquear ═════════════════════════
 
 -- ============================================================================
 -- Mercaboot · versión 2 · reportar y bloquear
@@ -294,7 +295,7 @@ revoke all on function public._linea_limpia(text, integer), public._bloqueo_entr
 grant execute on function public.bloquear_usuario(uuid), public.desbloquear_usuario(uuid), public.mis_bloqueos(),
   public.reportar(text, text, text, text) to authenticated;
 
--- ═════════════════════════ Parte 2 de 8 · Reportar las recetas que escribe la IA ═════════════════════════
+-- ═════════════════════════ Parte 2 de 9 · Reportar las recetas que escribe la IA ═════════════════════════
 
 -- ============================================================================
 -- Mercaboot · versión 2 · reportar las recetas que escribe la IA
@@ -370,7 +371,7 @@ end $$;
 revoke all on function public.reportar_receta_ia(text, text, text, text, text) from public, anon, authenticated;
 grant execute on function public.reportar_receta_ia(text, text, text, text, text) to authenticated;
 
--- ═════════════════════════ Parte 3 de 8 · Códigos de barras compartidos ═════════════════════════
+-- ═════════════════════════ Parte 3 de 9 · Códigos de barras compartidos ═════════════════════════
 
 -- ============================================================================
 -- Mercaboot · versión 2 · códigos de barras
@@ -467,7 +468,7 @@ revoke all on function public._linea_limpia(text, integer), public.codigo_barras
 grant execute on function public.codigo_barras_buscar(text) to authenticated;
 grant execute on function public.codigo_barras_guardar(text, text, text, text, text) to authenticated;
 
--- ═════════════════════════ Parte 4 de 8 · Boti: lo que la gente busca y no encuentra ═════════════════════════
+-- ═════════════════════════ Parte 4 de 9 · Boti: lo que la gente busca y no encuentra ═════════════════════════
 
 -- ============================================================================
 -- Mercaboot · versión 2 · Boti con más funciones
@@ -539,7 +540,7 @@ revoke all on function public._texto_simple(text), public.registrar_busqueda_sin
 grant execute on function public.registrar_busqueda_sin_resultado(text) to authenticated;
 grant execute on function public.busquedas_sin_resultado_semana() to authenticated;
 
--- ═════════════════════════ Parte 5 de 8 · Avisos al teléfono y alertas de productos ═════════════════════════
+-- ═════════════════════════ Parte 5 de 9 · Avisos al teléfono y alertas de productos ═════════════════════════
 
 -- ============================================================================
 -- Mercaboot · versión 2 · Avisos al teléfono (notificaciones)
@@ -918,7 +919,7 @@ revoke all on function public._texto_simple(text), public._alerta_coincide(text,
 grant execute on function public.crear_alerta_producto(text) to authenticated;
 grant execute on function public.quitar_alerta_producto(text) to authenticated;
 
--- ═════════════════════════ Parte 6 de 8 · Pagos: link de tarjeta y link por pedido ═════════════════════════
+-- ═════════════════════════ Parte 6 de 9 · Pagos: link de tarjeta y link por pedido ═════════════════════════
 
 -- ============================================================================
 -- Mercaboot · versión 2 · pagar con tarjeta usando el link de pago del propio negocio
@@ -1039,7 +1040,7 @@ revoke all on function public._sincronizar_tarjeta(), public.link_pago_pedido(uu
   from public, anon, authenticated;
 grant execute on function public.link_pago_pedido(uuid), public.poner_link_pedido(uuid, text), public.mi_link_pedido(uuid) to authenticated;
 
--- ═════════════════════════ Parte 7 de 8 · Eliminar mi cuenta ═════════════════════════
+-- ═════════════════════════ Parte 7 de 9 · Eliminar mi cuenta ═════════════════════════
 
 -- ============================================================================
 -- Mercaboot · versión 2 · eliminar mi cuenta
@@ -1116,7 +1117,7 @@ end $$;
 revoke all on function public.borrar_mi_cuenta(text) from public, anon, authenticated;
 grant execute on function public.borrar_mi_cuenta(text) to authenticated;
 
--- ═════════════════════════ Parte 8 de 8 · Entrar con Google (el perfil usa el nombre de Google) ═════════════════════════
+-- ═════════════════════════ Parte 8 de 9 · Entrar con Google (el perfil usa el nombre de Google) ═════════════════════════
 
 -- Mercaboot · versión 2 · Entrar con Google
 -- Autor: José David Pérez Miguel
@@ -1142,6 +1143,16 @@ begin
   on conflict (id) do nothing;
   return new;
 end $$;
+
+-- ═════════════════════════ Parte 9 de 9 · Endurecer la base de datos (revisión de seguridad) ═════════════════════════
+
+-- Mercaboot · versión 2 · Endurecer la base de datos (revisión de seguridad de diciembre de 2026)
+-- Autor: José David Pérez Miguel
+--
+-- La revisión de seguridad de Supabase avisó de una función sin «search_path» fijo. Aquí se fija. No cambia lo que hace la
+-- función (solo revisa que una lista de textos sea corta) y no borra nada; se puede correr varias veces.
+
+alter function public.lista_de_textos_cortos(text[], integer, integer) set search_path = public, pg_temp;
 
 -- ═════════════════════════ Fin ═════════════════════════
 -- Le avisa a la API de Supabase que hay funciones nuevas (para que la app las vea al instante).

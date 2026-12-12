@@ -66,24 +66,31 @@ test('dormido solo suena a dormir; con un objeto puesto suena lo suyo y de vez e
 });
 
 /* ───────── entrar con Google ───────── */
-test('leerRetornoGoogle: toma la sesión de la dirección con la que regresa Google', () => {
+test('leerRetornoGoogle: toma el código de un solo uso con el que regresa Google', () => {
+  assert.deepEqual(leerRetornoGoogle('mercaboot://entrada-google?code=abc123XYZ-_.~456'), { ok: true, codigo: 'abc123XYZ-_.~456' });
+});
+
+test('leerRetornoGoogle: nunca acepta una sesión ya hecha en la dirección (solo el código del flujo seguro)', () => {
   const r = leerRetornoGoogle('mercaboot://entrada-google#access_token=AAA&expires_in=3600&refresh_token=BBB&token_type=bearer');
-  assert.deepEqual(r, { ok: true, acceso: 'AAA', refresco: 'BBB' });
+  assert.equal(r.ok, false);
+  assert.equal(leerRetornoGoogle('mercaboot://entrada-google?code=corto').ok, false);
+  assert.equal(leerRetornoGoogle('mercaboot://entrada-google?code=' + 'a'.repeat(400)).ok, false);
+  assert.equal(leerRetornoGoogle('mercaboot://entrada-google?code=abc<script>123').ok, false);
 });
 
 test('leerRetornoGoogle: cancelar no es un error; lo demás sí avisa', () => {
-  const cancelo = leerRetornoGoogle('mercaboot://entrada-google#error=access_denied&error_description=User+denied');
+  const cancelo = leerRetornoGoogle('mercaboot://entrada-google?error=access_denied&error_description=User+denied');
   assert.equal(cancelo.ok, false);
   assert.equal(cancelo.cancelado, true);
   const falla = leerRetornoGoogle('mercaboot://entrada-google?error=server_error&error_description=Unable+to+exchange');
   assert.equal(falla.ok, false);
   assert.equal(falla.cancelado, false);
   assert.match(falla.texto, /Unable to exchange/);
+  const enFragmento = leerRetornoGoogle('mercaboot://entrada-google#error=access_denied');
+  assert.equal(enFragmento.cancelado, true);
   const vacia = leerRetornoGoogle('mercaboot://entrada-google');
   assert.equal(vacia.ok, false);
   assert.equal(vacia.cancelado, false);
-  const sinRefresco = leerRetornoGoogle('mercaboot://entrada-google#access_token=AAA');
-  assert.equal(sinRefresco.ok, false);
 });
 
 test('el botón de Google está donde se crea la cuenta (cliente o comerciante) y donde se inicia sesión', () => {
@@ -100,6 +107,9 @@ test('entrar con Google usa Supabase y regresa a la app por mercaboot://', () =>
   const g = leer('src/lib/google.ts');
   assert.match(g, /signInWithOAuth\(\{\s*provider: 'google'/);
   assert.match(g, /skipBrowserRedirect: true/);
+  assert.match(g, /flowType: 'pkce'/, 'el regreso a la app usa PKCE: el código solo sirve con el secreto que está en la memoria de la app');
+  assert.match(g, /persistSession: false/, 'el cliente de la entrada no guarda nada en disco');
+  assert.match(g, /exchangeCodeForSession/);
   assert.match(g, /openAuthSessionAsync/);
   assert.equal(JSON.parse(leer('app.json')).expo.scheme, 'mercaboot');
   assert.match(leer('docs/GOOGLE.md'), /mercaboot:\/\/entrada-google/, 'la guía debe pedir agregar la misma dirección en Supabase');

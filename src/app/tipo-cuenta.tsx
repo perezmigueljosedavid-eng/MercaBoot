@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
+import { GOOGLE_DISPONIBLE } from '../lib/google';
 import { BotonGoogle } from '../ui/BotonGoogle';
 import { BackBtn, Btn, Screen } from '../ui/kit';
 import { Icon } from '../ui/Icon';
@@ -111,7 +112,7 @@ export default function TipoCuenta() {
         />
         <View style={{ flex: 1 }} />
         <BotonGoogle rol={rol} />
-        <Btn label="Seguir con mi correo" variant="outline" onPress={() => router.push({ pathname: '/registro', params: { rol } })} />
+        <Btn label={GOOGLE_DISPONIBLE ? 'Seguir con mi correo' : 'Continuar'} variant={GOOGLE_DISPONIBLE ? 'outline' : 'primary'} onPress={() => router.push({ pathname: '/registro', params: { rol } })} />
       </View>
     </Screen>
   );
