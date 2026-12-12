@@ -4,6 +4,18 @@
 
 El proyecto consiste en el desarrollo de una aplicación móvil enfocada en facilitar la comunicación entre **clientes y pequeños comercios locales**, permitiendo consultar de manera sencilla la disponibilidad de productos, promociones, horarios, servicio a domicilio y otra información importante del negocio.
 
+## 📲 Descargar la app
+
+> La app **vive en la rama [`version-sin-voz`](https://github.com/perezmigueljosedavid-eng/MercaBoot/tree/version-sin-voz)** (la versión actual). Esta rama principal conserva la descripción del proyecto de la materia.
+
+| Dónde | Cómo |
+|---|---|
+| 🤖 **Android** | Descarga **`Mercaboot.apk`** desde [Releases → `sin-voz-apk`](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/tag/sin-voz-apk) y ábrelo |
+| 🖥️ **Computadora** y 🍎 **iPhone** | Versión web en el navegador. Cómo: [`docs/IPHONE-Y-COMPUTADORA.md`](https://github.com/perezmigueljosedavid-eng/MercaBoot/blob/version-sin-voz/docs/IPHONE-Y-COMPUTADORA.md) |
+| 📚 **Documentación** | [`docs/README.md`](https://github.com/perezmigueljosedavid-eng/MercaBoot/blob/version-sin-voz/docs/README.md) · Seguridad: [`docs/SEGURIDAD.md`](https://github.com/perezmigueljosedavid-eng/MercaBoot/blob/version-sin-voz/docs/SEGURIDAD.md) |
+
+Versiones anteriores (cada una con su rama y su APK; no se modifican): `version-2`, `version-voz`, `version-final`, `avance1-app` y `avance2-app`. La lista completa está en el [README de `version-sin-voz`](https://github.com/perezmigueljosedavid-eng/MercaBoot/blob/version-sin-voz/README.md#-ramas-y-versiones).
+
 ## 💡 Idea del proyecto
 
 En muchas ocasiones, los clientes necesitan acudir a una tienda, pollería, cremería, tortillería, carnicería o negocio de comida para comprar algún producto, pero desconocen si este se encuentra disponible. Esto puede provocar desplazamientos innecesarios cuando, por ejemplo, un producto ya se agotó o el establecimiento se encuentra cerrado.
