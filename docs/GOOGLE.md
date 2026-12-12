@@ -5,6 +5,21 @@
 
 Autor: José David Pérez Miguel
 
+> **Estado al 12 de diciembre de 2026:** los pasos 1, 3 y 4 de abajo **ya están hechos** para el proyecto actual, y el paso 2 también,
+> **menos el punto 2.6 (publicar la app)**, que sigue pendiente.
+> - Google Cloud: proyecto **Mercaboot**, pantalla de consentimiento **Externa** y llave «Mercaboot web» (tipo Aplicación web) con la
+>   dirección de regreso de Supabase.
+> - Supabase («MercaBoot»): Google **encendido** (`/auth/v1/settings` responde `google: true`), «Site URL» = la página publicada y
+>   las 3 direcciones de regreso permitidas (la web, `http://localhost:8081/` y `mercaboot://entrada-google`).
+> - El **secreto** de la llave vive solo en Supabase: no está en el código ni en GitHub.
+> - **Pendiente:** mientras la pantalla de consentimiento esté en «Prueba», solo entran las cuentas que agregues como usuarios de
+>   prueba. Para que entre cualquier persona: Google Cloud → proyecto Mercaboot → Google Auth Platform → **Público** → **Publicar app**.
+>   Si ese botón sale apagado, Google pide completar **Información de la marca** (por ejemplo, página principal
+>   `https://perezmigueljosedavid-eng.github.io/MercaBoot/`, política de privacidad
+>   `https://perezmigueljosedavid-eng.github.io/mercaboot-legal/privacidad.html` y el dominio autorizado `supabase.co`).
+>
+> Lo demás de esta guía queda por si algún día hay que repetirlo (por ejemplo, con otro proyecto de Supabase).
+
 La app ya trae el botón **«Continuar con Google»** (al crear cuenta, para cliente o comerciante, y al iniciar sesión).
 Pero Google pide que **tú** crees una «llave» para Mercaboot, y esa llave no la puedo crear ni poner yo: es tuya.
 Son 4 pasos y se hacen una sola vez. Mientras no los hagas, el botón avisa «Entrar con Google todavía no está activado» y
