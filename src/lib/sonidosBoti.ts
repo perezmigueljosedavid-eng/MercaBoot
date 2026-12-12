@@ -25,3 +25,24 @@ export function sonidoDeToque(opciones: { dormido: boolean; saludando: boolean; 
   // Con un objeto puesto suena lo suyo; de vez en cuando (uno de cada tres toques) le acompaña un sonidito nuevo.
   return n % 3 === 2 ? SONIDOS_CUTE[Math.floor(n / 3) % SONIDOS_CUTE.length] : sonidoPose;
 }
+
+
+/** Los sonidos que acompañan lo que pasa a su alrededor: la hora del día, el carrito, los pedidos, los mensajes y la señal. */
+export const SONIDOS_ENTORNO = ['manana', 'tarde', 'noche', 'carrito', 'pedido', 'mensaje', 'ups', 'conectado', 'sinsenal', 'tienda', 'oferta'] as const satisfies readonly SonidoBoti[];
+
+/** Las ocho notas del juego «Boti al vuelo»: do, re, mi, sol, la, do, re, mi (siempre combinan). */
+export const NOTAS_JUEGO = ['nota1', 'nota2', 'nota3', 'nota4', 'nota5', 'nota6', 'nota7', 'nota8'] as const satisfies readonly SonidoBoti[];
+
+/** Los demás sonidos del juego: la estrella dorada, el golpe de una nube, el final, el récord y subir de nivel. */
+export const SONIDOS_JUEGO = ['dorado', 'golpe', 'fin', 'record', 'nivel'] as const satisfies readonly SonidoBoti[];
+
+/**
+ * La nota que suena al atrapar algo, según cuántas cosas lleva seguidas (la racha): cada una suena más alta que la anterior
+ * hasta la nota más aguda y luego baja y vuelve a subir, así una racha larga se oye como una melodía y no como un pitido.
+ */
+export function notaDeRacha(racha: number): SonidoBoti {
+  const n = Math.max(0, Math.floor(racha));
+  const ciclo = NOTAS_JUEGO.length * 2 - 2; // 0..7 y de regreso 6..1
+  const i = n % ciclo;
+  return NOTAS_JUEGO[i < NOTAS_JUEGO.length ? i : ciclo - i];
+}

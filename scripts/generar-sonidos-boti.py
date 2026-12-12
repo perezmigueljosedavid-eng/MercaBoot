@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 Genera los sonidos «cute» de Boti (assets/sonidos/*.wav): campanitas, burbujas, estrellitas, una cajita de música…
+y los que acompañan el entorno (la mañana, el carrito, un pedido, volver a tener señal…) y el juego «Boti al vuelo».
 Todos son notas suaves (escala pentatónica, que nunca desentona), cortos y sin ruido, a 22 050 Hz, mono, 16 bits,
 igual que los demás sonidos de Boti.
 
@@ -146,6 +147,166 @@ def cajita():
     return eco(y, 100, 0.25)
 
 
+# ───────── sonidos del entorno: acompañan la hora, el carrito, los pedidos y la señal ─────────
+A4, B4 = 440.00, 493.88
+G4 = 392.00
+
+
+def manana():
+    """Amanece: campanitas que suben despacito, como el sol."""
+    y = silencio(0.1)
+    for i, f in enumerate([G5, C6, E6, G6]):
+        y = sumar(y, tono(f, 0.6, CAMPANA, 6) * (0.8 + 0.07 * i), 0.13 * i)
+    y = sumar(y, tono(C7, 0.7, CAJITA, 6) * 0.55, 0.52)
+    return eco(y, 100, 0.26, 3)
+
+
+def tarde():
+    """Una marimba saltarina de mediodía: ta-ta-ta-ta."""
+    y = silencio(0.1)
+    for f, d in zip([E5, G5, A5, G5, C6], [0.0, 0.1, 0.2, 0.3, 0.42]):
+        y = sumar(y, tono(f, 0.28, MARIMBA, 13), d)
+    return eco(y, 70, 0.16, 1)
+
+
+def noche():
+    """Una cajita de música que se va quedando dormida."""
+    y = silencio(0.2)
+    for f, d in zip([E6, C6, G5, E5], [0.0, 0.17, 0.36, 0.58]):
+        y = sumar(y, tono(f, 0.55, CAJITA, 6.5) * (1.0 - 0.1 * d), d)
+    return eco(y, 110, 0.26, 2)
+
+
+def carrito():
+    """Algo cae al carrito: blup y una monedita."""
+    y = silencio(0.3)
+    y = sumar(y, barrido(380, 980, 0.085, 17), 0.0)
+    y = sumar(y, tono(E6, 0.3, CAJITA, 11) * 0.7, 0.07)
+    y = sumar(y, tono(A6, 0.35, CAJITA, 10) * 0.6, 0.13)
+    return eco(y, 70, 0.18, 1)
+
+
+def pedido():
+    """¡Tu pedido va bien!: tres campanitas y un acorde."""
+    y = silencio(0.1)
+    for f, d in zip([C6, E6, G6], [0.0, 0.12, 0.24]):
+        y = sumar(y, tono(f, 0.5, CAMPANA, 7), d)
+    for f in (C6, E6, G6, C7):
+        y = sumar(y, tono(f, 0.8, CAMPANA, 5.5) * 0.55, 0.4)
+    return eco(y, 110, 0.22, 2)
+
+
+def mensaje():
+    """Llegó un mensaje: pip-pop."""
+    y = silencio(0.25)
+    y = sumar(y, barrido(700, 1400, 0.06, 22), 0.0)
+    y = sumar(y, barrido(950, 1900, 0.07, 20) * 0.8, 0.09)
+    return eco(y, 60, 0.15, 1)
+
+
+def ups():
+    """Ay, ups: dos notitas que se caen y un bwoop."""
+    y = silencio(0.2)
+    y = sumar(y, tono(G5, 0.3, SUAVE, 8, 0.01, 0.01), 0.0)
+    y = sumar(y, tono(E5, 0.34, SUAVE, 8, 0.01, 0.012), 0.17)
+    y = sumar(y, barrido(640, 300, 0.2, 9) * 0.7, 0.36)
+    return eco(y, 80, 0.14, 1)
+
+
+def conectado():
+    """¡Volvió la señal!: tres blips que suben y un destello."""
+    y = silencio(0.3)
+    for f0, f1, d in [(560, 760, 0.0), (760, 1000, 0.09), (1000, 1400, 0.18)]:
+        y = sumar(y, barrido(f0, f1, 0.07, 15), d)
+    y = sumar(y, tono(C7, 0.45, CAJITA, 8) * 0.55, 0.3)
+    y = sumar(y, tono(E7, 0.45, CAJITA, 9) * 0.35, 0.36)
+    return eco(y, 90, 0.2, 2)
+
+
+def sinsenal():
+    """Se fue la señal: tres notas suaves que bajan."""
+    y = silencio(0.2)
+    for f, d, c in [(A5, 0.0, 7), (E5, 0.2, 6.5), (C5, 0.42, 5.5)]:
+        y = sumar(y, tono(f, 0.6, SUAVE, c, 0.012, 0.006), d)
+    return eco(y, 110, 0.2, 2)
+
+
+def tienda():
+    """La campanita de la puerta de una tiendita: tin-lin."""
+    y = silencio(0.1)
+    y = sumar(y, tono(C7, 0.6, CAMPANA, 8), 0.0)
+    y = sumar(y, tono(G6, 0.8, CAMPANA, 6.5), 0.16)
+    return eco(y, 95, 0.24, 2)
+
+
+def oferta():
+    """Hay una oferta: cha-ching con brillitos."""
+    y = silencio(0.2)
+    y = sumar(y, tono(G6, 0.3, CAMPANA, 12), 0.0)
+    y = sumar(y, tono(C7, 0.6, CAMPANA, 8), 0.09)
+    for i, f in enumerate([E7, C7, G6]):
+        y = sumar(y, tono(f, 0.3, CAJITA, 12) * 0.4, 0.3 + 0.06 * i)
+    return eco(y, 80, 0.2, 2)
+
+
+# ───────── sonidos del juego «Boti al vuelo» ─────────
+ESCALA_JUEGO = [C5, D5, E5, G5, A5, C6, D6, E6]
+
+
+def nota_juego(i):
+    """Una notita de pluck: cada cosa que Boti atrapa suena una nota más alta (do, re, mi, sol, la, do, re, mi)."""
+    f = ESCALA_JUEGO[i]
+    y = silencio(0.05)
+    y = sumar(y, tono(f, 0.3, MARIMBA, 12), 0.0)
+    y = sumar(y, tono(f * 2, 0.22, CAJITA, 16) * 0.25, 0.0)
+    return eco(y, 55, 0.12, 1)
+
+
+def dorado():
+    """Una estrella dorada: escalerita de brillitos."""
+    y = silencio(0.1)
+    for i, f in enumerate([C6, E6, G6, C7, E7, G6 * 2]):
+        y = sumar(y, tono(f, 0.4, CAMPANA, 9) * (0.85 - 0.04 * i), 0.045 * i)
+    return eco(y, 90, 0.26, 3)
+
+
+def golpe():
+    """Boti atrapó una nube: un bonk suavecito."""
+    y = silencio(0.3)
+    y = sumar(y, barrido(330, 140, 0.16, 17), 0.0)
+    y = sumar(y, tono(196, 0.25, SUAVE, 14), 0.0) * 0.8
+    return y
+
+
+def fin():
+    """Se acabó la partida: wah-wah-wah cute."""
+    y = silencio(0.1)
+    for f, d in zip([G5, E5, D5, C5], [0.0, 0.2, 0.4, 0.62]):
+        y = sumar(y, tono(f, 0.4, SUAVE, 5.5, 0.012, 0.012), d)
+    y = sumar(y, tono(G4, 0.5, SUAVE, 5), 0.62)
+    return eco(y, 100, 0.2, 2)
+
+
+def record():
+    """¡Nuevo récord!: fanfarria de campanitas."""
+    y = silencio(0.1)
+    for f, d in zip([C5, E5, G5, C6, E6, G6], [0.0, 0.09, 0.18, 0.27, 0.36, 0.45]):
+        y = sumar(y, tono(f, 0.4, CAMPANA, 8), d)
+    for f in (C6, E6, G6, C7):
+        y = sumar(y, tono(f, 0.5, CAMPANA, 6.5), 0.52)
+    return eco(y, 90, 0.22, 2)
+
+
+def nivel():
+    """Subió de nivel: tres notas que suben."""
+    y = silencio(0.1)
+    for f, d in zip([C6, E6, G6], [0.0, 0.08, 0.16]):
+        y = sumar(y, tono(f, 0.4, CAMPANA, 8), d)
+    y = sumar(y, tono(C7, 0.4, CAJITA, 7) * 0.6, 0.26)
+    return eco(y, 80, 0.2, 2)
+
+
+
 SONIDOS = {
     'campanita': campanita,
     'burbuja': burbuja,
@@ -155,6 +316,25 @@ SONIDOS = {
     'arcoiris': arcoiris,
     'marimba': marimba,
     'cajita': cajita,
+    # entorno
+    'manana': manana,
+    'tarde': tarde,
+    'noche': noche,
+    'carrito': carrito,
+    'pedido': pedido,
+    'mensaje': mensaje,
+    'ups': ups,
+    'conectado': conectado,
+    'sinsenal': sinsenal,
+    'tienda': tienda,
+    'oferta': oferta,
+    # juego
+    **{f'nota{i + 1}': (lambda i=i: nota_juego(i)) for i in range(8)},
+    'dorado': dorado,
+    'golpe': golpe,
+    'fin': fin,
+    'record': record,
+    'nivel': nivel,
 }
 
 
@@ -194,7 +374,7 @@ if __name__ == '__main__':
         if problemas:
             print('Problemas:\n  · ' + '\n  · '.join(problemas))
             sys.exit(1)
-        print(f'Los {len(SONIDOS)} sonidos nuevos están bien.')
+        print(f'Los {len(SONIDOS)} sonidos de esta carpeta están bien.')
     else:
         os.makedirs(CARPETA, exist_ok=True)
         for nombre, hacer in SONIDOS.items():

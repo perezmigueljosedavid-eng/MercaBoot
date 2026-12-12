@@ -15,6 +15,8 @@ export interface AjustesBoti {
   compania: boolean;
   /** Sonidos muy suaves al tocarlo y al avisar algo (vienen prendidos; cada quien los apaga si quiere). */
   sonidos: boolean;
+  /** Que Boti ayude y recomiende según la pantalla, la hora y lo que pasa en la app (viene prendido). */
+  consejos: boolean;
 }
 
 export type SonidoBoti =
@@ -51,7 +53,33 @@ export type SonidoBoti =
   | 'corazon'
   | 'arcoiris'
   | 'marimba'
-  | 'cajita';
+  | 'cajita'
+  // el entorno: la hora, el carrito, los pedidos, los mensajes y la señal
+  | 'manana'
+  | 'tarde'
+  | 'noche'
+  | 'carrito'
+  | 'pedido'
+  | 'mensaje'
+  | 'ups'
+  | 'conectado'
+  | 'sinsenal'
+  | 'tienda'
+  | 'oferta'
+  // el juego «Boti al vuelo»: ocho notas que suben, la estrella dorada, el golpe, el fin, el récord y el nivel
+  | 'nota1'
+  | 'nota2'
+  | 'nota3'
+  | 'nota4'
+  | 'nota5'
+  | 'nota6'
+  | 'nota7'
+  | 'nota8'
+  | 'dorado'
+  | 'golpe'
+  | 'fin'
+  | 'record'
+  | 'nivel';
 
 /** Los sonidos van guardados dentro de la app (assets/sonidos); cada uno se carga la primera vez que suena. */
 const ARCHIVOS: Record<SonidoBoti, number> = {
@@ -86,6 +114,30 @@ const ARCHIVOS: Record<SonidoBoti, number> = {
   arcoiris: require('../../assets/sonidos/arcoiris.wav'),
   marimba: require('../../assets/sonidos/marimba.wav'),
   cajita: require('../../assets/sonidos/cajita.wav'),
+  manana: require('../../assets/sonidos/manana.wav'),
+  tarde: require('../../assets/sonidos/tarde.wav'),
+  noche: require('../../assets/sonidos/noche.wav'),
+  carrito: require('../../assets/sonidos/carrito.wav'),
+  pedido: require('../../assets/sonidos/pedido.wav'),
+  mensaje: require('../../assets/sonidos/mensaje.wav'),
+  ups: require('../../assets/sonidos/ups.wav'),
+  conectado: require('../../assets/sonidos/conectado.wav'),
+  sinsenal: require('../../assets/sonidos/sinsenal.wav'),
+  tienda: require('../../assets/sonidos/tienda.wav'),
+  oferta: require('../../assets/sonidos/oferta.wav'),
+  nota1: require('../../assets/sonidos/nota1.wav'),
+  nota2: require('../../assets/sonidos/nota2.wav'),
+  nota3: require('../../assets/sonidos/nota3.wav'),
+  nota4: require('../../assets/sonidos/nota4.wav'),
+  nota5: require('../../assets/sonidos/nota5.wav'),
+  nota6: require('../../assets/sonidos/nota6.wav'),
+  nota7: require('../../assets/sonidos/nota7.wav'),
+  nota8: require('../../assets/sonidos/nota8.wav'),
+  dorado: require('../../assets/sonidos/dorado.wav'),
+  golpe: require('../../assets/sonidos/golpe.wav'),
+  fin: require('../../assets/sonidos/fin.wav'),
+  record: require('../../assets/sonidos/record.wav'),
+  nivel: require('../../assets/sonidos/nivel.wav'),
 };
 
 /** Un botón que Boti pone en su globo: lleva a otra pantalla de la app (por ejemplo «Pregúntame» o «Ver tienda»). */
@@ -105,6 +157,7 @@ export interface MensajeBoti {
 
 interface OpcionesDecir {
   pose?: PoseBoti;
+  /** Con una emoción, reemplaza el sonido de la emoción (por ejemplo la campanita de la tienda en vez del de «alegre»). */
   sonido?: SonidoBoti;
   /** Una emoción que Boti hace mientras lo dice (trae su propio sonido). */
   emocion?: EmocionBoti;
@@ -124,10 +177,11 @@ interface CtxBoti {
   callar: () => void;
   /** La última emoción que se le pidió a Boti (el compañero flotante la actúa una vez). */
   emocion: DisparoEmocion | null;
-  emocionar: (tipo: EmocionBoti) => void;
+  /** Hace una emoción; con «sonido» suena ese en lugar del suyo (o ninguno, con `false`). */
+  emocionar: (tipo: EmocionBoti, sonido?: SonidoBoti | false) => void;
 }
 
-const POR_DEFECTO: AjustesBoti = { activo: true, compania: true, sonidos: true };
+const POR_DEFECTO: AjustesBoti = { activo: true, compania: true, sonidos: true, consejos: true };
 const CLAVE = 'mercaboot:boti:v1';
 /** Muy bajito a propósito: Boti es un compañero, no una alarma. */
 const VOLUMEN = 0.3;
@@ -200,6 +254,7 @@ export function BotiProvider({ children }: { children: React.ReactNode }) {
           activo: typeof v.activo === 'boolean' ? v.activo : POR_DEFECTO.activo,
           compania: typeof v.compania === 'boolean' ? v.compania : POR_DEFECTO.compania,
           sonidos: typeof v.sonidos === 'boolean' ? v.sonidos : POR_DEFECTO.sonidos,
+          consejos: typeof v.consejos === 'boolean' ? v.consejos : POR_DEFECTO.consejos,
         });
       })
       .catch(() => {})
@@ -241,17 +296,17 @@ export function BotiProvider({ children }: { children: React.ReactNode }) {
       if (!ajustes.activo || !ajustes.compania) return;
       ultimoId += 1;
       setMensaje({ id: ultimoId, texto, pose: op?.pose ?? 'saludo', ms: op?.ms ?? 6000, accion: op?.accion });
-      if (op?.emocion) setEmocion({ tipo: op.emocion, id: ultimoId });
+      if (op?.emocion) setEmocion({ tipo: op.emocion, id: ultimoId, sonido: op.sonido });
       else if (op?.sonido) sonar(op.sonido);
     },
     [ajustes.activo, ajustes.compania, sonar],
   );
 
   const emocionar = useCallback(
-    (tipo: EmocionBoti) => {
+    (tipo: EmocionBoti, sonido?: SonidoBoti | false) => {
       if (!ajustes.activo || !ajustes.compania) return;
       ultimoId += 1;
-      setEmocion({ tipo, id: ultimoId });
+      setEmocion({ tipo, id: ultimoId, sonido });
     },
     [ajustes.activo, ajustes.compania],
   );

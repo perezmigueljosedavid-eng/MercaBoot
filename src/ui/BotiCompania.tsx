@@ -127,16 +127,25 @@ export function BotiCompania() {
     };
   }, [visible, decir]);
 
-  // Sin internet, se pone triste, se duerme y avisa una vez.
+  // Sin internet, se pone triste, se duerme y avisa una vez, con un botón para jugar mientras vuelve. Cuando vuelve la señal, lo celebra.
   const yaAvisoRed = useRef(false);
   useEffect(() => {
     if (!visible) return;
     if (sinInternet && !yaAvisoRed.current) {
       yaAvisoRed.current = true;
-      decir('Me quedé sin señal. Sigues viendo lo último que se guardó.', { pose: 'dormido', emocion: 'triste', ms: 5000 });
+      decir('Me quedé sin señal. Sigues viendo lo último que se guardó. ¿Jugamos mientras vuelve?', {
+        pose: 'dormido',
+        emocion: 'triste',
+        sonido: 'sinsenal',
+        ms: 9000,
+        accion: { texto: 'Jugar', ruta: '/juego' },
+      });
     }
-    if (!sinInternet) yaAvisoRed.current = false;
-  }, [sinInternet, visible, decir]);
+    if (!sinInternet && yaAvisoRed.current) {
+      yaAvisoRed.current = false;
+      if (estadoRed !== 'conectando') decir('¡Volvió la señal! Ya puedes publicar y chatear.', { pose: 'saludo', emocion: 'alegre', sonido: 'conectado', ms: 5000 });
+    }
+  }, [sinInternet, estadoRed, visible, decir]);
 
   // Cuando nadie lo toca, juega solo de vez en cuando: hace una emoción o cambia de objeto (gorro, lupa, megáfono…).
   const quieto = !visible || dormido || sinInternet;

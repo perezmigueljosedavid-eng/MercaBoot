@@ -15,11 +15,29 @@ import { sonidoDeToque } from '../lib/sonidosBoti';
 export type PoseBoti = 'saludo' | 'lupa' | 'cocina' | 'caja' | 'palma' | 'megafono' | 'fiesta' | 'dormido' | 'pensando' | 'aplauso';
 
 /** Lo que siente o hace Boti por un momento, encima de su pose: cada una trae su cara, sus brazos, su movimiento y su sonido. */
-export type EmocionBoti = 'alegre' | 'brinco' | 'enojado' | 'triste' | 'bostezo' | 'sorpresa' | 'enamorado' | 'celebra' | 'baila' | 'gira';
+export type EmocionBoti =
+  | 'alegre'
+  | 'brinco'
+  | 'enojado'
+  | 'triste'
+  | 'bostezo'
+  | 'sorpresa'
+  | 'enamorado'
+  | 'celebra'
+  | 'baila'
+  | 'gira'
+  // las que dependen del entorno: un guiño al recomendar, ojos de estrella ante una oferta, pena, antojo y nervios
+  | 'guino'
+  | 'estrellas'
+  | 'timido'
+  | 'antojo'
+  | 'ups';
 /** Una emoción pedida desde fuera; el «id» distinto hace que se actúe otra vez aunque sea la misma. */
 export interface DisparoEmocion {
   tipo: EmocionBoti;
   id: number;
+  /** Otro sonido en lugar del de la emoción, o ninguno (`false`). */
+  sonido?: SonidoBoti | false;
 }
 
 /** El sonido de cada objeto que trae puesto. */
@@ -46,6 +64,11 @@ const SONIDO_EMO: Record<EmocionBoti, SonidoBoti> = {
   celebra: 'confeti',
   baila: 'baila',
   gira: 'giro',
+  guino: 'gotita',
+  estrellas: 'estrella',
+  timido: 'corazon',
+  antojo: 'marimba',
+  ups: 'ups',
 };
 
 let contador = 0;
@@ -99,8 +122,24 @@ const EMO: Record<EmocionBoti, ConfigEmo> = {
   celebra: { ms: 2900, brazos: { izq: 'M20 66 L4 44', der: 'M100 66 L116 44' }, ojos: 'felices', quietos: false },
   baila: { ms: 2900, brazos: { izq: 'M20 66 L6 50', der: 'M100 70 L114 84' }, ojos: 'felices', quietos: false },
   gira: { ms: 1100, brazos: BRAZOS_NORMALES, ojos: 'abiertos', quietos: true },
+  guino: { ms: 2000, brazos: { izq: 'M20 70 L6 84', der: 'M100 66 L114 50' }, ojos: 'felices', quietos: false },
+  estrellas: { ms: 2300, brazos: { izq: 'M20 66 L6 50', der: 'M100 66 L114 50' }, ojos: 'felices', quietos: false },
+  timido: { ms: 2500, brazos: { izq: 'M20 74 L40 86', der: 'M100 74 L80 86' }, ojos: 'cerrados', quietos: true },
+  antojo: { ms: 2300, brazos: { izq: 'M20 74 L40 84', der: 'M100 74 L80 84' }, ojos: 'abiertos', quietos: true },
+  ups: { ms: 2100, brazos: { izq: 'M20 66 L6 54', der: 'M100 66 L114 54' }, ojos: 'abiertos', quietos: true },
 };
 let idLocal = 0;
+
+/** Una estrella de cinco puntas centrada en (cx, cy), para los ojos de «estrellas». */
+function estrella5(cx: number, cy: number, R: number): string {
+  const pts: string[] = [];
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? R : R * 0.45;
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    pts.push(`${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`);
+  }
+  return `M${pts.join(' L')} Z`;
+}
 
 /** Corre una animación en bucle; devuelve cómo pararla. */
 function bucle(anim: Animated.CompositeAnimation) {
@@ -113,7 +152,7 @@ const t = (v: Animated.Value, a: number, ms: number, easing = Easing.inOut(Easin
   Animated.timing(v, { toValue: a, duration: ms, easing, delay, useNativeDriver: nativo });
 
 /** Qué hace Boti en cada toque, en orden: «null» es la reacción de su objeto (con corazones); lo demás son emociones. */
-const BARAJA: (EmocionBoti | null)[] = [null, 'alegre', null, 'brinco', null, 'enamorado', null, 'baila', 'sorpresa', null, 'gira', null, 'celebra', null, 'bostezo'];
+const BARAJA: (EmocionBoti | null)[] = [null, 'alegre', null, 'brinco', null, 'enamorado', null, 'baila', 'sorpresa', null, 'gira', null, 'celebra', null, 'guino', 'bostezo', null, 'estrellas', null, 'timido'];
 
 interface ValoresEmo {
   salto: Animated.Value;
@@ -157,6 +196,16 @@ function animacionEmo(tipo: EmocionBoti, v: ValoresEmo): Animated.CompositeAnima
       return par([mece(v.ladea, 4, 300, 0.7), agita(v.emoA, 4, 300), agita(v.emoB, 4, 300), seq([Animated.delay(150), brinca(4)])]);
     case 'gira':
       return par([t(v.giroY, 1, 1000, Easing.inOut(Easing.cubic)), seq([t(v.salto, 1, 350, sube), t(v.salto, 0, 400, baja)])]);
+    case 'guino':
+      return par([seq([t(v.ladea, 0.4, 260), Animated.delay(900), t(v.ladea, 0, 320)]), seq([Animated.delay(250), brinca(1)]), agita(v.emoB, 2, 200)]);
+    case 'estrellas':
+      return par([brinca(2), agita(v.emoA, 3, 200), agita(v.emoB, 3, 200)]);
+    case 'timido':
+      return par([seq([t(v.ladea, -0.3, 500), t(v.ladea, 0.3, 700), t(v.ladea, 0, 400)]), seq([t(v.estira, -0.7, 600), Animated.delay(1000), t(v.estira, 0, 600)])]);
+    case 'antojo':
+      return par([seq([t(v.aplasta, 1, 90), par([t(v.aplasta, 0, 110), t(v.salto, 1, 200, sube)]), t(v.salto, 0, 210, baja)]), mece(v.ladea, 3, 240, 0.4)]);
+    case 'ups':
+      return par([mece(v.sacude, 6, 60, 1), seq([t(v.aplasta, 0.6, 150), Animated.delay(1200), t(v.aplasta, 0, 300)])]);
   }
 }
 
@@ -235,11 +284,11 @@ export function Boti({
   const marcas = useRef<number[]>([]);
 
   // La emoción que Boti está actuando ahora. Las pedidas desde fuera llevan id negativo para no chocar con las de sus toques.
-  const [emo, setEmo] = useState<{ tipo: EmocionBoti; id: number } | null>(null);
+  const [emo, setEmo] = useState<{ tipo: EmocionBoti; id: number; sonido?: SonidoBoti | false } | null>(null);
   const [visto, setVisto] = useState(0);
   if (emocion && emocion.id !== visto) {
     setVisto(emocion.id);
-    setEmo({ tipo: emocion.tipo, id: -emocion.id });
+    setEmo({ tipo: emocion.tipo, id: -emocion.id, sonido: emocion.sonido });
   }
   const emoCfg = emo ? EMO[emo.tipo] : null;
 
@@ -362,9 +411,10 @@ export function Boti({
   const valoresEmo = useMemo(() => ({ salto, aplasta, ladea, sacude, giroY, estira, emoA, emoB }), [salto, aplasta, ladea, sacude, giroY, estira, emoA, emoB]);
   const emoId = emo?.id;
   const emoTipo = emo?.tipo;
+  const emoSonido = emo?.sonido;
   useEffect(() => {
     if (emoId === undefined || !emoTipo) return;
-    if (reacciona) sonar(SONIDO_EMO[emoTipo]);
+    if (reacciona && emoSonido !== false) sonar(emoSonido ?? SONIDO_EMO[emoTipo]);
     const anim = mueve ? animacionEmo(emoTipo, valoresEmo) : null;
     anim?.start();
     emoV.setValue(0);
@@ -377,7 +427,7 @@ export function Boti({
       emoV.setValue(0);
       Object.values(valoresEmo).forEach((v) => v.setValue(0));
     };
-  }, [emoId, emoTipo, mueve, reacciona, sonar, valoresEmo, emoV]);
+  }, [emoId, emoTipo, emoSonido, mueve, reacciona, sonar, valoresEmo, emoV]);
 
   // Cuando lo tocan: su objeto reacciona (el gorro brinca, suena el megáfono…) y, cada tanto, siente algo distinto.
   // Si lo tocan muchas veces seguidas, se enoja.
@@ -601,6 +651,84 @@ export function Boti({
         };
       case 'gira':
         return { ojos: ojosAbiertos(66), boca: <Ellipse cx={60} cy={79} rx={5.4} ry={4.4} fill={tinta} /> };
+      case 'guino':
+        return {
+          ojos: (
+            <>
+              <Circle cx={46} cy={66} r={5.8} fill={tinta} />
+              <Circle cx={47.8} cy={64} r={1.7} fill="#FFFFFF" />
+              <Path d="M68 68 Q74 61 80 68" stroke={tinta} strokeWidth={3.6} fill="none" strokeLinecap="round" />
+            </>
+          ),
+          boca: (
+            <>
+              <Path d="M50 75 Q60 88 70 75 Z" fill={tinta} />
+              <Path d="M55 82.2 Q60 87.4 65 82.2 Q60 80 55 82.2 Z" fill="#F47C8C" />
+            </>
+          ),
+        };
+      case 'estrellas':
+        return {
+          ojos: (
+            <>
+              <Path d={estrella5(46, 65, 9)} fill={ambar} stroke={tinta} strokeWidth={1.8} strokeLinejoin="round" />
+              <Path d={estrella5(74, 65, 9)} fill={ambar} stroke={tinta} strokeWidth={1.8} strokeLinejoin="round" />
+            </>
+          ),
+          boca: <Path d="M49 75 Q60 90 71 75 Z" fill={tinta} />,
+        };
+      case 'timido':
+        return {
+          ojos: (
+            <>
+              <Circle cx={47} cy={70} r={5} fill={tinta} />
+              <Circle cx={48.6} cy={68.4} r={1.5} fill="#FFFFFF" />
+              <Circle cx={75} cy={70} r={5} fill={tinta} />
+              <Circle cx={76.6} cy={68.4} r={1.5} fill="#FFFFFF" />
+              <Path d="M38 60 Q46 55 54 59 M82 60 Q74 55 66 59" stroke={tinta} strokeWidth={3} fill="none" strokeLinecap="round" />
+            </>
+          ),
+          boca: (
+            <>
+              <Circle cx={35} cy={78} r={8} fill="#F47C8C" opacity={0.55} />
+              <Circle cx={85} cy={78} r={8} fill="#F47C8C" opacity={0.55} />
+              <Path d="M53 81 Q56.5 84.5 60 81 Q63.5 84.5 67 81" stroke={tinta} strokeWidth={3.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            </>
+          ),
+        };
+      case 'antojo':
+        return {
+          ojos: (
+            <>
+              <Circle cx={46} cy={65} r={6.8} fill={tinta} />
+              <Circle cx={48.4} cy={62.4} r={2.4} fill="#FFFFFF" />
+              <Circle cx={44.4} cy={67.6} r={1.1} fill="#FFFFFF" />
+              <Circle cx={74} cy={65} r={6.8} fill={tinta} />
+              <Circle cx={76.4} cy={62.4} r={2.4} fill="#FFFFFF" />
+              <Circle cx={72.4} cy={67.6} r={1.1} fill="#FFFFFF" />
+            </>
+          ),
+          boca: (
+            <>
+              <Path d="M49 75 Q60 90 71 75 Z" fill={tinta} />
+              <Ellipse cx={60} cy={83.4} rx={5.6} ry={3.2} fill="#F47C8C" />
+              <Path d="M73 78 Q70 84 73 87.5 Q76 84 73 78 Z" fill="#7CC4F2" stroke="#4A9BD0" strokeWidth={1.2} strokeLinejoin="round" />
+            </>
+          ),
+        };
+      case 'ups':
+        return {
+          ojos: (
+            <>
+              <Circle cx={46} cy={67} r={4.4} fill={tinta} />
+              <Circle cx={47.4} cy={65.6} r={1.3} fill="#FFFFFF" />
+              <Circle cx={74} cy={67} r={4.4} fill={tinta} />
+              <Circle cx={75.4} cy={65.6} r={1.3} fill="#FFFFFF" />
+              <Path d="M37 60 L53 53.5 M83 60 L67 53.5" stroke={tinta} strokeWidth={3.2} strokeLinecap="round" />
+            </>
+          ),
+          boca: <Path d="M49 83 Q54.5 77 60 83 Q65.5 89 71 83" stroke={tinta} strokeWidth={3.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />,
+        };
     }
   };
   const cara = emo ? caraEmo(emo.tipo) : rostros();
@@ -730,6 +858,36 @@ export function Boti({
           { opacity: emoV.interpolate({ inputRange: [0, 0.1, 0.35, 0.5, 0.65, 0.9, 1], outputRange: [0, 1, 0.4, 1, 0.4, 1, 0] }), transform: [{ translateY: sube }] },
         );
       }
+      case 'guino':
+      case 'estrellas': {
+        const brillito = (x: number, y: number, k: number) => (
+          <Path d={`M${x} ${y - 9 * k} L${x + 2.6 * k} ${y - 2.6 * k} L${x + 9 * k} ${y} L${x + 2.6 * k} ${y + 2.6 * k} L${x} ${y + 9 * k} L${x - 2.6 * k} ${y + 2.6 * k} L${x - 9 * k} ${y} L${x - 2.6 * k} ${y - 2.6 * k} Z`} fill={ambar} stroke={trazo} strokeWidth={1.6} strokeLinejoin="round" />
+        );
+        return capaAnim(
+          tipo === 'guino' ? (
+            brillito(96, 50, 1.1)
+          ) : (
+            <>
+              {brillito(8, 24, 1)}
+              {brillito(112, 14, 1.2)}
+              {brillito(122, 50, 0.8)}
+            </>
+          ),
+          { opacity: emoV.interpolate({ inputRange: [0, 0.1, 0.35, 0.5, 0.65, 0.9, 1], outputRange: [0, 1, 0.4, 1, 0.4, 1, 0] }), transform: [{ translateY: sube }] },
+        );
+      }
+      case 'timido':
+        return capaAnim(
+          <G transform="translate(92 22) scale(0.9)">
+            <Path d={corazonPath} fill="#F47C8C" stroke={trazo} strokeWidth={1.8} strokeLinejoin="round" />
+          </G>,
+          { opacity: emoV.interpolate({ inputRange: [0, 0.15, 0.8, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateY: sube }] },
+        );
+      case 'ups':
+        return capaAnim(<Path d="M92 40 Q86 49 92 54 Q98 49 92 40 Z" fill="#7CC4F2" stroke="#4A9BD0" strokeWidth={1.6} strokeLinejoin="round" />, {
+          opacity: emoV.interpolate({ inputRange: [0, 0.1, 0.75, 1], outputRange: [0, 1, 1, 0] }),
+          transform: [{ translateY: baja }],
+        });
       case 'baila': {
         const nota = (x: number) => (
           <>

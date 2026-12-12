@@ -1,5 +1,6 @@
 import React from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { router } from 'expo-router';
 import { useBoti } from '../lib/boti';
 import { Boti } from './Boti';
 import { Card, Toggle } from './kit';
@@ -49,7 +50,32 @@ export function BotiAjustes() {
           if (v) setTimeout(() => decir('¡Aquí estoy otra vez! Tócame si quieres una pista.', { pose: 'saludo', emocion: 'alegre' }), 400);
         }}
       />
-      <Fila titulo="Sonidos suaves" texto="Campanitas, burbujas y otros sonidos muy bajitos cuando lo tocas." valor={ajustes.sonidos} activa={ajustes.activo} onChange={(v) => cambiar({ sonidos: v })} />
+      <Fila titulo="Sonidos suaves" texto="Campanitas, burbujas y otros sonidos muy bajitos: al tocarlo, al agregar al carrito, cuando cambia tu pedido…" valor={ajustes.sonidos} activa={ajustes.activo} onChange={(v) => cambiar({ sonidos: v })} />
+      <Fila
+        titulo="Consejos y recomendaciones"
+        texto="Boti te ayuda según la hora, la pantalla y lo que pasa en tu cuenta: tiendas abiertas, pedidos listos, tu carrito…"
+        valor={ajustes.consejos}
+        activa={ajustes.activo && ajustes.compania}
+        onChange={(v) => cambiar({ consejos: v })}
+      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Jugar Boti al vuelo, un juego que funciona sin internet"
+        onPress={() => router.push('/juego')}
+        style={{ minHeight: 48, borderRadius: 14, backgroundColor: C.greenTint, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}
+      >
+        <View style={{ flex: 1, gap: 1 }}>
+          <T size={14} weight={800} color={C.greenDark}>
+            Jugar «Boti al vuelo»
+          </T>
+          <T size={12} color={C.muted}>
+            Funciona sin internet. ¿Cuánto récord haces?
+          </T>
+        </View>
+        <T size={18} weight={700} color={C.greenDark}>
+          ›
+        </T>
+      </Pressable>
     </Card>
   );
 }

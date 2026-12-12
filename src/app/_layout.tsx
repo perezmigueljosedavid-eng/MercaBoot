@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Stack, router, usePathname, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
@@ -20,6 +20,7 @@ import { AvisosWeb } from '../ui/AvisosWeb';
 import { RetornoGoogleWeb } from '../ui/RetornoGoogleWeb';
 import { Boti } from '../ui/Boti';
 import { BotiCompania } from '../ui/BotiCompania';
+import { BotiEntorno } from '../ui/BotiEntorno';
 import { PantallaDeError } from '../ui/PantallaDeError';
 import { T } from '../ui/T';
 import { C } from '../ui/theme';
@@ -77,7 +78,7 @@ function Aviso({ texto }: { texto: string | null }) {
 }
 
 /** Las únicas pantallas que se pueden abrir sin haber iniciado sesión (el primer tramo de su dirección). */
-const PANTALLAS_PUBLICAS = new Set(['', 'tipo-cuenta', 'registro', 'iniciar-sesion', 'recuperar', 'restablecer', 'ayuda', 'acerca-de', '+not-found']);
+const PANTALLAS_PUBLICAS = new Set(['', 'tipo-cuenta', 'registro', 'iniciar-sesion', 'recuperar', 'restablecer', 'ayuda', 'acerca-de', 'juego', '+not-found']);
 
 function Raiz({ fuentesListas }: { fuentesListas: boolean }) {
   const { ready, nubeOk, estadoRed, aviso, cuenta } = useStore();
@@ -125,6 +126,18 @@ function Raiz({ fuentesListas }: { fuentesListas: boolean }) {
           <T size={12} weight={600} lh={1.35} color={C.amberDeep} style={{ flexShrink: 1, textAlign: 'center' }}>
             Boti se quedó sin señal. Ves lo último que se guardó en este teléfono; para publicar o chatear necesitas conexión.
           </T>
+          {ruta !== '/juego' ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Jugar con Boti mientras vuelve la señal"
+              onPress={() => router.push('/juego')}
+              style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: C.amberDeep, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <T size={13} weight={800} color={C.white}>
+                Jugar
+              </T>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
       {/* Con el aviso arriba, las pantallas ya no necesitan dejar espacio para la barra del sistema. */}
@@ -138,6 +151,7 @@ function Raiz({ fuentesListas }: { fuentesListas: boolean }) {
         />
       </SafeAreaInsetsContext.Provider>
       <BotiCompania />
+      <BotiEntorno />
       <AvisosAlTelefono />
       <RetornoGoogleWeb />
       <AvisosWeb />

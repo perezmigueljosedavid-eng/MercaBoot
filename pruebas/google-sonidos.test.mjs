@@ -10,20 +10,20 @@ import { test } from 'node:test';
 
 register('./ayuda/extension-ts.mjs', import.meta.url);
 const { leerRetornoGoogle } = await import('../src/lib/retornoGoogle.ts');
-const { CICLO_SALUDO, SONIDOS_CUTE, sonidoDeToque } = await import('../src/lib/sonidosBoti.ts');
+const { CICLO_SALUDO, NOTAS_JUEGO, SONIDOS_CUTE, SONIDOS_ENTORNO, SONIDOS_JUEGO, notaDeRacha, sonidoDeToque } = await import('../src/lib/sonidosBoti.ts');
 
 const leer = (r) => readFileSync(new URL('../' + r, import.meta.url), 'utf8');
 const BOTI = leer('src/lib/boti.tsx');
 
 /* ───────── sonidos de Boti ───────── */
 test('Boti hace sonidos por defecto (la persona los apaga si quiere)', () => {
-  assert.match(BOTI, /const POR_DEFECTO: AjustesBoti = \{ activo: true, compania: true, sonidos: true \}/);
+  assert.match(BOTI, /const POR_DEFECTO: AjustesBoti = \{ activo: true, compania: true, sonidos: true, consejos: true \}/);
 });
 
 test('cada sonido del tipo SonidoBoti tiene su archivo .wav válido (mono, 16 bits, 22 050 Hz, suave y sin chasquidos)', () => {
   const tipo = BOTI.slice(BOTI.indexOf('export type SonidoBoti'), BOTI.indexOf('/** Los sonidos van guardados'));
-  const nombres = [...tipo.matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
-  assert.ok(nombres.length >= 31, 'deben estar los 23 de antes y los 8 nuevos');
+  const nombres = [...tipo.matchAll(/'([a-z0-9]+)'/g)].map((m) => m[1]);
+  assert.ok(nombres.length >= 55, 'deben estar los 31 de antes y los 24 nuevos (entorno y juego)');
   for (const n of nombres) {
     assert.ok(BOTI.includes(`${n}: require('../../assets/sonidos/${n}.wav')`), `${n} no está en ARCHIVOS`);
     const ruta = `assets/sonidos/${n}.wav`;
@@ -37,7 +37,7 @@ test('cada sonido del tipo SonidoBoti tiene su archivo .wav válido (mono, 16 bi
     let pico = 0;
     for (let i = 0; i + 1 < datos.length; i += 2) pico = Math.max(pico, Math.abs(datos.readInt16LE(i)));
     assert.ok(pico < 0.95 * 32767, `${n} se satura`);
-    if (SONIDOS_CUTE.includes(n)) assert.ok(pico >= 0.4 * 32767 && pico <= 0.8 * 32767, `${n} debe sonar suave pero que se escuche`);
+    if ([...SONIDOS_CUTE, ...SONIDOS_ENTORNO, ...NOTAS_JUEGO, ...SONIDOS_JUEGO].includes(n)) assert.ok(pico >= 0.4 * 32767 && pico <= 0.8 * 32767, `${n} debe sonar suave pero que se escuche`);
     assert.ok(Math.abs(datos.readInt16LE(0)) < 800 && Math.abs(datos.readInt16LE(datos.length - 2)) < 800, `${n} empieza o termina con chasquido`);
   }
 });
@@ -138,4 +138,31 @@ test('los derechos de autor de los cambios nuevos son a nombre de José David P�
     assert.match(leer(f), /Autor: José David Pérez Miguel/, `${f} debe decir quién es el autor`);
     assert.doesNotMatch(leer(f), /Claude|Anthropic/i, `${f} no debe nombrar a otro autor`);
   }
+});
+
+test('los sonidos del entorno y del juego existen, están en el tipo y no se repiten entre grupos', () => {
+  const todos = [...SONIDOS_ENTORNO, ...NOTAS_JUEGO, ...SONIDOS_JUEGO];
+  assert.equal(todos.length, 24);
+  assert.equal(new Set(todos).size, 24, 'ningún nombre repetido');
+  for (const n of todos) {
+    assert.ok(existsSync(`assets/sonidos/${n}.wav`), n);
+    assert.ok(BOTI.includes(`| '${n}'`), `${n} no está en el tipo SonidoBoti`);
+  }
+});
+
+test('notaDeRacha: cada atrapada suena más alto, llega a la nota más aguda y baja y sube otra vez sin repetirse', () => {
+  const sube = Array.from({ length: 8 }, (_, i) => notaDeRacha(i));
+  assert.deepEqual(sube, NOTAS_JUEGO);
+  assert.equal(notaDeRacha(8), 'nota7', 'después de la más aguda baja');
+  assert.equal(notaDeRacha(13), 'nota2');
+  assert.equal(notaDeRacha(14), 'nota1', 'y vuelve a empezar');
+  for (let i = 0; i < 60; i++) assert.notEqual(notaDeRacha(i), notaDeRacha(i + 1), 'nunca la misma nota dos veces seguidas');
+  assert.equal(notaDeRacha(-3), 'nota1');
+  assert.equal(notaDeRacha(2.9), 'nota3');
+});
+
+test('el generador de sonidos crea todos los archivos que usa la app (y la revisión del generador pasa)', () => {
+  const py = leer('scripts/generar-sonidos-boti.py');
+  for (const n of [...SONIDOS_ENTORNO, ...SONIDOS_JUEGO]) assert.ok(py.includes(`'${n}': `), `${n} no está en el generador`);
+  assert.match(py, /'nota\{i \+ 1\}'/);
 });

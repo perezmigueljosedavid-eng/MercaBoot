@@ -102,6 +102,10 @@ export const CONSEJOS: Record<string, Pantalla> = {
     alternas: ['aplauso', 'saludo'],
     consejos: ['Un cliente frecuente vuelve más. Dale un descuento, un regalo o un cupón.'],
   },
+  juego: {
+    pose: 'palma',
+    consejos: ['Mueve a Boti con el dedo para atrapar lo bueno. ¡Cuidado con las nubes!'],
+  },
   'mis-resenas': {
     pose: 'saludo',
     alternas: ['pensando', 'aplauso'],
@@ -118,6 +122,11 @@ export const FRASES_EMOCION: Partial<Record<EmocionBoti, string[]>> = {
   enamorado: ['¡Qué lindo que estés aquí!', 'Me encanta ayudarte con tu mandado.'],
   celebra: ['¡Fiesta! ¡Hay que celebrar!', '¡Lo logramos! ¡Confeti para todos!'],
   baila: ['¡A bailar un ratito!'],
+  guino: ['¡Psst! Un guiñito para ti: tú puedes.', 'Te guiño el ojo: ya casi lo tienes.'],
+  estrellas: ['¡Wow! Se me hicieron estrellitas los ojos.', '¡Brillitos por todos lados!'],
+  timido: ['Ay, me da penita…', 'Jeje, me sonrojé.'],
+  antojo: ['¡Uy, qué antojo!', 'Con tantas cosas ricas, ya me dio hambre.'],
+  ups: ['¡Ups! Me puse nervioso.', 'Ay, ay, ay… ¡eso no estaba en el plan!'],
   gira: ['¡Mírame, doy la vuelta!'],
 };
 
@@ -131,4 +140,4 @@ export function claveDePantalla(segmentos: string[]): string {
 }
 
 /** Pantallas donde Boti no se pone encima: formularios, chats y la entrada (ahí ya sale grande). */
-export const SIN_COMPANIA = new Set(['', 'tipo-cuenta', 'registro', 'iniciar-sesion', 'recuperar', 'restablecer', 'chat-cliente', 'chat-negocio', 'producto-form', 'editar-negocio', 'editar-perfil', 'abrir-negocio', '+not-found']);
+export const SIN_COMPANIA = new Set(['', 'tipo-cuenta', 'registro', 'iniciar-sesion', 'recuperar', 'restablecer', 'chat-cliente', 'chat-negocio', 'producto-form', 'editar-negocio', 'editar-perfil', 'abrir-negocio', 'juego', '+not-found']);
