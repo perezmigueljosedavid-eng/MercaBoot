@@ -17,8 +17,8 @@ Instrucciones paso a paso: [`LEEME.md`](LEEME.md) · Para activar IA, avisos y G
 
 ## ✨ Qué trae esta versión («sin voz», rama `version-sin-voz`)
 
-* **Boti** (la mascota) con **sonidos suaves y «cute»** y emociones según la pantalla, la hora y lo que haces; te **ayuda y recomienda** (se apaga cuando quieras). Sin voz.
-* **Minijuego «Boti al vuelo»**: se juega sin internet, con rachas, rangos y récord guardado en el teléfono.
+* **Boti** (la mascota) con **44 sonidos suaves y «cute»** y **25 emociones** distintas según la pantalla, la hora y lo que haces, sin repetir lo mismo; te **ayuda y recomienda** (se apaga cuando quieras). Sin voz.
+* **Minijuego «Boti al vuelo»**: se ofrece cuando no hay internet (y siempre en Perfil → Boti), con rachas, rangos y récord guardado en el teléfono.
 * **Entrar con Google** (Android y web) o con correo y contraseña, como cliente o como comerciante.
 * **Para cualquier lugar**: ya no está atada a una sola comunidad.
 * **Tiendas con muchos productos**: subir la lista en **Excel, LibreOffice, CSV, texto o una foto**, precios de hoy, escáner de códigos de barras y horario que abre y cierra el negocio solo.

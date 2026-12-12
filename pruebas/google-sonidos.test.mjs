@@ -10,7 +10,7 @@ import { test } from 'node:test';
 
 register('./ayuda/extension-ts.mjs', import.meta.url);
 const { leerRetornoGoogle } = await import('../src/lib/retornoGoogle.ts');
-const { CICLO_SALUDO, NOTAS_JUEGO, SONIDOS_CUTE, SONIDOS_ENTORNO, SONIDOS_JUEGO, notaDeRacha, sonidoDeToque } = await import('../src/lib/sonidosBoti.ts');
+const { CICLO_SALUDO, NOTAS_JUEGO, SONIDOS_CUTE, SONIDOS_EMOCIONES_NUEVAS, SONIDOS_ENTORNO, SONIDOS_JUEGO, SONIDOS_VARIOS, notaDeRacha, sonidoDeToque } = await import('../src/lib/sonidosBoti.ts');
 
 const leer = (r) => readFileSync(new URL('../' + r, import.meta.url), 'utf8');
 const BOTI = leer('src/lib/boti.tsx');
@@ -37,7 +37,7 @@ test('cada sonido del tipo SonidoBoti tiene su archivo .wav válido (mono, 16 bi
     let pico = 0;
     for (let i = 0; i + 1 < datos.length; i += 2) pico = Math.max(pico, Math.abs(datos.readInt16LE(i)));
     assert.ok(pico < 0.95 * 32767, `${n} se satura`);
-    if ([...SONIDOS_CUTE, ...SONIDOS_ENTORNO, ...NOTAS_JUEGO, ...SONIDOS_JUEGO].includes(n)) assert.ok(pico >= 0.4 * 32767 && pico <= 0.8 * 32767, `${n} debe sonar suave pero que se escuche`);
+    if ([...SONIDOS_CUTE, ...SONIDOS_ENTORNO, ...NOTAS_JUEGO, ...SONIDOS_JUEGO, ...SONIDOS_VARIOS, ...SONIDOS_EMOCIONES_NUEVAS].includes(n)) assert.ok(pico >= 0.4 * 32767 && pico <= 0.8 * 32767, `${n} debe sonar suave pero que se escuche`);
     assert.ok(Math.abs(datos.readInt16LE(0)) < 800 && Math.abs(datos.readInt16LE(datos.length - 2)) < 800, `${n} empieza o termina con chasquido`);
   }
 });
@@ -50,6 +50,7 @@ test('los 8 sonidos nuevos existen y están en la lista de sonidos «cute»', ()
 test('al saludar, cada toque suena distinto y mezcla los sonidos de siempre con los nuevos', () => {
   const seguidos = Array.from({ length: CICLO_SALUDO.length }, (_, i) => sonidoDeToque({ dormido: false, saludando: true, toques: i + 1, sonidoPose: 'hola' }));
   assert.equal(new Set(seguidos).size, CICLO_SALUDO.length, 'no se repite dentro de una vuelta');
+  assert.ok(CICLO_SALUDO.length >= 16, 'una vuelta larga: tarda en repetirse');
   assert.equal(seguidos[0], 'toque');
   assert.ok(seguidos.includes('risa'), 'conserva los de siempre');
   assert.ok(seguidos.some((s) => SONIDOS_CUTE.includes(s)), 'trae sonidos nuevos');
@@ -57,12 +58,25 @@ test('al saludar, cada toque suena distinto y mezcla los sonidos de siempre con 
   assert.equal(sonidoDeToque({ dormido: false, saludando: true, toques: CICLO_SALUDO.length + 1, sonidoPose: 'hola' }), 'toque');
 });
 
-test('dormido solo suena a dormir; con un objeto puesto suena lo suyo y de vez en cuando un sonido nuevo', () => {
+test('dormido solo suena a dormir; con un objeto puesto suena lo suyo y un toque sí y otro no un sonido distinto', () => {
   assert.equal(sonidoDeToque({ dormido: true, saludando: true, toques: 5, sonidoPose: 'hola' }), 'dormir');
-  const sonidos = Array.from({ length: 9 }, (_, i) => sonidoDeToque({ dormido: false, saludando: false, toques: i + 1, sonidoPose: 'lupa' }));
-  assert.equal(sonidos.filter((s) => s === 'lupa').length, 6, 'dos de cada tres toques suena su objeto');
-  assert.equal(sonidos.filter((s) => SONIDOS_CUTE.includes(s)).length, 3);
-  assert.equal(new Set(sonidos.filter((s) => s !== 'lupa')).size, 3, 'los nuevos no se repiten seguidos');
+  const sonidos = Array.from({ length: 40 }, (_, i) => sonidoDeToque({ dormido: false, saludando: false, toques: i + 1, sonidoPose: 'lupa' }));
+  assert.equal(sonidos.filter((s) => s === 'lupa').length, 20, 'la mitad de los toques suena su objeto');
+  const extras = sonidos.filter((s) => s !== 'lupa');
+  assert.ok(extras.every((s, i) => i === 0 || s !== extras[i - 1]), 'los extra no se repiten seguidos');
+  assert.ok(new Set(extras).size >= 12, 'hay mucha variedad: ' + new Set(extras).size);
+  assert.ok(extras.some((s) => SONIDOS_CUTE.includes(s)) && extras.some((s) => SONIDOS_VARIOS.includes(s)), 'mezcla los de siempre con los nuevos');
+});
+
+test('los 20 sonidos de variedad existen, están en el generador y en la lista de Boti', () => {
+  const py = readFileSync('scripts/generar-sonidos-boti.py', 'utf8');
+  const tipos = readFileSync('src/lib/boti.tsx', 'utf8');
+  assert.equal(SONIDOS_VARIOS.length + SONIDOS_EMOCIONES_NUEVAS.length, 20);
+  for (const n of [...SONIDOS_VARIOS, ...SONIDOS_EMOCIONES_NUEVAS]) {
+    assert.ok(existsSync(`assets/sonidos/${n}.wav`), `${n}.wav`);
+    assert.ok(py.includes(`'${n}': `), `${n} no está en el generador`);
+    assert.ok(tipos.includes(`| '${n}'`) && tipos.includes(`${n}: require('../../assets/sonidos/${n}.wav')`), `${n} no está en boti.tsx`);
+  }
 });
 
 /* ───────── entrar con Google ───────── */

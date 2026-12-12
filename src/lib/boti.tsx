@@ -79,7 +79,28 @@ export type SonidoBoti =
   | 'golpe'
   | 'fin'
   | 'record'
-  | 'nivel';
+  | 'nivel'
+  // más variedad: uno por cada emoción nueva y varios «pop» para los toques
+  | 'jajaja'
+  | 'hmm'
+  | 'lengua'
+  | 'susto'
+  | 'mareo'
+  | 'beso'
+  | 'orgullo'
+  | 'animo'
+  | 'suspiro'
+  | 'fuerte'
+  | 'pop1'
+  | 'pop2'
+  | 'pop3'
+  | 'pop4'
+  | 'boing'
+  | 'plink'
+  | 'tintin'
+  | 'chispa'
+  | 'silbido'
+  | 'tada';
 
 /** Los sonidos van guardados dentro de la app (assets/sonidos); cada uno se carga la primera vez que suena. */
 const ARCHIVOS: Record<SonidoBoti, number> = {
@@ -138,6 +159,26 @@ const ARCHIVOS: Record<SonidoBoti, number> = {
   fin: require('../../assets/sonidos/fin.wav'),
   record: require('../../assets/sonidos/record.wav'),
   nivel: require('../../assets/sonidos/nivel.wav'),
+  jajaja: require('../../assets/sonidos/jajaja.wav'),
+  hmm: require('../../assets/sonidos/hmm.wav'),
+  lengua: require('../../assets/sonidos/lengua.wav'),
+  susto: require('../../assets/sonidos/susto.wav'),
+  mareo: require('../../assets/sonidos/mareo.wav'),
+  beso: require('../../assets/sonidos/beso.wav'),
+  orgullo: require('../../assets/sonidos/orgullo.wav'),
+  animo: require('../../assets/sonidos/animo.wav'),
+  suspiro: require('../../assets/sonidos/suspiro.wav'),
+  fuerte: require('../../assets/sonidos/fuerte.wav'),
+  pop1: require('../../assets/sonidos/pop1.wav'),
+  pop2: require('../../assets/sonidos/pop2.wav'),
+  pop3: require('../../assets/sonidos/pop3.wav'),
+  pop4: require('../../assets/sonidos/pop4.wav'),
+  boing: require('../../assets/sonidos/boing.wav'),
+  plink: require('../../assets/sonidos/plink.wav'),
+  tintin: require('../../assets/sonidos/tintin.wav'),
+  chispa: require('../../assets/sonidos/chispa.wav'),
+  silbido: require('../../assets/sonidos/silbido.wav'),
+  tada: require('../../assets/sonidos/tada.wav'),
 };
 
 /** Un botón que Boti pone en su globo: lleva a otra pantalla de la app (por ejemplo «Pregúntame» o «Ver tienda»). */

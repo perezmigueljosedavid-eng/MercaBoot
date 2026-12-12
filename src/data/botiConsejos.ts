@@ -1,4 +1,5 @@
 import type { EmocionBoti, PoseBoti } from '../ui/Boti';
+import { type Azar, elegirDistinto } from '../lib/variedad';
 
 /**
  * Lo que Boti dice y cómo se ve en cada pantalla. La clave es la dirección sin «index» ni números
@@ -115,20 +116,44 @@ export const CONSEJOS: Record<string, Pantalla> = {
 
 /** Lo que Boti dice cuando siente algo por sí mismo (solo las emociones que merecen una frase; las demás solo se actúan). */
 export const FRASES_EMOCION: Partial<Record<EmocionBoti, string[]>> = {
-  enojado: ['¡Oye! Más despacio, que me mareas.', '¡Grrr! ¡Ya, ya! Me estás haciendo cosquillas fuerte.'],
-  triste: ['Qué tristeza… Aquí sigo contigo.', 'Snif… ¿me das un abracito virtual?'],
-  bostezo: ['¡Aaaah! Me dio sueñito.', 'Uff, ya casi me duermo…'],
-  sorpresa: ['¡Ay! ¿Eso qué fue?', '¡Oh! ¡No me lo esperaba!'],
-  enamorado: ['¡Qué lindo que estés aquí!', 'Me encanta ayudarte con tu mandado.'],
-  celebra: ['¡Fiesta! ¡Hay que celebrar!', '¡Lo logramos! ¡Confeti para todos!'],
-  baila: ['¡A bailar un ratito!'],
-  guino: ['¡Psst! Un guiñito para ti: tú puedes.', 'Te guiño el ojo: ya casi lo tienes.'],
-  estrellas: ['¡Wow! Se me hicieron estrellitas los ojos.', '¡Brillitos por todos lados!'],
-  timido: ['Ay, me da penita…', 'Jeje, me sonrojé.'],
-  antojo: ['¡Uy, qué antojo!', 'Con tantas cosas ricas, ya me dio hambre.'],
-  ups: ['¡Ups! Me puse nervioso.', 'Ay, ay, ay… ¡eso no estaba en el plan!'],
-  gira: ['¡Mírame, doy la vuelta!'],
+  alegre: ['¡Qué bonito día para ir de compras!', '¡Me da gusto verte por aquí!', '¡Yupi! Hoy va a salir todo bien.'],
+  brinco: ['¡Boing, boing! Me dieron ganas de brincar.', '¡Hop! ¿Me viste? Casi toco el techo.', '¡Arriba, arriba!'],
+  enojado: ['¡Oye! Más despacio, que me mareas.', '¡Grrr! ¡Ya, ya! Me estás haciendo cosquillas fuerte.', '¡Hmpf! Una a la vez, por favor.'],
+  triste: ['Qué tristeza… Aquí sigo contigo.', 'Snif… ¿me das un abracito virtual?', 'Hoy me dieron ganas de un chocolatito caliente…'],
+  bostezo: ['¡Aaaah! Me dio sueñito.', 'Uff, ya casi me duermo…', 'Perdón, es que el mandado cansa. ¡Aaah!'],
+  sorpresa: ['¡Ay! ¿Eso qué fue?', '¡Oh! ¡No me lo esperaba!', '¡Guau! ¿Viste eso?'],
+  enamorado: ['¡Qué lindo que estés aquí!', 'Me encanta ayudarte con tu mandado.', 'Contigo la compra es más bonita.'],
+  celebra: ['¡Fiesta! ¡Hay que celebrar!', '¡Lo logramos! ¡Confeti para todos!', '¡Hurra! Esto merece un pastelito.'],
+  baila: ['¡A bailar un ratito!', '¡Tarará, tarará! ¿Bailas conmigo?', 'Muevo la bolsita, muevo la bolsita…'],
+  guino: ['¡Psst! Un guiñito para ti: tú puedes.', 'Te guiño el ojo: ya casi lo tienes.', 'Shhh, te cuento un secreto: hoy hay buenas ofertas.'],
+  estrellas: ['¡Wow! Se me hicieron estrellitas los ojos.', '¡Brillitos por todos lados!', '¡Ooooh! ¡Qué cosa tan bonita!'],
+  timido: ['Ay, me da penita…', 'Jeje, me sonrojé.', 'No me mires así, que me da pena.'],
+  antojo: ['¡Uy, qué antojo!', 'Con tantas cosas ricas, ya me dio hambre.', 'Mmm… ¿y si nos llevamos algo dulce?'],
+  ups: ['¡Ups! Me puse nervioso.', 'Ay, ay, ay… ¡eso no estaba en el plan!', 'Uy, se me chispoteó. ¡Perdón!'],
+  gira: ['¡Mírame, doy la vuelta!', '¡Wiii! Una vueltita para ti.', '¡Giro, giro, giro!'],
+  risa: ['¡Jajaja! Me dio la risa.', 'Jiji, qué cosquillas, jajaja.', '¡No puedo parar de reír!'],
+  duda: ['Hmm… ¿tú qué opinas?', '¿Será mejor esperar o llevarlo ya? Hmmm…', 'Déjame pensar un momentito…'],
+  lengua: ['¡Bleee! Es broma, jeje.', '¡Te saqué la lengua! Pero con cariño.', 'Nyaa, no me hagas caso, estoy de travieso.'],
+  susto: ['¡Aaah! ¡Qué susto!', '¡Casi me caigo de la impresión!', '¡Uy! Me dio un brinco el corazón.'],
+  mareo: ['Uuuy… todo me da vueltas.', 'Me mareé tantito, ¡dame un segundo!', 'Veo estrellitas… ¡y no son de las bonitas!'],
+  beso: ['¡Muac! Un besito para ti.', 'Te mando un besito volador.', '¡Muuuac! Gracias por tu compañía.'],
+  orgullo: ['¡Mira qué bien nos está yendo!', 'Me siento muy orgulloso de nosotros.', '¡Eso estuvo de diez!'],
+  animo: ['¡Tú puedes, tú puedes!', '¡Ánimo! Un pasito más y lo logras.', '¡Vamos con todo!'],
+  aburrido: ['Uff… qué aburrido está esto. ¿Hacemos algo?', 'Tilín, tilín… nadie me toca.', 'Mmm… ¿y si me cuentas algo?'],
+  fuerte: ['¡Mira qué fuerte soy!', '¡Puedo cargar todo el mandado yo solito!', '¡Con estos músculos, nada me gana!'],
 };
+
+/** La última frase que dijo cada emoción: la siguiente vez que sienta lo mismo dirá otra. */
+const ultimaFrase: Partial<Record<EmocionBoti, string>> = {};
+
+/** Una frase para la emoción, distinta a la última que dijo (si tiene más de una). `undefined` si esa emoción no dice nada. */
+export function fraseDeEmocion(e: EmocionBoti, azar: Azar = Math.random): string | undefined {
+  const frases = FRASES_EMOCION[e];
+  if (!frases || frases.length === 0) return undefined;
+  const frase = elegirDistinto(frases, ultimaFrase[e], azar);
+  ultimaFrase[e] = frase;
+  return frase;
+}
 
 /** Clave de una pantalla a partir de sus segmentos de dirección. */
 export function claveDePantalla(segmentos: string[]): string {

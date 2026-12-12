@@ -10,8 +10,55 @@ import type { SonidoBoti } from './boti';
 /** Los sonidos nuevos, pensados para sonar «cute». */
 export const SONIDOS_CUTE = ['campanita', 'burbuja', 'gotita', 'estrella', 'corazon', 'arcoiris', 'marimba', 'cajita'] as const satisfies readonly SonidoBoti[];
 
+/** Más sonidos para los toques: pops, un resorte, tintines, chispas, un silbidito y un «tan-tan». */
+export const SONIDOS_VARIOS = ['pop1', 'pop2', 'pop3', 'pop4', 'boing', 'plink', 'tintin', 'chispa', 'silbido', 'tada'] as const satisfies readonly SonidoBoti[];
+
+/** Los sonidos de las emociones nuevas: risa, duda, lengua, susto, mareo, beso, orgullo, ánimo, aburrimiento y fuerza. */
+export const SONIDOS_EMOCIONES_NUEVAS = ['jajaja', 'hmm', 'lengua', 'susto', 'mareo', 'beso', 'orgullo', 'animo', 'suspiro', 'fuerte'] as const satisfies readonly SonidoBoti[];
+
 /** Cuando Boti saluda con las manos arriba, cada toque suena distinto, en este orden (y vuelve a empezar). */
-export const CICLO_SALUDO: readonly SonidoBoti[] = ['toque', 'burbuja', 'risa', 'campanita', 'gotita', 'marimba', 'estrella', 'corazon', 'cajita', 'arcoiris'];
+export const CICLO_SALUDO: readonly SonidoBoti[] = [
+  'toque',
+  'burbuja',
+  'risa',
+  'campanita',
+  'pop1',
+  'gotita',
+  'marimba',
+  'tintin',
+  'estrella',
+  'boing',
+  'corazon',
+  'pop3',
+  'cajita',
+  'plink',
+  'arcoiris',
+  'chispa',
+  'pop2',
+  'silbido',
+];
+
+/** De donde salen los sonidos extra de los toques: los «cute» de siempre y los de más variedad, mezclados para no sonar igual. */
+const SONIDOS_EXTRA: readonly SonidoBoti[] = [
+  'campanita',
+  'pop1',
+  'burbuja',
+  'tintin',
+  'gotita',
+  'boing',
+  'estrella',
+  'pop3',
+  'corazon',
+  'chispa',
+  'marimba',
+  'plink',
+  'cajita',
+  'pop2',
+  'arcoiris',
+  'silbido',
+  'pop4',
+  'tada',
+];
 
 /**
  * @param toques cuántas veces lo han tocado (1 el primero)
@@ -22,8 +69,8 @@ export function sonidoDeToque(opciones: { dormido: boolean; saludando: boolean; 
   if (dormido) return 'dormir';
   const n = Math.max(0, toques - 1);
   if (saludando) return CICLO_SALUDO[n % CICLO_SALUDO.length];
-  // Con un objeto puesto suena lo suyo; de vez en cuando (uno de cada tres toques) le acompaña un sonidito nuevo.
-  return n % 3 === 2 ? SONIDOS_CUTE[Math.floor(n / 3) % SONIDOS_CUTE.length] : sonidoPose;
+  // Con un objeto puesto suena lo suyo; un toque sí y otro no le acompaña un sonidito distinto (nunca el mismo dos veces seguidas).
+  return n % 2 === 1 ? SONIDOS_EXTRA[Math.floor(n / 2) % SONIDOS_EXTRA.length] : sonidoPose;
 }
 
 

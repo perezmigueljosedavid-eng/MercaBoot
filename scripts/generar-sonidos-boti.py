@@ -306,6 +306,181 @@ def nivel():
     return eco(y, 80, 0.2, 2)
 
 
+# ───────── más sonidos para que Boti no suene siempre igual: uno por emoción nueva y varios «pop» para los toques ─────────
+def jajaja():
+    """Risa: cuatro notitas saltarinas, ja-ja-ja-ja."""
+    y = silencio(0.1)
+    for f, d in zip([E6, G6, E6, C6], [0.0, 0.1, 0.2, 0.3]):
+        y = sumar(y, tono(f, 0.22, MARIMBA, 15, 0.004, 0.01), d)
+    y = sumar(y, tono(G6, 0.3, CAJITA, 12) * 0.35, 0.42)
+    return eco(y, 65, 0.16, 1)
+
+
+def hmm():
+    """Duda: «hmmm…» que sube como una pregunta."""
+    y = silencio(0.2)
+    y = sumar(y, barrido(330, 470, 0.26, 4.5, 0.02) * 0.7, 0.0)
+    y = sumar(y, tono(A5, 0.5, SUAVE, 6, 0.012, 0.01), 0.3)
+    return eco(y, 95, 0.18, 1)
+
+
+def lengua():
+    """Sacar la lengua: boing + plop travieso."""
+    t = np.arange(int(SR * 0.32)) / SR
+    f = 300 + 700 * np.sin(math.pi * np.minimum(1.0, t / 0.22))
+    f = f * (1 + 0.04 * np.sin(2 * math.pi * 20 * t))
+    fase = 2 * math.pi * np.cumsum(f) / SR
+    y = np.sin(fase) * np.exp(-6 * t) * np.minimum(1.0, t / 0.006)
+    y = np.concatenate([y, silencio(0.1)])
+    y = sumar(y, barrido(500, 1500, 0.05, 22), 0.28)
+    return y
+
+
+def susto():
+    """Susto: un iiik agudito que tiembla y se esconde."""
+    y = silencio(0.2)
+    y = sumar(y, barrido(900, 2300, 0.1, 9), 0.0)
+    t = np.arange(int(SR * 0.4)) / SR
+    temblor = np.sin(2 * math.pi * 2300 * t) * np.exp(-6 * t) * (0.55 + 0.45 * np.sin(2 * math.pi * 24 * t))
+    y = sumar(y, temblor * 0.6, 0.09)
+    y = sumar(y, barrido(1200, 380, 0.16, 11) * 0.5, 0.44)
+    return y
+
+
+def mareo():
+    """Mareado: un silbido que se tambalea y baja, uuu-wiii-uuu."""
+    t = np.arange(int(SR * 0.9)) / SR
+    f = 880 * (1 - 0.35 * t / 0.9) * (1 + 0.12 * np.sin(2 * math.pi * 7 * t))
+    fase = 2 * math.pi * np.cumsum(f) / SR
+    y = (np.sin(fase) + 0.25 * np.sin(2 * fase)) * np.exp(-2.4 * t) * np.minimum(1.0, t / 0.012)
+    return eco(y, 90, 0.16, 1)
+
+
+def beso():
+    """Beso: mua y dos corazoncitos."""
+    y = silencio(0.2)
+    y = sumar(y, barrido(500, 1700, 0.05, 28), 0.0)
+    y = sumar(y, barrido(1700, 650, 0.07, 22) * 0.8, 0.05)
+    y = sumar(y, tono(G6, 0.4, CAMPANA, 9) * 0.6, 0.2)
+    y = sumar(y, tono(C7, 0.5, CAMPANA, 8) * 0.5, 0.31)
+    return eco(y, 85, 0.2, 2)
+
+
+def orgullo():
+    """Orgulloso: ta-ta-taaan de campanitas."""
+    y = silencio(0.1)
+    y = sumar(y, tono(G5, 0.3, CAMPANA, 9), 0.0)
+    y = sumar(y, tono(G5, 0.3, CAMPANA, 9), 0.13)
+    for f in (C6, E6, G6):
+        y = sumar(y, tono(f, 0.75, CAMPANA, 5.5) * 0.75, 0.27)
+    return eco(y, 100, 0.22, 2)
+
+
+def animo():
+    """Ánimo: tres notas que suben y un acorde, ¡tú puedes!"""
+    y = silencio(0.1)
+    for f, d in zip([E5, G5, A5], [0.0, 0.09, 0.18]):
+        y = sumar(y, tono(f, 0.25, MARIMBA, 13), d)
+    for f in (C6, E6, G6):
+        y = sumar(y, tono(f, 0.6, CAMPANA, 6.5) * 0.7, 0.3)
+    return eco(y, 80, 0.2, 2)
+
+
+def suspiro():
+    """Aburrido: un suspiro largo que se va para abajo."""
+    t = np.arange(int(SR * 0.9)) / SR
+    f = 780 * np.exp(-0.55 * t) * (1 + 0.015 * np.sin(2 * math.pi * 5 * t))
+    fase = 2 * math.pi * np.cumsum(f) / SR
+    y = np.sin(fase) * np.exp(-2.8 * t) * np.minimum(1.0, t / 0.05)
+    return eco(y, 110, 0.14, 1)
+
+
+def fuerte():
+    """Fuerte: arpegio rápido que sube, como cuando agarras un power-up."""
+    y = silencio(0.1)
+    for i, f in enumerate([C5, G5, C6, G6, C7]):
+        y = sumar(y, tono(f, 0.3, MARIMBA, 12), 0.055 * i)
+    y = sumar(y, tono(E7, 0.5, CAJITA, 8) * 0.5, 0.3)
+    return eco(y, 75, 0.2, 2)
+
+
+def pop1():
+    y = silencio(0.2)
+    y = sumar(y, barrido(520, 1400, 0.07, 20), 0.0)
+    return eco(y, 55, 0.14, 1)
+
+
+def pop2():
+    y = silencio(0.2)
+    y = sumar(y, barrido(720, 1900, 0.06, 24), 0.0)
+    y = sumar(y, tono(E6, 0.18, CAJITA, 18) * 0.35, 0.02)
+    return eco(y, 55, 0.14, 1)
+
+
+def pop3():
+    y = silencio(0.2)
+    y = sumar(y, tono(E6, 0.22, MARIMBA, 15), 0.0)
+    return eco(y, 60, 0.14, 1)
+
+
+def pop4():
+    y = silencio(0.2)
+    y = sumar(y, tono(A5, 0.2, CAJITA, 14), 0.0)
+    y = sumar(y, tono(E6, 0.25, CAJITA, 13) * 0.8, 0.08)
+    return eco(y, 60, 0.15, 1)
+
+
+def boing():
+    """Un resorte: boing."""
+    t = np.arange(int(SR * 0.4)) / SR
+    f = 260 + 640 * np.sin(math.pi * np.minimum(1.0, t / 0.2)) ** 1.2
+    f = f * (1 + 0.05 * np.sin(2 * math.pi * 17 * t) * np.exp(-3 * t))
+    fase = 2 * math.pi * np.cumsum(f) / SR
+    y = (np.sin(fase) + 0.2 * np.sin(2 * fase)) * np.exp(-7 * t) * np.minimum(1.0, t / 0.006)
+    return y
+
+
+def plink():
+    y = silencio(0.2)
+    y = sumar(y, tono(E7, 0.4, CAMPANA, 10), 0.0)
+    return eco(y, 80, 0.2, 2)
+
+
+def tintin():
+    y = silencio(0.2)
+    y = sumar(y, tono(C7, 0.35, CAMPANA, 11), 0.0)
+    y = sumar(y, tono(C7 * 1.06, 0.45, CAMPANA, 9) * 0.85, 0.13)
+    return eco(y, 80, 0.2, 2)
+
+
+def chispa():
+    """Chispitas que caen."""
+    y = silencio(0.1)
+    for i, f in enumerate([E7, C7, A6, G6, E6]):
+        y = sumar(y, tono(f, 0.22, CAJITA, 16) * (0.9 - 0.12 * i), 0.045 * i)
+    return eco(y, 70, 0.22, 2)
+
+
+def silbido():
+    """Un silbidito alegre: fiu-fiuuu."""
+    t = np.arange(int(SR * 0.7)) / SR
+    f = np.where(t < 0.18, 1300 + (t / 0.18) * 900, 2200 - ((t - 0.18) / 0.52) * 750)
+    f = f * (1 + 0.014 * np.sin(2 * math.pi * 6 * t))
+    fase = 2 * math.pi * np.cumsum(f) / SR
+    y = np.sin(fase) * np.minimum(1.0, t / 0.03) * np.exp(-3.2 * t)
+    return eco(y, 95, 0.14, 1)
+
+
+def tada():
+    """¡Tan-tan!: dos notas y un acorde de campanitas."""
+    y = silencio(0.1)
+    y = sumar(y, tono(G5, 0.25, MARIMBA, 12), 0.0)
+    y = sumar(y, tono(C6, 0.25, MARIMBA, 12), 0.12)
+    for f in (C6, E6, G6, C7):
+        y = sumar(y, tono(f, 0.7, CAMPANA, 6) * 0.6, 0.26)
+    return eco(y, 90, 0.22, 2)
+
+
 
 SONIDOS = {
     'campanita': campanita,
@@ -335,6 +510,27 @@ SONIDOS = {
     'fin': fin,
     'record': record,
     'nivel': nivel,
+    # más variedad: una por cada emoción nueva y varios para los toques
+    'jajaja': jajaja,
+    'hmm': hmm,
+    'lengua': lengua,
+    'susto': susto,
+    'mareo': mareo,
+    'beso': beso,
+    'orgullo': orgullo,
+    'animo': animo,
+    'suspiro': suspiro,
+    'fuerte': fuerte,
+    'pop1': pop1,
+    'pop2': pop2,
+    'pop3': pop3,
+    'pop4': pop4,
+    'boing': boing,
+    'plink': plink,
+    'tintin': tintin,
+    'chispa': chispa,
+    'silbido': silbido,
+    'tada': tada,
 }
 
 

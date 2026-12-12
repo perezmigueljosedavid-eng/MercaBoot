@@ -309,3 +309,34 @@ test('hay accesos al juego: el aviso de sin señal, el globo de Boti y Perfil �
   assert.match(leer('src/ui/BotiAjustes.tsx'), /router\.push\('\/juego'\)/);
   assert.ok(existsSync('src/app/juego.tsx'));
 });
+
+/* ───────── el juego se ofrece solo sin internet (y en Perfil) ───────── */
+
+import { readdirSync, statSync } from 'node:fs';
+
+function archivosDe(dir) {
+  return readdirSync(new URL('../' + dir, import.meta.url)).flatMap((n) => {
+    const ruta = `${dir}/${n}`;
+    return statSync(new URL('../' + ruta, import.meta.url)).isDirectory() ? archivosDe(ruta) : [ruta];
+  });
+}
+
+test('el juego solo se ofrece cuando no hay internet; con internet solo está en Perfil → Boti', () => {
+  const quienLoPropone = archivosDe('src').filter((f) => /\.(tsx?|ts)$/.test(f) && f !== 'src/app/juego.tsx' && /['"`]\/juego['"`]/.test(leer(f)));
+  assert.deepEqual(quienLoPropone.sort(), ['src/app/_layout.tsx', 'src/ui/BotiAjustes.tsx', 'src/ui/BotiCompania.tsx']);
+
+  // el aviso de arriba y su botón «Jugar» solo existen con `sinInternet`
+  const layout = leer('src/app/_layout.tsx');
+  const aviso = layout.slice(layout.indexOf('{sinInternet ? ('), layout.indexOf('<SafeAreaInsetsContext.Provider'));
+  assert.ok(aviso.includes("router.push('/juego')"), 'el botón está dentro del aviso de sin señal');
+  assert.equal(layout.split("router.push('/juego')").length - 1, 1, 'y no hay otro botón');
+
+  // el globo de Boti que ofrece jugar solo sale con `sinInternet`
+  const compania = leer('src/ui/BotiCompania.tsx');
+  const bloque = compania.slice(compania.indexOf('if (sinInternet && !yaAvisoRed.current) {'), compania.indexOf('if (!sinInternet && yaAvisoRed.current) {'));
+  assert.ok(bloque.includes("ruta: '/juego'"), 'el globo con «Jugar» está dentro de «sin internet»');
+  assert.equal(compania.split("'/juego'").length - 1, 1, 'y no hay otra oferta');
+
+  // lo demás que dice Boti (consejos, recomendaciones, saludos) no habla del juego
+  for (const f of ['src/data/botiConsejos.ts', 'src/lib/botiEntorno.ts', 'src/ui/BotiEntorno.tsx']) assert.ok(!/jug(ar|amos|uego)/i.test(leer(f).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '')), `${f} no ofrece el juego`);
+});

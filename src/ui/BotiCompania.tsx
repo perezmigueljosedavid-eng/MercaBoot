@@ -3,8 +3,9 @@ import { Animated, PanResponder, Pressable, useWindowDimensions, View } from 're
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { claveDePantalla, CONSEJOS, FRASES_EMOCION, SIN_COMPANIA } from '../data/botiConsejos';
+import { claveDePantalla, CONSEJOS, fraseDeEmocion, SIN_COMPANIA } from '../data/botiConsejos';
 import { type AccionBoti, useBoti } from '../lib/boti';
+import { crearMazo } from '../lib/variedad';
 import { useStore } from '../store';
 import { Boti, type EmocionBoti, type PoseBoti } from './Boti';
 import { T } from './T';
@@ -22,7 +23,7 @@ const BOSTEZO_ANTES_MS = 5_000;
 const ENTRE_GRACIAS_MS = [14_000, 24_000] as const;
 const OBJETO_MS = 8_000;
 /** Las emociones alegres que elige al jugar solo. */
-const JUEGOS: EmocionBoti[] = ['brinco', 'baila', 'alegre', 'sorpresa', 'gira', 'enamorado', 'brinco', 'baila'];
+const JUEGOS: readonly EmocionBoti[] = ['brinco', 'baila', 'alegre', 'sorpresa', 'gira', 'enamorado', 'guino', 'estrellas', 'risa', 'lengua', 'beso', 'animo', 'fuerte', 'orgullo', 'duda', 'aburrido', 'timido', 'antojo'];
 const CLAVE_INTRO = 'mercaboot:boti:intro:v1';
 
 /**
@@ -91,6 +92,8 @@ export function BotiCompania() {
   const dormido = sueno === clave;
   const sinInternet = estadoRed === 'sin-internet';
   const turno = useRef<Record<string, number>>({});
+  // Lo que hace por su cuenta sale de una baraja: no repite hasta haber hecho todo lo demás.
+  const [mazoJuegos] = useState(() => crearMazo(JUEGOS));
 
   // Duerme tras un rato quieto; cualquier toque reinicia la cuenta.
   const despertar = useCallback(() => {
@@ -155,11 +158,11 @@ export function BotiCompania() {
     const reloj = setTimeout(() => {
       const otras = (CONSEJOS[clave] ?? CONSEJOS.general).alternas ?? CONSEJOS.general.alternas ?? [];
       if (otras.length > 0 && Math.random() < 0.5) setAlterna({ clave, pose: otras[Math.floor(Math.random() * otras.length)] });
-      else emocionar(JUEGOS[Math.floor(Math.random() * JUEGOS.length)]);
+      else emocionar(mazoJuegos.sacar());
       setGracia((n) => n + 1);
     }, espera);
     return () => clearTimeout(reloj);
-  }, [quieto, clave, gracia, emocionar]);
+  }, [quieto, clave, gracia, emocionar, mazoJuegos]);
 
   // El objeto nuevo se queda un rato y luego Boti vuelve a su pose de la pantalla.
   useEffect(() => {
@@ -171,8 +174,8 @@ export function BotiCompania() {
   // Si Boti hace una emoción por sí solo al ser tocado, el globo dice algo acorde.
   const alEmocionar = useCallback(
     (e: EmocionBoti) => {
-      const frases = FRASES_EMOCION[e];
-      if (frases) decir(frases[Math.floor(Math.random() * frases.length)], { ms: 4500 });
+      const frase = fraseDeEmocion(e);
+      if (frase) decir(frase, { ms: 4500 });
     },
     [decir],
   );

@@ -21,6 +21,7 @@ import {
   type Reaccion,
 } from '../lib/botiEntorno';
 import { enOaxaca } from '../lib/horario';
+import { variarReaccion, type UltimaReaccion } from '../lib/variedad';
 import { useUbicacion } from '../lib/ubicacion';
 import { useStore } from '../store';
 
@@ -52,6 +53,8 @@ export function BotiEntorno() {
   // Cuándo pasó cada cosa (para no cansar a la persona).
   const marcas = useRef({ montado: 0, sesion: 0, llegada: 0, ultimoGlobo: 0, ultimaEntrada: 0, ultimaReaccion: 0 });
   const entradas = useRef<Record<string, number>>({});
+  // Lo último que hizo, para que la siguiente vez sea otra emoción o otro sonido parecido.
+  const ultima = useRef<UltimaReaccion>({});
   const dichas = useRef<Record<string, number>>({});
   const primeraPantalla = useRef(true);
   // Cómo estaban las cosas la última vez, para ver qué cambió (en null = todavía no se sabía).
@@ -68,8 +71,10 @@ export function BotiEntorno() {
       const ahora = Date.now();
       if (ahora - marcas.current.ultimaReaccion < ESPERAS.entreReaccionesMs) return;
       marcas.current.ultimaReaccion = ahora;
-      if (aj.compania) emocionar(r.emocion, r.sonido ?? undefined);
-      else if (r.sonido) sonar(r.sonido);
+      const v = variarReaccion(r, ultima.current);
+      ultima.current = { emocion: v.emocion, sonido: v.sonido ?? ultima.current.sonido };
+      if (aj.compania) emocionar(v.emocion, v.sonido ?? undefined);
+      else if (v.sonido) sonar(v.sonido);
     },
     [emocionar, sonar],
   );
@@ -170,7 +175,9 @@ export function BotiEntorno() {
       if (!sug) return;
       dichas.current[sug.id] = ahora;
       m.ultimoGlobo = ahora;
-      decir(sug.texto, { pose: sug.pose ?? 'saludo', emocion: sug.emocion, sonido: sug.sonido, ms: 8500, accion: sug.accion });
+      const v = variarReaccion({ emocion: sug.emocion, sonido: sug.sonido }, ultima.current);
+      ultima.current = { emocion: v.emocion, sonido: v.sonido ?? ultima.current.sonido };
+      decir(sug.texto, { pose: sug.pose ?? 'saludo', emocion: v.emocion, sonido: v.sonido, ms: 8500, accion: sug.accion });
     }, 3000);
     return () => clearInterval(reloj);
   }, [decir]);

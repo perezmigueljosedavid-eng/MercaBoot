@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useState } from 'react';
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, PanResponder, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect } from 'expo-router';
@@ -31,6 +31,7 @@ import {
   type ResultadoDePartida,
 } from '../lib/juegoBoti';
 import { notaDeRacha } from '../lib/sonidosBoti';
+import { variarEmocion } from '../lib/variedad';
 import { useStore } from '../store';
 import { Boti, type DisparoEmocion, type EmocionBoti } from '../ui/Boti';
 import { CosaDelJuego, ToldoDelJuego, VidaDelJuego } from '../ui/CosasDelJuego';
@@ -205,6 +206,7 @@ export default function Juego() {
   const [resultado, setResultado] = useState<ResultadoDePartida | null>(null);
   const [resumen, setResumen] = useState({ atrapadas: 0, mejorRacha: 0 });
   const [emocion, setEmocion] = useState<DisparoEmocion | null>(null);
+  const ultimaEmocion = useRef<EmocionBoti | undefined>(undefined);
 
   // Lo que cambia sin necesidad de volver a dibujar (el juego en marcha, las teclas…). Solo se toca en eventos y efectos.
   const [motor] = useState<Motor>(() => ({ partida: null, fase: 'inicio', est: ESTADISTICA_VACIA, dims: { izq, escala, altoMundo }, teclas: { izq: false, der: false }, idEmocion: 0 }));
@@ -234,8 +236,11 @@ export default function Juego() {
   }, [motor]);
 
   const emocionar = useCallback(
-    (tipo: EmocionBoti) => {
+    (pedida: EmocionBoti) => {
       ajustar(motor, { idEmocion: motor.idEmocion + 1 });
+      // Una emoción parecida a la pedida y distinta a la última, para que no se vea siempre igual.
+      const tipo = variarEmocion(pedida, ultimaEmocion.current);
+      ultimaEmocion.current = tipo;
       // Sin sonido propio: los sonidos del juego los pone el juego.
       setEmocion({ tipo, id: motor.idEmocion, sonido: false });
     },
