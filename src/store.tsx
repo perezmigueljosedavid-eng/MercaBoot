@@ -561,8 +561,13 @@ interface Ctx {
   negociosLibres: () => Promise<NegocioLibre[] | null>;
   registrar: (r: Registro) => Promise<string | null>;
   entrar: (correo: string, password: string) => Promise<string | null>;
-  /** Entra con la cuenta de Google. Devuelve null si todo salió bien, '' si la persona canceló, o el texto del problema. */
-  entrarConGoogle: () => Promise<string | null>;
+  /**
+   * Entra con la cuenta de Google. Devuelve null si todo salió bien, '' si la persona canceló, o el texto del problema.
+   * (En la web la página se va a Google y regresa sola: ahí termina `terminarEntradaGoogle`.)
+   */
+  entrarConGoogle: (rol?: Rol) => Promise<string | null>;
+  /** Web: al volver de Google, guarda la sesión con lo que se obtuvo. Devuelve null si salió bien o el texto del problema. */
+  terminarEntradaGoogle: (acceso: string, refresco: string) => Promise<string | null>;
   salir: () => Promise<void>;
   /** Cambia entre el modo cliente y el modo comerciante de la misma cuenta. */
   cambiarModo: (rol: Rol) => string | null;
@@ -1378,14 +1383,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [bloquear, desbloquear, refrescar],
   );
 
-  const entrarConGoogle = useCallback<Ctx['entrarConGoogle']>(async () => {
-    if (!NUBE_CONFIGURADA) return 'Falta conectar la base de datos (src/config.ts).';
-    try {
-      const g = await pedirSesionDeGoogle();
-      if (!g.ok) return g.cancelado ? '' : g.texto;
+  /** Guarda la sesión que dio Google en el cliente normal de la app y carga los datos de la cuenta. */
+  const guardarSesionDeGoogle = useCallback(
+    async (acceso: string, refresco: string): Promise<string | null> => {
       bloquear();
       try {
-        const { data, error } = await supabase.auth.setSession({ access_token: g.acceso, refresh_token: g.refresco });
+        const { data, error } = await supabase.auth.setSession({ access_token: acceso, refresh_token: refresco });
         if (error || !data.session) return 'No pudimos iniciar tu sesión. Inténtalo de nuevo.';
         const id = data.session.user.id;
         uidRef.current = id;
@@ -1404,10 +1407,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       } finally {
         desbloquear();
       }
-    } catch (e) {
-      return textoError(e);
-    }
-  }, [bloquear, desbloquear, refrescar]);
+    },
+    [bloquear, desbloquear, refrescar],
+  );
+
+  const entrarConGoogle = useCallback<Ctx['entrarConGoogle']>(
+    async (rol) => {
+      if (!NUBE_CONFIGURADA) return 'Falta conectar la base de datos (src/config.ts).';
+      try {
+        const g = await pedirSesionDeGoogle(rol);
+        if (!g.ok) return g.cancelado ? '' : g.texto;
+        return await guardarSesionDeGoogle(g.acceso, g.refresco);
+      } catch (e) {
+        return textoError(e);
+      }
+    },
+    [guardarSesionDeGoogle],
+  );
+
+  const terminarEntradaGoogle = useCallback<Ctx['terminarEntradaGoogle']>(
+    async (acceso, refresco) => {
+      if (!NUBE_CONFIGURADA) return 'Falta conectar la base de datos (src/config.ts).';
+      try {
+        return await guardarSesionDeGoogle(acceso, refresco);
+      } catch (e) {
+        return textoError(e);
+      }
+    },
+    [guardarSesionDeGoogle],
+  );
 
   const salir = useCallback<Ctx['salir']>(async () => {
     // Antes de cerrar la sesión, este teléfono deja de recibir los avisos de esta cuenta (se necesita la sesión abierta)
@@ -2260,6 +2288,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       registrar,
       entrar,
       entrarConGoogle,
+      terminarEntradaGoogle,
       salir,
       cambiarModo,
       comprobarReclamo,
@@ -2309,7 +2338,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       ready, datos, cuenta, negocio, favoritos, numFrecuentes, pedidosPendientes, estadoRed, aviso, avisar, chatsSinLeer, refrescar, negociosLibres, registrar,
-      entrar, entrarConGoogle, salir, cambiarModo, comprobarReclamo, abrirNegocio, soltarNegocio, eliminarCuenta, recuperarPassword, restablecerPassword, actualizarCuenta,
+      entrar, entrarConGoogle, terminarEntradaGoogle, salir, cambiarModo, comprobarReclamo, abrirNegocio, soltarNegocio, eliminarCuenta, recuperarPassword, restablecerPassword, actualizarCuenta,
       cambiarPassword, actualizarNegocio, toggleFavorito, agregarProducto, editarProducto, eliminarProducto, setDisponible, actualizarProductosLote, agregarProductosLote, guardarHorario, publicarAviso, quitarAviso, agregarResena, borrarResena, mensajesDe,
       observarChat, enviarComoCliente, enviarComoNegocio, marcarLeida, carrito, agregarAlCarrito, ponerCantidad, quitarDelCarrito, vaciarCarrito,
       crearPedido, accionPedido, lineasDe, datosPagoDe, leerDatosPago, guardarDatosPago, linkPagoDe, leerLinkPago, guardarLinkPago, ponerLinkPedido, miLinkPedido, marcarFrecuente, quitarFrecuente,

@@ -6,7 +6,7 @@ import { bienvenida, responder, responderConRecetaIA, responderSinRecetaIA } fro
 import { textoDeReceta } from '../ia/reporteIA';
 import type { Bloque, RecetaVista } from '../ia/vista';
 import { crearAlerta, quitarAlerta } from '../lib/alertas';
-import { avisosDisponibles, leerLocal } from '../lib/avisosTelefono';
+import { avisosDisponibles, avisosSonDelNavegador, leerLocal } from '../lib/avisosTelefono';
 import { registrarSinResultado } from '../lib/busquedas';
 import { borrarHistorial, guardarHistorial, Historial, historialDe, historialVacio } from '../lib/historialIA';
 import { cargarRecetasIA, olvidarRecetaIA, pedirRecetaIA } from '../lib/recetaIA';
@@ -33,8 +33,12 @@ async function guardarEspera(termino: string, bloques: Bloque[]): Promise<Bloque
   const nota = !local
     ? 'Te lo digo cuando abras la app y alguna tienda ya lo tenga.'
     : local.activo
-      ? 'Te mandaré un aviso al teléfono en cuanto una tienda lo tenga, aunque la app esté cerrada.'
-      : 'Para que te llegue aunque la app esté cerrada, activa «Avisos al teléfono» en tu perfil. Si no, te lo digo cuando abras la app.';
+      ? avisosSonDelNavegador
+        ? 'Te mostraré un aviso en cuanto una tienda lo tenga, mientras tengas Mercaboot abierta.'
+        : 'Te mandaré un aviso al teléfono en cuanto una tienda lo tenga, aunque la app esté cerrada.'
+      : avisosSonDelNavegador
+        ? 'Para que te llegue un aviso del navegador, activa «Avisos» en tu perfil. Si no, te lo digo cuando abras la app.'
+        : 'Para que te llegue aunque la app esté cerrada, activa «Avisos al teléfono» en tu perfil. Si no, te lo digo cuando abras la app.';
   return [...bloques, { t: 'texto', texto: nota }];
 }
 

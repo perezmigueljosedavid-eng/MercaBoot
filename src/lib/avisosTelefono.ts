@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { interpretarPrueba, rutaDeAviso, servidorNoListo, type ResultadoPrueba } from './avisosLogica';
+import { alTocarAvisoWeb, mostrarAvisoWeb, pedirPermisoWeb, permisoWeb, prepararServiceWorker, soportaAvisosWeb } from './avisosWeb';
 import { supabase } from './supabase';
 
 /**
@@ -16,6 +17,10 @@ import { supabase } from './supabase';
  * Todo esto queda DORMIDO si el APK se armó sin el archivo «google-services.json» (Firebase): `avisosDisponibles()` es
  * falso, no se pide ningún permiso y la app funciona igual que sin avisos.
  *
+ * En la versión web (navegador de la computadora o del iPhone) los avisos son los del navegador: se pide el permiso con el
+ * interruptor de Perfil → Avisos, y la app avisa mientras la página esté abierta (ver avisosWeb.ts y ui/AvisosWeb.tsx). Quien
+ * escribe desde la web también le avisa a la otra persona por el servidor, así que su celular de Android recibe el aviso.
+ *
  * Nada de aquí puede tumbar la app: el módulo de avisos se carga solo cuando hace falta y cada paso va en try/catch.
  * Autor: José David Pérez Miguel
  */
@@ -24,8 +29,17 @@ type Modulo = typeof import('expo-notifications');
 
 const CLAVE_LOCAL = 'mercaboot:v3:avisos-telefono';
 
-/** ¿Este APK trae los avisos al teléfono? (Solo Android, y solo si se armó con google-services.json.) */
+const esWeb = Platform.OS === 'web';
+
+/** ¿Estamos en la versión web? (Ahí los avisos son del navegador y solo llegan con la página abierta.) */
+export const avisosSonDelNavegador = esWeb;
+
+/**
+ * ¿Hay avisos en este equipo? En el APK de Android: solo si se armó con google-services.json. En la web: si el navegador sabe
+ * mostrarlos (el iPhone, solo con la app añadida a la pantalla de inicio).
+ */
 export function avisosDisponibles(): boolean {
+  if (esWeb) return soportaAvisosWeb();
   if (Platform.OS !== 'android') return false;
   const extra = Constants.expoConfig?.extra as { avisosTelefono?: unknown } | undefined;
   return extra?.avisosTelefono === true;
@@ -33,7 +47,7 @@ export function avisosDisponibles(): boolean {
 
 let modulo: Modulo | null | undefined;
 function notificaciones(): Modulo | null {
-  if (!avisosDisponibles()) return null;
+  if (esWeb || !avisosDisponibles()) return null;
   if (modulo !== undefined) return modulo;
   try {
     // Se carga aquí y no arriba para que, si algo falla con el módulo, la app siga abriendo.
@@ -89,6 +103,8 @@ let rutaActual = '';
 export const fijarRutaActual = (ruta: string) => {
   rutaActual = ruta;
 };
+/** La pantalla que está viendo la persona ahora (para no avisarle de lo que ya está mirando). */
+export const rutaQueSeVe = () => rutaActual;
 
 export { rutaDeAviso };
 
@@ -160,6 +176,10 @@ async function registrar(token: string): Promise<boolean> {
 
 /** ¿Android ya dio el permiso de mostrar avisos? */
 export async function permisoConcedido(): Promise<boolean | null> {
+  if (esWeb) {
+    const p = permisoWeb();
+    return p === 'no-disponible' ? null : p === 'concedido';
+  }
   const N = notificaciones();
   if (!N) return null;
   try {
@@ -171,6 +191,18 @@ export async function permisoConcedido(): Promise<boolean | null> {
 
 /** Pide el permiso (si hace falta), obtiene el código del teléfono y lo guarda en la base de datos. */
 export async function activarAvisos(): Promise<ResultadoActivar> {
+  if (esWeb) {
+    // Tiene que llamarse al tocar un botón: el navegador no deja pedir el permiso solo.
+    const p = await pedirPermisoWeb();
+    if (p === 'no-disponible') return 'no-disponible';
+    if (p !== 'concedido') {
+      await guardarLocal({ preguntado: true });
+      return 'sin-permiso';
+    }
+    void prepararServiceWorker();
+    await guardarLocal({ activo: true, preguntado: true });
+    return 'ok';
+  }
   const N = notificaciones();
   if (!N) return 'no-disponible';
   try {
@@ -221,6 +253,11 @@ export async function quitarDispositivoDeEstaCuenta(): Promise<void> {
 
 /** Al iniciar sesión (o abrir la app): si la persona ya había activado los avisos, se vuelve a guardar el código. */
 export async function registrarSiEstaActivo(): Promise<void> {
+  if (esWeb) {
+    // Web: no hay «código de teléfono»; solo se deja listo el service worker si ya había avisos prendidos.
+    if (permisoWeb() === 'concedido' && (await leerLocal()).activo) void prepararServiceWorker();
+    return;
+  }
   const N = notificaciones();
   if (!N) return;
   const local = await leerLocal();
@@ -258,6 +295,17 @@ function abrirDesde(respuesta: { notification: { request: { identifier: string; 
  * cambia el código del teléfono, se guarda el nuevo. Devuelve la función que deja de escuchar.
  */
 export function escucharAvisos(): () => void {
+  if (esWeb) {
+    return alTocarAvisoWeb((ruta) => {
+      const destino = rutaDeAviso(ruta);
+      if (!destino || destino === rutaActual) return;
+      try {
+        router.push(destino as never);
+      } catch {
+        // la pantalla todavía no estaba lista: la persona abre la app normalmente
+      }
+    });
+  }
   const N = notificaciones();
   if (!N) return () => {};
   const subs: { remove: () => void }[] = [];
@@ -311,6 +359,13 @@ async function pedirPrueba(token: string): Promise<{ status: number | null; cuer
  * si se atoró. Solo llega al teléfono de quien lo pide.
  */
 export async function probarAviso(): Promise<ResultadoPrueba> {
+  if (esWeb) {
+    if (!soportaAvisosWeb()) return { estado: 'no-disponible' };
+    if (permisoWeb() !== 'concedido') return { estado: 'sin-permiso' };
+    return (await mostrarAvisoWeb({ titulo: 'Mercaboot', cuerpo: 'Así se verá un aviso en este navegador.', ruta: '/', etiqueta: 'prueba' }))
+      ? { estado: 'web-mostrado' }
+      : { estado: 'error' };
+  }
   const N = notificaciones();
   if (!N) return { estado: 'no-disponible' };
   try {
@@ -327,6 +382,7 @@ export async function probarAviso(): Promise<ResultadoPrueba> {
 
 /** Un aviso de ejemplo hecho en este mismo teléfono (sin servidor): para ver cómo se ve y comprobar que Android sí los muestra. */
 export async function mostrarAvisoDeEjemplo(): Promise<boolean> {
+  if (esWeb) return mostrarAvisoWeb({ titulo: 'Mercaboot', cuerpo: 'Así se verá un aviso en este navegador.', ruta: '/', etiqueta: 'prueba' });
   const N = notificaciones();
   if (!N) return false;
   try {
@@ -350,8 +406,13 @@ let noAntesDe = 0;
  * Le dice a la función «enviar-notificacion» que pasó algo (mensaje, pedido, aviso o producto que ya hay) para que avise a
  * quien corresponda. Nunca falla ni se espera: si no hay internet o Firebase no está activado, simplemente no pasa nada.
  */
+export function puedeAvisarAlOtro(): boolean {
+  // Desde la web también se le avisa a la otra persona (por ejemplo, a su celular de Android), aunque aquí no haya Firebase.
+  return esWeb || avisosDisponibles();
+}
+
 export function avisarAlOtro(tipo: 'mensaje' | 'pedido' | 'aviso' | 'producto', id: string): void {
-  if (!avisosDisponibles() || Date.now() < noAntesDe) return;
+  if (!puedeAvisarAlOtro() || Date.now() < noAntesDe) return;
   void (async () => {
     try {
       const { data, error } = await supabase.functions.invoke('enviar-notificacion', { body: { tipo, id } });

@@ -1,6 +1,7 @@
 # Entrar con Google — lo que tienes que activar tú
 
-> **Nota:** el botón «Continuar con Google» solo aparece en la app de **Android**. En la versión web (computadora e iPhone) se entra con correo y contraseña; ver [IPHONE-Y-COMPUTADORA.md](IPHONE-Y-COMPUTADORA.md).
+> **Dónde funciona:** el botón «Continuar con Google» sale en la app de **Android** y también en la **versión web** (computadora e iPhone;
+> ver [IPHONE-Y-COMPUTADORA.md](IPHONE-Y-COMPUTADORA.md)). Para la web hay que agregar una dirección más en el paso 4.
 
 Autor: José David Pérez Miguel
 
@@ -50,7 +51,26 @@ las personas pueden entrar con su correo y contraseña como siempre (nada se rom
 
    Sin esta dirección, Google entra pero no regresa a la app.
 
-## Cómo probar que quedó
+5. En esa misma lista agrega las direcciones de la **versión web** (cada una en su propia línea):
+
+   ```
+   https://perezmigueljosedavid-eng.github.io/MercaBoot/
+   http://localhost:8081/
+   ```
+
+   La primera es la página publicada; la segunda sirve cuando corres la web en tu computadora con `npm run web`. Si la probaste desde
+   otra dirección (por ejemplo `http://localhost:3000/` con `npx serve`), agrégala igual. En el paso 3 **no** cambia nada: Google solo
+   regresa a Supabase, y Supabase es el que regresa a la web.
+
+   Si solo te interesa el teléfono, puedes saltarte este punto 5.
+
+## Cómo probar que quedó (web)
+
+Abre la página (o `npm run web`), toca **Crear cuenta** → cliente o comerciante → **Continuar con Google**. La página se va a Google,
+eliges tu cuenta y regresa sola a Mercaboot con la sesión iniciada. Si te regresa pero sigues sin sesión, casi siempre es que falta
+agregar esa dirección exacta (con la diagonal `/` del final) en **Redirect URLs** del paso 4.
+
+## Cómo probar que quedó (Android)
 
 Instala la APK nueva (la de la página de Releases, etiqueta `sin-voz-apk`), toca **Crear cuenta** → elige cliente o comerciante →
 **Continuar con Google**. Debe abrirse la pantalla de Google, elegir tu cuenta y regresar a Mercaboot ya con la sesión iniciada.

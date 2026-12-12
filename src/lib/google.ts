@@ -2,8 +2,17 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../config';
-import { leerRetornoGoogle } from './retornoGoogle';
+import { SUPABASE_ANON_KEY, SUPABASE_URL, URL_WEB } from '../config';
+import type { Rol } from '../data/tipos';
+import {
+  almacenSoloVerificador,
+  armarMarcaGoogleWeb,
+  LLAVE_GOOGLE_WEB,
+  leerMarcaGoogleWeb,
+  leerRetornoGoogle,
+  MARCA_GOOGLE_WEB,
+  raizParaRegreso,
+} from './retornoGoogle';
 
 /**
  * Entrar con la cuenta de Google. Supabase (el servicio donde están las cuentas) hace el trabajo con Google; la app solo abre la
@@ -14,14 +23,15 @@ import { leerRetornoGoogle } from './retornoGoogle';
  * Google regresa a la app con un «código» que sin ese secreto no sirve de nada. Así, si otra app del teléfono alcanzara a ver
  * la dirección de regreso (mercaboot://…), no podría entrar a la cuenta de nadie. Por eso se usa un cliente aparte, solo para
  * esto y sin guardar nada en disco; la sesión de verdad se guarda después en el cliente normal de la app.
+ *
+ * En la web (computadora y iPhone) no hay una ventana aparte: la página se va a Google y Google la regresa a la raíz de la app con
+ * «?code=…». El secreto de un solo uso se guarda, solo en esa pestaña, mientras tanto (ver `retornoGoogle.ts`), y al volver
+ * `completarEntradaGoogleWeb()` lo cambia por la sesión y limpia la dirección.
  * Autor: José David Pérez Miguel
  */
 
 /** A dónde regresa el navegador al terminar. Esta dirección también se agrega en Supabase (Authentication → URL Configuration). */
 export const REDIRECCION_GOOGLE = 'mercaboot://entrada-google';
-
-/** En la versión web (computadora y iPhone en Safari) todavía no está el regreso desde Google: ahí se entra con correo y contraseña. */
-export const GOOGLE_DISPONIBLE = Platform.OS !== 'web';
 
 export type ResultadoGoogle =
   | { ok: true; acceso: string; refresco: string }
@@ -40,7 +50,76 @@ function clienteDeEntrada(): SupabaseClient {
   });
 }
 
-export async function pedirSesionDeGoogle(): Promise<ResultadoGoogle> {
+/** Cliente de entrada para la web: el secreto PKCE vive en sessionStorage (solo esta pestaña) y la sesión no se guarda. */
+function clienteDeEntradaWeb(): SupabaseClient {
+  return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: {
+      flowType: 'pkce',
+      persistSession: true, // necesario para que el secreto PKCE se guarde en «storage»; el almacén de abajo no deja guardar la sesión
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      storageKey: LLAVE_GOOGLE_WEB,
+      storage: almacenSoloVerificador(window.sessionStorage),
+    },
+  });
+}
+
+/** Web: guarda la marca, abre Google en esta misma pestaña y no regresa (la página se recarga al volver). */
+async function irAGoogleWeb(rol: Rol | undefined): Promise<ResultadoGoogle> {
+  try {
+    const cliente = clienteDeEntradaWeb();
+    const redirectTo = raizParaRegreso(window.location.origin, URL_WEB);
+    const { data, error } = await cliente.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
+    });
+    if (error || !data?.url) return { ok: false, cancelado: false, texto: pareceNoActivado(error?.message ?? '') ? NO_ACTIVADO : NO_ABRE };
+    window.sessionStorage.setItem(MARCA_GOOGLE_WEB, armarMarcaGoogleWeb(rol));
+    window.location.assign(data.url);
+  } catch {
+    return { ok: false, cancelado: false, texto: NO_ABRE };
+  }
+  // La página se va a Google: el botón se queda en «Abriendo Google…». Si la persona regresa con «atrás» y la página sigue aquí, se libera.
+  return new Promise((resolver) => setTimeout(() => resolver({ ok: false, cancelado: true, texto: '' }), 8000));
+}
+
+/**
+ * Web: al abrir la app, si la persona venía de Google, cambia el código de la dirección por la sesión.
+ * Devuelve null si no venía de Google (lo normal); si venía, el resultado y el rol con el que entró.
+ */
+export async function completarEntradaGoogleWeb(): Promise<(ResultadoGoogle & { rol: Rol | null }) | null> {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  let marca = null;
+  try {
+    marca = leerMarcaGoogleWeb(window.sessionStorage.getItem(MARCA_GOOGLE_WEB));
+  } catch {
+    return null;
+  }
+  const direccion = window.location.href;
+  const traeAlgo = /[?&#](code|error)=/.test(direccion);
+  if (!marca || !traeAlgo) return null;
+  // Se limpia primero: ni la marca ni el «?code=» se quedan en la dirección ni se usan dos veces.
+  try {
+    window.sessionStorage.removeItem(MARCA_GOOGLE_WEB);
+    window.history.replaceState(null, '', window.location.pathname);
+  } catch {
+    // no pasa nada si el navegador no deja limpiar la dirección
+  }
+  const lectura = leerRetornoGoogle(direccion);
+  if (!lectura.ok) {
+    return { ok: false, cancelado: lectura.cancelado, texto: pareceNoActivado(lectura.texto) ? NO_ACTIVADO : NO_ENTRA, rol: marca.rol };
+  }
+  try {
+    const { data, error } = await clienteDeEntradaWeb().auth.exchangeCodeForSession(lectura.codigo);
+    if (error || !data?.session) return { ok: false, cancelado: false, texto: NO_ENTRA, rol: marca.rol };
+    return { ok: true, acceso: data.session.access_token, refresco: data.session.refresh_token, rol: marca.rol };
+  } catch {
+    return { ok: false, cancelado: false, texto: NO_ENTRA, rol: marca.rol };
+  }
+}
+
+export async function pedirSesionDeGoogle(rol?: Rol): Promise<ResultadoGoogle> {
+  if (Platform.OS === 'web') return irAGoogleWeb(rol);
   const redirectTo = Linking.createURL('entrada-google');
   const cliente = clienteDeEntrada();
   const { data, error } = await cliente.auth.signInWithOAuth({

@@ -8,6 +8,7 @@ import { Btn, Card, Group, Screen } from '../../ui/kit';
 import { Logo } from '../../ui/Logo';
 import { T } from '../../ui/T';
 import { C } from '../../ui/theme';
+import { avisosSonDelNavegador } from '../../lib/avisosTelefono';
 
 function Fila({ texto, detalle, onPress }: { texto: string; detalle?: string; onPress: () => void }) {
   return (
@@ -112,7 +113,7 @@ export default function PerfilCliente() {
         <Fila texto="Mis reseñas" detalle={String(resenas)} onPress={() => router.push('/mis-resenas')} />
         <Fila texto="Mi ubicación" detalle={textoUbicacion} onPress={actualizarUbicacion} />
         <Fila texto="Escanear QR de un negocio" onPress={() => router.push('/escanear-qr')} />
-        <Fila texto="Avisos al teléfono" onPress={() => router.push('/avisos-telefono')} />
+        <Fila texto={avisosSonDelNavegador ? 'Avisos' : 'Avisos al teléfono'} onPress={() => router.push('/avisos-telefono')} />
         <Fila texto="Personas bloqueadas" onPress={() => router.push('/bloqueados')} />
         <Fila texto="Ayuda" onPress={() => router.push('/ayuda')} />
         <Fila texto="Acerca de Mercaboot" onPress={() => router.push('/acerca-de')} />

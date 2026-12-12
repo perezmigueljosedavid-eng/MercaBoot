@@ -4,7 +4,6 @@ import { router } from 'expo-router';
 import { URL_PRIVACIDAD } from '../config';
 import type { Rol } from '../data/tipos';
 import { verDestino } from '../lib/enlaces';
-import { GOOGLE_DISPONIBLE } from '../lib/google';
 import { useStore } from '../store';
 import { T } from './T';
 import { C } from './theme';
@@ -23,7 +22,7 @@ export function BotonGoogle({ rol, texto = 'Continuar con Google' }: { rol?: Rol
     if (cargando) return;
     setError('');
     setCargando(true);
-    const err = await entrarConGoogle();
+    const err = await entrarConGoogle(rol);
     setCargando(false);
     if (err === null) {
       // Un comerciante nuevo registra su negocio; los demás entran directo (la pantalla de inicio manda a cada cuenta a su modo).
@@ -34,8 +33,6 @@ export function BotonGoogle({ rol, texto = 'Continuar con Google' }: { rol?: Rol
     // '' = la persona cerró la ventana de Google: no hay nada que decirle.
     if (err) setError(err);
   }
-
-  if (!GOOGLE_DISPONIBLE) return null;
 
   return (
     <View style={{ gap: 8 }}>

@@ -26,6 +26,8 @@ export function servidorNoListo(motivo: unknown): boolean {
 /** Dónde se atoró (o si todo salió bien) al mandar el aviso de prueba. */
 export type ResultadoPrueba =
   | { estado: 'enviado' }
+  // — versión web: el aviso se mostró aquí mismo, en el navegador —
+  | { estado: 'web-mostrado' }
   // — se atoró en este teléfono —
   | { estado: 'no-disponible' }
   | { estado: 'sin-permiso' }
@@ -112,6 +114,12 @@ export function mensajeDePrueba(r: ResultadoPrueba): MensajeDePrueba {
         tono: 'ok',
         titulo: '¡Listo, te lo mandamos!',
         texto: 'Firebase aceptó el aviso. En unos segundos debe aparecer arriba de tu pantalla. Si no lo ves en un minuto, revisa la lista de abajo.',
+      };
+    case 'web-mostrado':
+      return {
+        tono: 'ok',
+        titulo: '¡Listo, ya debe verse arriba!',
+        texto: 'Te mostramos un aviso de este navegador. Si no lo ves, revisa que no tengas activado «No molestar» o el modo concentración del equipo.',
       };
     case 'no-disponible':
       return {

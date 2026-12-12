@@ -29,3 +29,80 @@ export function leerRetornoGoogle(url: string): RetornoGoogle {
   }
   return { ok: true, codigo };
 }
+
+
+/* ───────── versión web ───────── */
+
+/**
+ * En la web no hay una ventana aparte: la página se va a Google y Google regresa a la misma página con «?code=…». Para eso se
+ * guarda, solo en esta pestaña (sessionStorage), el secreto de un solo uso del flujo PKCE y una marca de que se salió a Google.
+ * Sin la marca, un «?code=» cualquiera que alguien ponga en la dirección se ignora.
+ */
+export const MARCA_GOOGLE_WEB = 'mercaboot:google-web';
+export const LLAVE_GOOGLE_WEB = 'mercaboot-entrada-google';
+
+/** Una marca que dura poco: si la persona se quedó mucho tiempo en Google, mejor empezar de nuevo. */
+export const VIDA_DE_LA_MARCA_MS = 15 * 60_000;
+
+export interface MarcaGoogleWeb {
+  /** Si venía a abrir su negocio o a comprar (para llevarla a la pantalla correcta al volver). */
+  rol: 'cliente' | 'comerciante' | null;
+  /** Cuándo salió hacia Google (ms). */
+  en: number;
+}
+
+export function armarMarcaGoogleWeb(rol: string | undefined, ahora = Date.now()): string {
+  const r = rol === 'cliente' || rol === 'comerciante' ? rol : null;
+  return JSON.stringify({ rol: r, en: ahora } satisfies MarcaGoogleWeb);
+}
+
+/** Lee la marca; devuelve null si no hay, está mal escrita o ya caducó. */
+export function leerMarcaGoogleWeb(bruto: string | null | undefined, ahora = Date.now()): MarcaGoogleWeb | null {
+  if (!bruto) return null;
+  try {
+    const j = JSON.parse(bruto) as Partial<MarcaGoogleWeb>;
+    if (typeof j.en !== 'number' || ahora - j.en > VIDA_DE_LA_MARCA_MS || j.en > ahora + 60_000) return null;
+    return { rol: j.rol === 'cliente' || j.rol === 'comerciante' ? j.rol : null, en: j.en };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A dónde debe regresar Google en la web: siempre a la raíz de la app (por ejemplo https://usuario.github.io/MercaBoot/), nunca a
+ * una pantalla suelta. Esa dirección es la que se agrega en Supabase (Authentication → URL Configuration → Redirect URLs).
+ * En una página publicada en `urlWeb` se usa esa; en cualquier otra (tu computadora, un servidor local) se usa la raíz de ese sitio.
+ */
+export function raizParaRegreso(origenActual: string, urlWeb: string): string {
+  let publica: URL | null = null;
+  try {
+    publica = new URL(urlWeb);
+  } catch {
+    publica = null;
+  }
+  if (publica && publica.origin === origenActual) return `${publica.origin}${publica.pathname.replace(/\/+$/, '')}/`;
+  return `${origenActual.replace(/\/+$/, '')}/`;
+}
+
+export interface AlmacenSimple {
+  getItem: (k: string) => string | null;
+  setItem: (k: string, v: string) => void;
+  removeItem: (k: string) => void;
+}
+
+/**
+ * El cliente de Supabase solo necesita recordar el secreto del flujo PKCE (termina en «-code-verifier») mientras la página va a
+ * Google y regresa. Este almacén guarda ESO y nada más: la sesión (los tokens) nunca se escribe aquí.
+ */
+export function almacenSoloVerificador(base: AlmacenSimple): AlmacenSimple {
+  const esVerificador = (k: string) => k.endsWith('-code-verifier');
+  return {
+    getItem: (k) => (esVerificador(k) ? base.getItem(k) : null),
+    setItem: (k, v) => {
+      if (esVerificador(k)) base.setItem(k, v);
+    },
+    removeItem: (k) => {
+      if (esVerificador(k)) base.removeItem(k);
+    },
+  };
+}

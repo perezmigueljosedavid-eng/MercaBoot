@@ -46,6 +46,7 @@ for (const icono of m.icons) {
   if (!fs.existsSync(archivo)) faltan.push(icono.src);
 }
 if (!fs.existsSync(path.join(carpeta, 'apple-touch-icon.png'))) faltan.push('apple-touch-icon.png');
+if (!fs.existsSync(path.join(carpeta, 'sw.js'))) faltan.push('sw.js (el service worker de los avisos del navegador, en la carpeta public)');
 for (const etiqueta of ['rel="manifest"', 'rel="apple-touch-icon"', 'apple-mobile-web-app-capable']) {
   if (!html.includes(etiqueta)) faltan.push(`etiqueta ${etiqueta} en index.html`);
 }

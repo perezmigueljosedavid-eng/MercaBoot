@@ -18,11 +18,11 @@ Instrucciones paso a paso: [`LEEME.md`](LEEME.md) · Para activar IA, avisos y G
 ## ✨ Qué trae esta versión («sin voz», rama `version-sin-voz`)
 
 * **Boti** (la mascota) con **sonidos suaves y «cute»** desde que abres la app, sin voz; se apagan cuando quieras.
-* **Entrar con Google** (en Android) o con correo y contraseña, como cliente o como comerciante.
+* **Entrar con Google** (Android y web) o con correo y contraseña, como cliente o como comerciante.
 * **Para cualquier lugar**: ya no está atada a una sola comunidad.
 * **Tiendas con muchos productos**: subir la lista en **Excel, LibreOffice, CSV, texto o una foto**, precios de hoy, escáner de códigos de barras y horario que abre y cierra el negocio solo.
 * **Pedidos y pagos**: efectivo, transferencia o link de tarjeta del propio negocio (Mercaboot no cobra ni guarda tarjetas).
-* **Avisos al teléfono** tipo WhatsApp y **recetas con IA** (se activan con cuentas del autor; vienen listas y dormidas).
+* **Avisos al teléfono** tipo WhatsApp y **recetas con IA** (se activan con cuentas del autor; vienen listas y dormidas). En la versión web hay **avisos del navegador** mientras la página esté abierta.
 * **Compartir el negocio** con enlace, QR y cartel para imprimir; **reportar y bloquear**; **eliminar mi cuenta**.
 
 Qué cambió exactamente: [`docs/VERSION-SIN-VOZ.md`](docs/VERSION-SIN-VOZ.md).

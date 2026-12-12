@@ -42,8 +42,14 @@ También se puede **instalar como app de escritorio** desde Chrome o Edge: ícon
 
 ### Lo que la versión web **no** hace
 
-- ❌ **«Continuar con Google»** (en la web se entra con correo y contraseña; en Android sí hay botón de Google).
-- ❌ **Avisos al teléfono** (los avisos tipo WhatsApp son de la app de Android).
+- ✅ **«Continuar con Google»** sí funciona en la web: la página se va a Google y regresa sola con la sesión iniciada. **Antes de usarlo**
+  hay que agregar la dirección de la página en Supabase (Authentication → URL Configuration → Redirect URLs): mira el paso 4, punto 5, de
+  [GOOGLE.md](GOOGLE.md). Sin eso, Google te regresa pero sin sesión.
+- ✅ **Avisos del navegador** (Perfil → **Avisos**): mensajes, pedidos y avisos de tus tiendas favoritas, con las mismas opciones que en
+  Android. Se prenden con el interruptor de esa pantalla (el navegador pide permiso) y se prueban con **«Mostrarme un aviso de prueba»**.
+  **Avisan mientras Mercaboot esté abierta**, aunque sea en otra pestaña o ventana; con el navegador cerrado no llegan (para eso está la
+  app de Android). En el **iPhone** funcionan solo con la app añadida a la pantalla de inicio (iOS 16.4 o más nuevo) y abierta desde ahí.
+- ✅ Si escribes desde la web, la otra persona sí recibe su aviso en su celular de Android (el servidor lo manda igual).
 - ⚠️ El **escáner de códigos de barras y el lector de QR** dependen de la cámara del navegador; en computadora conviene usar la app del
   teléfono para eso.
 - ⚠️ Los **sonidos de Boti** solo empiezan después del primer toque en la pantalla (regla de los navegadores).

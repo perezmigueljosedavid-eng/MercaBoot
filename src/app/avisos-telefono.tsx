@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, View } from 'react-native';
 import { alertasEnMemoria, cargarAlertas, quitarAlerta, suscribirAlertas } from '../lib/alertas';
 import { debeMostrarEjemplo, mensajeDePrueba, type ResultadoPrueba } from '../lib/avisosLogica';
-import { activarAvisos, avisosDisponibles, desactivarAvisos, leerLocal, mostrarAvisoDeEjemplo, permisoConcedido, probarAviso } from '../lib/avisosTelefono';
+import { activarAvisos, avisosDisponibles, avisosSonDelNavegador, desactivarAvisos, leerLocal, mostrarAvisoDeEjemplo, permisoConcedido, probarAviso } from '../lib/avisosTelefono';
 import { textoError } from '../lib/nube';
 import { supabase } from '../lib/supabase';
 import { useStore } from '../store';
@@ -33,6 +33,15 @@ const SI_NO_LLEGAN = [
   'Y necesitas internet (datos o wifi).',
 ];
 
+/** Lo mismo, para el navegador (versión web). */
+const SI_NO_LLEGAN_WEB = [
+  'El interruptor de arriba debe estar prendido y el navegador debe tener permitidos los avisos de esta página (el candado junto a la dirección → Notificaciones → Permitir).',
+  'El equipo no debe estar en «No molestar» ni en modo concentración.',
+  'Los avisos llegan mientras Mercaboot esté abierta, aunque sea en otra pestaña o ventana. Con el navegador cerrado no llegan: para eso usa la app de Android.',
+  'En el iPhone solo funcionan si añadiste Mercaboot a la pantalla de inicio (Compartir → Añadir a pantalla de inicio) y la abres desde ahí.',
+  'Y necesitas internet.',
+];
+
 /** El resultado de la prueba, con su color: verde si salió bien, ámbar si falta un paso, rojo si algo falló. */
 function ResultadoDePrueba({ r }: { r: ResultadoPrueba }) {
   const m = mensajeDePrueba(r);
@@ -53,7 +62,7 @@ function ResultadoDePrueba({ r }: { r: ResultadoPrueba }) {
       <T size={13} lh={1.45} color={colores.texto}>
         {m.texto}
       </T>
-      {m.ajustes ? <Btn label="Abrir los ajustes del teléfono" variant="outline" h={44} r={12} size={14} onPress={() => void Linking.openSettings()} /> : null}
+      {m.ajustes && !avisosSonDelNavegador ? <Btn label="Abrir los ajustes del teléfono" variant="outline" h={44} r={12} size={14} onPress={() => void Linking.openSettings()} /> : null}
     </View>
   );
 }
@@ -89,6 +98,7 @@ export default function AvisosTelefono() {
   // Lo que la persona le pidió a Boti que le avise («avísame cuando haya aguacate»)
   const [esperadas, setEsperadas] = useState<string[]>(alertasEnMemoria);
   const esCliente = cuenta?.rol === 'cliente';
+  const web = avisosSonDelNavegador;
 
   useEffect(() => {
     vivo.current = true;
@@ -146,12 +156,12 @@ export default function AvisosTelefono() {
       if (r === 'ok') {
         setActivo(true);
         setPermiso(true);
-        avisar('Listo: este teléfono recibirá tus avisos.');
+        avisar(web ? 'Listo: este navegador te avisará mientras tengas Mercaboot abierta.' : 'Listo: este teléfono recibirá tus avisos.');
       } else if (r === 'sin-permiso') {
         setPermiso(false);
-        avisar('Android no dejó mostrar avisos. Actívalos en los ajustes del teléfono.');
+        avisar(web ? 'El navegador no dejó mostrar avisos. Permítelos con el candado junto a la dirección.' : 'Android no dejó mostrar avisos. Actívalos en los ajustes del teléfono.');
       } else if (r === 'no-disponible') {
-        avisar('Esta versión de la app todavía no trae los avisos al teléfono.');
+        avisar(web ? 'Este navegador no puede mostrar avisos.' : 'Esta versión de la app todavía no trae los avisos al teléfono.');
       } else {
         avisar('No pudimos activar los avisos ahora. Revisa tu internet e inténtalo otra vez.');
       }
@@ -198,12 +208,21 @@ export default function AvisosTelefono() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 4, paddingLeft: 8, paddingRight: 16 }}>
         <BackBtn />
         <T size={18} weight={700}>
-          Avisos al teléfono
+          {web ? 'Avisos' : 'Avisos al teléfono'}
         </T>
       </View>
 
       <View style={{ gap: 14, paddingHorizontal: 20 }}>
-        {!disponible ? (
+        {!disponible && web ? (
+          <Card style={{ padding: 18, gap: 8, backgroundColor: C.amberTint, borderColor: C.amber }}>
+            <T size={15} weight={700} color={C.amberDeep}>
+              Este navegador no puede mostrar avisos
+            </T>
+            <T size={13.5} lh={1.5} color={C.amberDeep}>
+              En el iPhone, añade Mercaboot a la pantalla de inicio (Compartir → Añadir a pantalla de inicio) y ábrela desde ahí; hace falta iOS 16.4 o más nuevo. En la computadora, prueba con Chrome, Edge o Firefox. Y en Android, la app instalada te avisa aunque esté cerrada.
+            </T>
+          </Card>
+        ) : !disponible ? (
           <Card style={{ padding: 18, gap: 8, backgroundColor: C.amberTint, borderColor: C.amber }}>
             <T size={15} weight={700} color={C.amberDeep}>
               Todavía no están activados en esta versión
@@ -218,20 +237,28 @@ export default function AvisosTelefono() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <View style={{ flex: 1, gap: 2 }}>
                   <T size={16} weight={700}>
-                    Recibir avisos en este teléfono
+                    {web ? 'Recibir avisos en este navegador' : 'Recibir avisos en este teléfono'}
                   </T>
                   <T size={13} lh={1.45} color={C.muted}>
-                    {activo ? 'Prendidos: te avisamos aunque la app esté cerrada.' : 'Apagados: solo verás lo nuevo cuando abras la app.'}
+                    {web
+                      ? activo
+                        ? 'Prendidos: te avisamos cuando llegue algo mientras tengas Mercaboot abierta, aunque sea en otra pestaña o ventana.'
+                        : 'Apagados: solo verás lo nuevo dentro de la página.'
+                      : activo
+                        ? 'Prendidos: te avisamos aunque la app esté cerrada.'
+                        : 'Apagados: solo verás lo nuevo cuando abras la app.'}
                   </T>
                 </View>
-                <Toggle value={activo} onChange={cambiarActivo} label="Recibir avisos en este teléfono" big />
+                <Toggle value={activo} onChange={cambiarActivo} label={web ? 'Recibir avisos en este navegador' : 'Recibir avisos en este teléfono'} big />
               </View>
               {cargado && permiso === false ? (
                 <View style={{ gap: 8, paddingTop: 4 }}>
                   <T size={13} lh={1.45} color={C.amberDeep}>
-                    Android tiene bloqueados los avisos de Mercaboot. Para recibirlos, permítelos en los ajustes del teléfono y regresa aquí.
+                    {web
+                      ? 'El navegador tiene bloqueados los avisos de esta página. Para recibirlos, toca el candado junto a la dirección → Notificaciones → Permitir, y recarga la página.'
+                      : 'Android tiene bloqueados los avisos de Mercaboot. Para recibirlos, permítelos en los ajustes del teléfono y regresa aquí.'}
                   </T>
-                  <Btn label="Abrir los ajustes del teléfono" variant="outline" h={44} r={12} size={14} onPress={() => void Linking.openSettings()} />
+                  {web ? null : <Btn label="Abrir los ajustes del teléfono" variant="outline" h={44} r={12} size={14} onPress={() => void Linking.openSettings()} />}
                 </View>
               ) : null}
             </Card>
@@ -242,9 +269,11 @@ export default function AvisosTelefono() {
                   Probar que sí te llega
                 </T>
                 <T size={13} lh={1.45} color={C.muted}>
-                  Toca el botón y en unos segundos te mandamos un aviso de prueba a este teléfono. Para verlo como te llegará de verdad, sal de la app o bloquea la pantalla justo después de tocar.
+                  {web
+                    ? 'Toca el botón y te mostramos un aviso de prueba en este navegador. Para verlo como te llegará de verdad, cambia a otra pestaña o ventana justo después de tocar.'
+                    : 'Toca el botón y en unos segundos te mandamos un aviso de prueba a este teléfono. Para verlo como te llegará de verdad, sal de la app o bloquea la pantalla justo después de tocar.'}
                 </T>
-                <Btn label={probando ? 'Enviando…' : 'Mandarme un aviso de prueba'} h={48} r={12} size={15} disabled={probando} onPress={() => void probar()} />
+                <Btn label={probando ? 'Enviando…' : web ? 'Mostrarme un aviso de prueba' : 'Mandarme un aviso de prueba'} h={48} r={12} size={15} disabled={probando} onPress={() => void probar()} />
                 {prueba ? <ResultadoDePrueba r={prueba} /> : null}
               </Card>
             ) : null}
@@ -259,14 +288,16 @@ export default function AvisosTelefono() {
               <Opcion titulo="No molestar de noche" detalle="Sin avisos de mensajes ni de tiendas de 10 de la noche a 7 de la mañana. Los pedidos sí te llegan." valor={prefs.silencio} onCambiar={(v) => void cambiarPref('silencio', v)} />
             </Group>
             <T size={12.5} lh={1.45} color={C.muted} style={{ paddingHorizontal: 4 }}>
-              Estas opciones valen para tu cuenta en todos tus teléfonos. Para apagar los avisos solo en este teléfono, usa el interruptor de arriba.
+              {web
+                ? 'Estas opciones valen para tu cuenta en todos tus equipos. Para apagar los avisos solo en este navegador, usa el interruptor de arriba.'
+                : 'Estas opciones valen para tu cuenta en todos tus teléfonos. Para apagar los avisos solo en este teléfono, usa el interruptor de arriba.'}
             </T>
 
             <Card style={{ padding: 16, gap: 8 }}>
               <T size={15} weight={700}>
                 ¿No te llegan? Revisa esto
               </T>
-              {SI_NO_LLEGAN.map((paso, i) => (
+              {(web ? SI_NO_LLEGAN_WEB : SI_NO_LLEGAN).map((paso, i) => (
                 <View key={paso} style={{ flexDirection: 'row', gap: 8 }}>
                   <T size={13} weight={700} color={C.green}>
                     {i + 1}.
@@ -276,7 +307,7 @@ export default function AvisosTelefono() {
                   </T>
                 </View>
               ))}
-              <Btn label="Abrir los ajustes del teléfono" variant="outline" h={44} r={12} size={14} onPress={() => void Linking.openSettings()} />
+              {web ? null : <Btn label="Abrir los ajustes del teléfono" variant="outline" h={44} r={12} size={14} onPress={() => void Linking.openSettings()} />}
             </Card>
           </>
         )}

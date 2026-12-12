@@ -1,5 +1,5 @@
 import { alertaCoincide } from '../ia/alertas';
-import { avisarAlOtro, avisosDisponibles } from './avisosTelefono';
+import { avisarAlOtro, puedeAvisarAlOtro } from './avisosTelefono';
 import { busquedasDeLaSemana } from './busquedas';
 
 /**
@@ -15,7 +15,7 @@ import { busquedasDeLaSemana } from './busquedas';
 const MAXIMO = 6;
 
 export function avisarDeProductos(productos: { id: string; nombre: string }[]): void {
-  if (!productos.length || !avisosDisponibles()) return;
+  if (!productos.length || !puedeAvisarAlOtro()) return;
   if (productos.length <= MAXIMO) {
     for (const p of productos) avisarAlOtro('producto', p.id);
     return;

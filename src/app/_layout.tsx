@@ -16,6 +16,8 @@ import { UbicacionProvider } from '../lib/ubicacion';
 import { StoreProvider, useStore } from '../store';
 import { AlertasDeProductos } from '../ui/AlertasDeProductos';
 import { AvisosAlTelefono } from '../ui/AvisosAlTelefono';
+import { AvisosWeb } from '../ui/AvisosWeb';
+import { RetornoGoogleWeb } from '../ui/RetornoGoogleWeb';
 import { Boti } from '../ui/Boti';
 import { BotiCompania } from '../ui/BotiCompania';
 import { PantallaDeError } from '../ui/PantallaDeError';
@@ -137,6 +139,8 @@ function Raiz({ fuentesListas }: { fuentesListas: boolean }) {
       </SafeAreaInsetsContext.Provider>
       <BotiCompania />
       <AvisosAlTelefono />
+      <RetornoGoogleWeb />
+      <AvisosWeb />
       <AlertasDeProductos />
       <Aviso texto={aviso} />
     </View>
