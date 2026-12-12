@@ -10,6 +10,7 @@ import {
   LLAVE_GOOGLE_WEB,
   leerMarcaGoogleWeb,
   leerRetornoGoogle,
+  googleActivadoSegun,
   MARCA_GOOGLE_WEB,
   raizParaRegreso,
 } from './retornoGoogle';
@@ -43,6 +44,25 @@ const NO_ENTRA = 'No pudimos entrar con Google. Inténtalo de nuevo.';
 
 const pareceNoActivado = (m: string) => /provider|not enabled|unsupported|disabled/i.test(m);
 
+/**
+ * ¿Está encendido «Google» en Supabase? Se pregunta antes de mandar a la persona a Google: si no lo está, Supabase contesta con
+ * una página de texto («Unsupported provider: provider is not enabled») y la persona se queda ahí sin saber qué pasó.
+ * Devuelve null si no se pudo saber (sin internet, tarda mucho…): entonces se intenta entrar como siempre.
+ */
+async function googleEstaActivado(): Promise<boolean | null> {
+  const corte = typeof AbortController === 'function' ? new AbortController() : null;
+  const reloj = corte ? setTimeout(() => corte.abort(), 6000) : null;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_ANON_KEY }, signal: corte?.signal });
+    if (!r.ok) return null;
+    return googleActivadoSegun(await r.json());
+  } catch {
+    return null;
+  } finally {
+    if (reloj) clearTimeout(reloj);
+  }
+}
+
 /** Un cliente de usar y tirar para esta entrada: PKCE, sin guardar la sesión en el teléfono ni renovarla. */
 function clienteDeEntrada(): SupabaseClient {
   return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -66,6 +86,7 @@ function clienteDeEntradaWeb(): SupabaseClient {
 
 /** Web: guarda la marca, abre Google en esta misma pestaña y no regresa (la página se recarga al volver). */
 async function irAGoogleWeb(rol: Rol | undefined): Promise<ResultadoGoogle> {
+  if ((await googleEstaActivado()) === false) return { ok: false, cancelado: false, texto: NO_ACTIVADO };
   try {
     const cliente = clienteDeEntradaWeb();
     const redirectTo = raizParaRegreso(window.location.origin, URL_WEB);
@@ -120,6 +141,7 @@ export async function completarEntradaGoogleWeb(): Promise<(ResultadoGoogle & { 
 
 export async function pedirSesionDeGoogle(rol?: Rol): Promise<ResultadoGoogle> {
   if (Platform.OS === 'web') return irAGoogleWeb(rol);
+  if ((await googleEstaActivado()) === false) return { ok: false, cancelado: false, texto: NO_ACTIVADO };
   const redirectTo = Linking.createURL('entrada-google');
   const cliente = clienteDeEntrada();
   const { data, error } = await cliente.auth.signInWithOAuth({

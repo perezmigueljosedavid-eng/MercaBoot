@@ -25,6 +25,24 @@ test('raizParaRegreso: en la página publicada regresa a su raíz; en cualquier 
   assert.equal(G.raizParaRegreso('https://otro.example', 'esto no es una dirección'), 'https://otro.example/');
 });
 
+test('googleActivadoSegun: lee en los ajustes de Supabase si Google está encendido, y si no se sabe devuelve null', () => {
+  assert.equal(G.googleActivadoSegun({ external: { google: true, email: true } }), true);
+  assert.equal(G.googleActivadoSegun({ external: { google: false, email: true } }), false);
+  for (const raro of [null, undefined, 'texto', 5, {}, { external: null }, { external: {} }, { external: { google: 'si' } }]) {
+    assert.equal(G.googleActivadoSegun(raro), null, JSON.stringify(raro));
+  }
+});
+
+test('la entrada con Google pregunta si está activado ANTES de mandar a la persona a Google (en web y en Android)', () => {
+  const g = leer('src/lib/google.ts');
+  assert.match(g, /async function googleEstaActivado\(\)/);
+  assert.match(g, /\/auth\/v1\/settings/);
+  const web = g.slice(g.indexOf('async function irAGoogleWeb'), g.indexOf('export async function completarEntradaGoogleWeb'));
+  assert.ok(web.indexOf('googleEstaActivado()') !== -1 && web.indexOf('googleEstaActivado()') < web.indexOf('signInWithOAuth'), 'web: primero se pregunta');
+  const movil = g.slice(g.indexOf('export async function pedirSesionDeGoogle'));
+  assert.ok(movil.indexOf('googleEstaActivado()') !== -1 && movil.indexOf('googleEstaActivado()') < movil.indexOf('signInWithOAuth'), 'Android: primero se pregunta');
+});
+
 test('la marca de «salí a Google» dura poco y solo trae lo necesario', () => {
   const t0 = 1_000_000_000_000;
   const marca = G.armarMarcaGoogleWeb('comerciante', t0);

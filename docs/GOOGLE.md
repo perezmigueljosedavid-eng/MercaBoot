@@ -10,6 +10,10 @@ Pero Google pide que **tú** crees una «llave» para Mercaboot, y esa llave no 
 Son 4 pasos y se hacen una sola vez. Mientras no los hagas, el botón avisa «Entrar con Google todavía no está activado» y
 las personas pueden entrar con su correo y contraseña como siempre (nada se rompe).
 
+> **Si ves una pantalla blanca con `Unsupported provider: provider is not enabled`:** significa justo eso, que el paso 4 todavía no se
+> hizo (Google no está encendido en Supabase). No es un error de la app. La versión nueva ya no te manda a esa pantalla: avisa con
+> palabras sencillas y te deja entrar con tu correo.
+
 ## Paso 1 · Crear el proyecto en Google
 
 1. Entra a <https://console.cloud.google.com> con tu cuenta de Google.

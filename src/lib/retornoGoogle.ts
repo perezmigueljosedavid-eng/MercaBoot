@@ -106,3 +106,15 @@ export function almacenSoloVerificador(base: AlmacenSimple): AlmacenSimple {
     },
   };
 }
+
+/**
+ * Lee lo que contesta Supabase en `/auth/v1/settings` (qué formas de entrar están encendidas) y dice si Google lo está.
+ * `null` = no se pudo saber (la respuesta no trae esa información): en ese caso se intenta entrar de todos modos.
+ */
+export function googleActivadoSegun(ajustes: unknown): boolean | null {
+  if (!ajustes || typeof ajustes !== 'object') return null;
+  const externo = (ajustes as { external?: unknown }).external;
+  if (!externo || typeof externo !== 'object') return null;
+  const google = (externo as { google?: unknown }).google;
+  return typeof google === 'boolean' ? google : null;
+}
