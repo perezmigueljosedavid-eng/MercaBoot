@@ -118,7 +118,7 @@ Pregúntale cuál nivel le basta. Con lo más rápido (prueba interna) ya puedes
 
 | Decisión | Mi recomendación |
 |---|---|
-| Nombre bajo el ícono: «Mercaboot 2» o «Mercaboot» | **«Mercaboot»**: así coincide con la tienda. Dime y lo cambio (una línea) **antes** del primer `.aab` |
+| Nombre bajo el ícono | **«Mercaboot»** (ya está así, coincide con la tienda) |
 | Correo público de contacto | Uno que revises seguido; ahí llegarán las solicitudes de borrar cuenta |
 | Plan de Supabase (ver riesgos) | Gratis para las pruebas; Pro (25 USD/mes) antes de abrir al público |
 

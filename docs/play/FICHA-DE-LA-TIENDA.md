@@ -64,9 +64,8 @@ Tienen que ser de **tu app de verdad** en tu teléfono (Google lo revisa). Con l
 - Dice quién la hizo y dónde (Oaxaca) sin datos personales.
 - Las capturas que tomes **deben coincidir con la app publicada**: si más adelante cambias mucho el diseño, vuelve a tomarlas.
 
-## ¿Y el nombre «Mercaboot 2»?
+## ¿Y el nombre de la app en el teléfono?
 
-Hoy el nombre que aparece **debajo del ícono en el teléfono** es **«Mercaboot 2»** (así no se confunde con tu primera app, que sigue instalada en tu teléfono con otro paquete). En la tienda, el nombre público es el de arriba: **«Mercaboot»**.
+El nombre que aparece **debajo del ícono en el teléfono** es **«Mercaboot»** (sin número ni versión), igual que el nombre público de la tienda.
 
-- Si quieres que **los dos coincidan**, dime y cambio el nombre de la app a «Mercaboot» **antes del primer AAB que subas** (es una línea en `app.json`). Después de subirlo se puede cambiar, pero conviene decidirlo ya.
 - El **identificador del paquete** (`com.mercaboot.v2`) **no se puede cambiar nunca** una vez subida la app a Google Play. Lo dejé así a propósito: ya tiene Firebase configurado y no se confunde con la app anterior. No se ve en la tienda (solo aparece en la dirección web de la ficha).

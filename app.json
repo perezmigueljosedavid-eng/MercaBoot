@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Mercaboot 2",
+    "name": "Mercaboot",
     "slug": "mercaboot",
     "scheme": "mercaboot",
     "version": "5.0.0",
@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.mercaboot.v2",
-      "versionCode": 11,
+      "versionCode": 12,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],

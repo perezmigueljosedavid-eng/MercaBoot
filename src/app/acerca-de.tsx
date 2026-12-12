@@ -55,7 +55,7 @@ export default function AcercaDe() {
           Mercaboot
         </T>
         <T size={14} color={C.muted}>
-          Versión {version} · «Mercaboot 2»
+          Versión {version}
         </T>
         <T size={14} lh={1.5} color={C.greyText} style={{ marginTop: 6 }}>
           Lo que hay hoy en los negocios de tu comunidad, antes de salir de casa: productos, precios, horarios, pedidos apartados y chat con el

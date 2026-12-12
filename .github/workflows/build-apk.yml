@@ -1,9 +1,9 @@
 name: Construir APK
 
-# Arma el APK de Android de «Mercaboot sin voz» (rama version-sin-voz, sale de la versión 2) en los servidores de GitHub (no hace falta Android Studio).
+# Arma el APK de Android de «Mercaboot» (rama version-sin-voz, sale de la versión 2) en los servidores de GitHub (no hace falta Android Studio).
 # Se ejecuta solo al subir cambios que incluyan el archivo «disparador-apk.txt» (para volver a armarlo, edita ese archivo
 # en GitHub y haz Commit). El botón «Run workflow» solo aparece si este archivo está en la rama principal.
-# Resultado: Releases → «Mercaboot sin voz». También queda como «artifact» de la corrida.
+# Resultado: Releases → «Mercaboot» (el archivo se llama Mercaboot.apk). También queda como «artifact» de la corrida.
 # (Los Releases de las otras versiones —«voz-apk», «avance2-apk», etc.— no se tocan: cada versión tiene su propio nombre.)
 #
 # Antes de compilar se revisa src/config.ts (scripts/revisar-config.cjs):
@@ -107,18 +107,18 @@ jobs:
 
       - name: Renombrar el APK
         id: apk
-        run: cp android/app/build/outputs/apk/release/app-release.apk Mercaboot-sin-voz.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk Mercaboot.apk
 
       - name: Revisar el APK (firma, paquete y permisos)
         continue-on-error: true
         run: |
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           {
-            ls -l Mercaboot-sin-voz.apk
+            ls -l Mercaboot.apk
             echo "== apksigner =="
-            "$BT/apksigner" verify --verbose --print-certs Mercaboot-sin-voz.apk | head -12
+            "$BT/apksigner" verify --verbose --print-certs Mercaboot.apk | head -12
             echo "== aapt2 =="
-            "$BT/aapt2" dump badging Mercaboot-sin-voz.apk | grep -E "^package|sdkVersion|targetSdkVersion|uses-permission|application-label:|native-code" || true
+            "$BT/aapt2" dump badging Mercaboot.apk | grep -E "^package|sdkVersion|targetSdkVersion|uses-permission|application-label:|native-code" || true
           } 2>&1 | tee info-apk.txt
 
       # Última puerta antes de publicar: el APK ya armado tiene que traer los permisos que la app necesita (cámara, avisos, ubicación…).
@@ -127,13 +127,13 @@ jobs:
         id: permisos-apk
         run: |
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          "$BT/aapt2" dump permissions Mercaboot-sin-voz.apk > permisos-apk.txt
+          "$BT/aapt2" dump permissions Mercaboot.apk > permisos-apk.txt
           node scripts/revisar-permisos.cjs --apk permisos-apk.txt 2>&1 | tee -a build.log
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.nube.outputs.lista == 'true' && 'Mercaboot-sin-voz-apk' || 'Mercaboot-sin-voz-PRUEBA-sin-base-de-datos-apk' }}
-          path: Mercaboot-sin-voz.apk
+          name: ${{ steps.nube.outputs.lista == 'true' && 'Mercaboot-apk' || 'Mercaboot-PRUEBA-sin-base-de-datos-apk' }}
+          path: Mercaboot.apk
 
       - name: Publicar el APK en Releases
         id: release
@@ -142,10 +142,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete sin-voz-apk --cleanup-tag --yes || true
-          gh release create sin-voz-apk Mercaboot-sin-voz.apk \
+          gh release create sin-voz-apk Mercaboot.apk \
             --target "${{ github.sha }}" \
-            --title "Mercaboot sin voz (Android)" \
-            --notes "Mercaboot sin voz: la versión 2 sin la voz de Boti, sin atarse a una sola comunidad (sirve en cualquier lugar), sin iconos ni ilustraciones en los productos, con más formatos para subir la lista (Excel, Google Sheets, CSV, texto o una foto), con una pantalla de subir productos más sencilla, con el permiso de avisos al teléfono que se pide solo al entrar y con el arreglo de «algo barato», que ya no se toma como si fuera un producto. Se instala encima de «Mercaboot 2» (es la misma app) y usa la misma base de datos y las mismas cuentas. Descárgalo desde un celular Android y ábrelo para instalar; necesita internet. Si Android avisa que bloquea la instalación, permite instalar apps desde esta fuente (Configuración → Instalar apps desconocidas). Si aparece Play Protect, toca Instalar de todos modos. Avisos al teléfono en este APK: ${{ steps.firebase.outputs.con == 'true' && 'sí' || 'no (se activan al conectar Firebase)' }}. Corrida #${{ github.run_number }}, commit ${{ github.sha }}."
+            --title "Mercaboot" \
+            --notes "Mercaboot: Boti hace sus sonidos suaves desde que abres la app, sin voz; sirve en cualquier lugar (no se ata a una sola comunidad); los productos no llevan iconos ni ilustraciones; la lista de productos se sube en Excel, Google Sheets, CSV, texto o una foto; se puede entrar con la cuenta de Google (si ya está activada en Supabase); el permiso de avisos al teléfono se pide solo al entrar; y «algo barato» ya no se toma como si fuera un producto. Se instala encima de la versión anterior (es la misma app, con el mismo nombre «Mercaboot») y usa la misma base de datos y las mismas cuentas. Descárgalo desde un celular Android y ábrelo para instalar; necesita internet. Si Android avisa que bloquea la instalación, permite instalar apps desde esta fuente (Configuración → Instalar apps desconocidas). Si aparece Play Protect, toca Instalar de todos modos. Avisos al teléfono en este APK: ${{ steps.firebase.outputs.con == 'true' && 'sí' || 'no (se activan al conectar Firebase)' }}. Corrida #${{ github.run_number }}, commit ${{ github.sha }}."
 
       - name: Guardar cómo terminó la corrida (rama «build-log»)
         if: always()

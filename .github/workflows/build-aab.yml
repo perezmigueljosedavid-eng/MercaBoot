@@ -1,6 +1,6 @@
 name: Construir AAB para Google Play
 
-# Arma el AAB de «Mercaboot 2» (versión 2): el archivo que se SUBE a Google Play Console (Google no acepta APK para apps nuevas).
+# Arma el AAB de «Mercaboot»: el archivo que se SUBE a Google Play Console (Google no acepta APK para apps nuevas).
 # Se ejecuta solo al subir cambios que incluyan el archivo «disparador-aab.txt» (para volver a armarlo, edita ese archivo en GitHub
 # y haz Commit) o con el botón «Run workflow». Resultado: en la página de la corrida, abajo, en «Artifacts».
 # El AAB NO se publica en Releases (es un archivo para Google Play, no para instalar).
@@ -247,7 +247,7 @@ jobs:
           RESULTADO: ${{ job.status }}
         run: |
           {
-            echo "## AAB de Mercaboot 2 para Google Play"
+            echo "## AAB de Mercaboot para Google Play"
             echo
             echo "- Resultado: **$RESULTADO**"
             if [ "$TIPO_LLAVE" = "real" ]; then

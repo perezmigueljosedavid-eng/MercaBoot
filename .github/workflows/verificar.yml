@@ -1,6 +1,6 @@
 name: Verificar el código
 
-# Revisa el código de «Mercaboot 2» cada vez que se sube un cambio a la rama version-2 (y en los pull requests):
+# Revisa el código de «Mercaboot» cada vez que se sube un cambio a la rama version-2 (y en los pull requests):
 #   · tipos (TypeScript) y estilo (lint);
 #   · las pruebas automáticas de la carpeta pruebas/ (los avisos al teléfono y la firma con la llave de Firebase);
 #   · que src/config.ts no tenga una llave secreta;

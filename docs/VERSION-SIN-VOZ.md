@@ -16,4 +16,4 @@ Sale de la versión 2 y cambia solo esto. Las ramas `version-final`, `version-vo
 | «Algo barato» | Ya no se toma como un producto: la búsqueda ordena por precio y al comerciante ya no le sale «buscaron algo barato y nadie lo tiene». |
 
 Pruebas: `pruebas/sin-voz.test.mjs` y `pruebas/google-sonidos.test.mjs` (97 pruebas en total con las anteriores).
-El APK sale en Releases → «Mercaboot sin voz» y se instala encima de «Mercaboot 2» (misma app, `versionCode` 11).
+El APK sale en Releases con el título «Mercaboot» (archivo `Mercaboot.apk`) y se instala encima de la versión anterior (misma app, `versionCode` 12). El nombre debajo del ícono y en «Acerca de» es solo «Mercaboot»: nunca lleva número de versión.
