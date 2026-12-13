@@ -356,6 +356,7 @@ export function Boti({
   const emoA = useState(() => new Animated.Value(0))[0]; // brazo izquierdo durante una emoción
   const emoB = useState(() => new Animated.Value(0))[0]; // brazo derecho durante una emoción
   const emoV = useState(() => new Animated.Value(0))[0]; // 0→1 durante toda la emoción (lágrima, vapor, signo…)
+  const bocaY = useState(() => new Animated.Value(1))[0]; // alto de la boca: 1 normal; en el bostezo se abre y se cierra
   const entrada = useState(() => new Animated.Value(1))[0]; // el objeto llega al cambiar de pose
   const hopAcc = useState(() => new Animated.Value(0))[0]; // brinquito del gorro, la lupa o el megáfono
   const [corazones, setCorazones] = useState(0);
@@ -385,8 +386,11 @@ export function Boti({
   }, [mueve, dormido, resp, asas]);
 
   // Parpadear a ratos y mirar a otros lados: cada vez hace un gesto distinto (de una baraja que no repite hasta que se acaba).
+  // Solo con ojos redondos (los de la pose o los de la emoción que actúa); con arcos, corazones o espirales los ojos se quedan quietos.
+  // La capa de los ojos SIEMPRE lleva su transformación animada (más abajo): cuando no parpadean, sus valores vuelven a 0 y 1.
+  const ojosVivos = (emoCfg?.ojos ?? ojos) === 'abiertos' || (emoCfg?.ojos ?? ojos) === 'lupa';
   useEffect(() => {
-    if (!mueve || ojos === 'felices' || ojos === 'dormido') return;
+    if (!mueve || !ojosVivos) return;
     let vivo = true;
     let reloj: ReturnType<typeof setTimeout>;
     const gestos = crearMazo(['izquierda', 'derecha', 'arriba', 'abajo', 'guino', 'lento', 'rapido'] as const);
@@ -431,7 +435,7 @@ export function Boti({
       mirada.setValue(0);
       miradaY.setValue(0);
     };
-  }, [mueve, ojos, parpadeo, mirada, miradaY]);
+  }, [mueve, ojosVivos, parpadeo, mirada, miradaY]);
 
   // Movimientos propios de cada pose.
   useEffect(() => {
@@ -522,15 +526,26 @@ export function Boti({
     anim?.start();
     emoV.setValue(0);
     if (mueve) Animated.timing(emoV, { toValue: 1, duration: EMO[emoTipo].ms, easing: Easing.linear, useNativeDriver: nativo }).start();
+    // El bostezo abre y cierra la boca. Esa capa SIEMPRE lleva su transformación y aquí solo cambia el número: en Android (motor
+    // nativo) quitar de golpe un estilo animado deja el último valor pegado, y la boca se quedaba aplastada y subida hasta los ojos.
+    let bostezo: Animated.CompositeAnimation | null = null;
+    if (mueve && emoTipo === 'bostezo') {
+      const ms = EMO.bostezo.ms;
+      bocaY.setValue(0.25);
+      bostezo = Animated.sequence([t(bocaY, 1, ms * 0.12, Easing.linear), Animated.delay(ms * 0.58), t(bocaY, 0.25, ms * 0.3, Easing.linear)]);
+      bostezo.start();
+    }
     const fin = setTimeout(() => setEmo(null), EMO[emoTipo].ms);
     return () => {
       clearTimeout(fin);
       anim?.stop();
+      bostezo?.stop();
+      bocaY.setValue(1);
       emoV.stopAnimation();
       emoV.setValue(0);
       Object.values(valoresEmo).forEach((v) => v.setValue(0));
     };
-  }, [emoId, emoTipo, emoSonido, mueve, reacciona, sonar, valoresEmo, emoV]);
+  }, [emoId, emoTipo, emoSonido, mueve, reacciona, sonar, valoresEmo, emoV, bocaY]);
 
   // Cuando lo tocan: su objeto reacciona (el gorro brinca, suena el megáfono…) y, cada tanto, siente algo distinto.
   // Si lo tocan muchas veces seguidas, se enoja.
@@ -596,7 +611,6 @@ export function Boti({
   const ampIzq = quieto ? 0 : emoCfg ? 5 : pose === 'fiesta' ? 12 : pose === 'aplauso' ? 14 : 5;
   const ampDer = quieto ? 0 : emoCfg ? 5 : pose === 'saludo' ? 22 : pose === 'fiesta' ? 12 : pose === 'aplauso' ? 14 : 5;
   const brazosEf = emoCfg?.brazos ?? brazos;
-  const ojosEf = emoCfg?.ojos ?? ojos;
   // Con la lupa, el megáfono o la caja en las manos, una emoción las guarda un momento.
   const sinObjeto = !!emo && (pose === 'lupa' || pose === 'megafono' || pose === 'caja' || pose === 'pensando' || pose === 'aplauso');
   const visible = emoV.interpolate({ inputRange: [0, 0.08, 0.88, 1], outputRange: [0, 1, 1, 0] });
@@ -1318,25 +1332,15 @@ export function Boti({
         {capaAnim(brazo(brazosEf.izq), { transform: [{ rotate: giro(brazoIzq, ampIzq) }, { rotate: giro(emoA, 16) }], transformOrigin: hombro(brazosEf.izq) })}
         {capaAnim(brazo(brazosEf.der), { transform: [{ rotate: giro(saludo, ampDer) }, { rotate: giro(emoB, 16) }], transformOrigin: hombro(brazosEf.der) })}
 
-        {/* cara: parpadea y mira de lado */}
+        {/* cara: parpadea y mira de lado. Las dos capas de la cara llevan SIEMPRE su estilo animado (nunca se agrega ni se quita
+            según la emoción): en Android, un estilo animado que se quita deja su último valor pegado y la cara se deforma. */}
         <Animated.View
           pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            ojosEf === 'abiertos' || ojosEf === 'lupa' ? { transform: [{ translateX: miradaX }, { translateY: miradaV }, { scaleY: parpadeo }], transformOrigin: origen(60, ojoCy) } : null,
-          ]}
+          style={[StyleSheet.absoluteFill, { transform: [{ translateX: miradaX }, { translateY: miradaV }, { scaleY: parpadeo }], transformOrigin: origen(60, ojoCy) }]}
         >
           {capa(cara.ojos)}
         </Animated.View>
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            emo?.tipo === 'bostezo' && mueve
-              ? { transform: [{ scaleY: emoV.interpolate({ inputRange: [0, 0.12, 0.7, 1], outputRange: [0.25, 1, 1, 0.25] }) }], transformOrigin: origen(60, 78) }
-              : null,
-          ]}
-        >
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ scaleY: bocaY }], transformOrigin: origen(60, 78) }]}>
           {capa(cara.boca)}
         </Animated.View>
 

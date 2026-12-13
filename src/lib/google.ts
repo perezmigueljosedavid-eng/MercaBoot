@@ -139,7 +139,11 @@ export async function completarEntradaGoogleWeb(): Promise<(ResultadoGoogle & { 
   }
 }
 
-export async function pedirSesionDeGoogle(rol?: Rol): Promise<ResultadoGoogle> {
+/**
+ * `alRegresar` avisa cuando la persona ya eligió su cuenta y volvió a la app (solo en el teléfono), para que el botón deje de decir
+ * «Abriendo Google…» y diga «Entrando…» mientras se termina de entrar.
+ */
+export async function pedirSesionDeGoogle(rol?: Rol, alRegresar?: () => void): Promise<ResultadoGoogle> {
   if (Platform.OS === 'web') return irAGoogleWeb(rol);
   if ((await googleEstaActivado()) === false) return { ok: false, cancelado: false, texto: NO_ACTIVADO };
   const redirectTo = Linking.createURL('entrada-google');
@@ -158,6 +162,7 @@ export async function pedirSesionDeGoogle(rol?: Rol): Promise<ResultadoGoogle> {
     return { ok: false, cancelado: false, texto: NO_ABRE };
   }
   if (r.type !== 'success') return { ok: false, cancelado: true, texto: '' };
+  alRegresar?.();
   const lectura = leerRetornoGoogle(r.url);
   if (!lectura.ok) {
     return { ok: false, cancelado: lectura.cancelado, texto: pareceNoActivado(lectura.texto) ? NO_ACTIVADO : NO_ENTRA };

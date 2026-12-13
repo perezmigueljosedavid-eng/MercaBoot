@@ -565,7 +565,7 @@ interface Ctx {
    * Entra con la cuenta de Google. Devuelve null si todo salió bien, '' si la persona canceló, o el texto del problema.
    * (En la web la página se va a Google y regresa sola: ahí termina `terminarEntradaGoogle`.)
    */
-  entrarConGoogle: (rol?: Rol) => Promise<string | null>;
+  entrarConGoogle: (rol?: Rol, alRegresar?: () => void) => Promise<string | null>;
   /** Web: al volver de Google, guarda la sesión con lo que se obtuvo. Devuelve null si salió bien o el texto del problema. */
   terminarEntradaGoogle: (acceso: string, refresco: string) => Promise<string | null>;
   salir: () => Promise<void>;
@@ -1412,10 +1412,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const entrarConGoogle = useCallback<Ctx['entrarConGoogle']>(
-    async (rol) => {
+    async (rol, alRegresar) => {
       if (!NUBE_CONFIGURADA) return 'Falta conectar la base de datos (src/config.ts).';
       try {
-        const g = await pedirSesionDeGoogle(rol);
+        const g = await pedirSesionDeGoogle(rol, alRegresar);
         if (!g.ok) return g.cancelado ? '' : g.texto;
         return await guardarSesionDeGoogle(g.acceso, g.refresco);
       } catch (e) {

@@ -16,14 +16,18 @@ import { C } from './theme';
 export function BotonGoogle({ rol, texto = 'Continuar con Google' }: { rol?: Rol; texto?: string }) {
   const { entrarConGoogle } = useStore();
   const [cargando, setCargando] = useState(false);
+  // «Abriendo Google…» mientras se elige la cuenta; «Entrando…» cuando ya se volvió a la app y se termina de entrar
+  const [entrando, setEntrando] = useState(false);
   const [error, setError] = useState('');
 
   async function entrar() {
     if (cargando) return;
     setError('');
+    setEntrando(false);
     setCargando(true);
-    const err = await entrarConGoogle(rol);
+    const err = await entrarConGoogle(rol, () => setEntrando(true));
     setCargando(false);
+    setEntrando(false);
     if (err === null) {
       // Un comerciante nuevo registra su negocio; los demás entran directo (la pantalla de inicio manda a cada cuenta a su modo).
       if (rol === 'comerciante') router.replace('/abrir-negocio');
@@ -60,7 +64,7 @@ export function BotonGoogle({ rol, texto = 'Continuar con Google' }: { rol?: Rol
           </T>
         </View>
         <T size={16} weight={700}>
-          {cargando ? 'Abriendo Google…' : texto}
+          {cargando ? (entrando ? 'Entrando…' : 'Abriendo Google…') : texto}
         </T>
       </Pressable>
       {error ? (

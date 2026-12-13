@@ -8,3 +8,4 @@ Compilación n.º 7 · la app se llama solo «Mercaboot» (debajo del ícono, en
 Compilación n.º 8 · revisión de seguridad: Google entra con el flujo seguro PKCE, copias de seguridad de Android apagadas, enlace de recuperación verificado, base de datos endurecida y documentos ordenados (versionCode 13)
 Compilación n.º 9 · Boti con 24 sonidos y 5 emociones nuevas según la pantalla y la hora, recomendaciones útiles (se apagan con «Consejos») y minijuego «Boti al vuelo» que funciona sin internet (versionCode 14)
 Compilación n.º 10 · Boti con 25 emociones y 44 sonidos que no se repiten, el juego solo se ofrece sin internet y en Perfil (versionCode 15)
+Compilación n.º 11 · Boti ya no se deforma (la boca se quedaba aplastada junto a los ojos después de un bostezo) y entrar con Google ya no termina en «No encontramos esa página»: ahora dice «Entrando…» y abre la app (versionCode 16)

@@ -12,6 +12,15 @@
 
 export type RetornoGoogle = { ok: true; codigo: string } | { ok: false; cancelado: boolean; texto: string };
 
+/**
+ * ¿Esta dirección es el regreso de Google a la app (mercaboot://entrada-google?code=…)? No es una pantalla: la lee `pedirSesionDeGoogle`
+ * cuando el navegador se cierra. Si el enrutador de la app también intentara abrirla como pantalla, caería en «No encontramos esa
+ * página» (la lupa verde) a los pocos segundos de elegir la cuenta, así que `src/app/+native-intent.ts` la ignora con esto.
+ */
+export function esRegresoDeGoogle(direccion: string): boolean {
+  return /^(?:[a-z][a-z0-9+.-]*:\/{0,3}|\/)?(?:[^/?#]*\/--\/)?entrada-google(?:[/?#]|$)/i.test(direccion.trim());
+}
+
 export function leerRetornoGoogle(url: string): RetornoGoogle {
   const sinFragmento = url.split('#')[0] ?? '';
   const fragmento = url.includes('#') ? url.slice(url.indexOf('#') + 1) : '';

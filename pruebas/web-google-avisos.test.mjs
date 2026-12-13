@@ -80,7 +80,7 @@ test('Google en la web: la página se va a Google, regresa a la raíz y la sesi�
   const marca = g.indexOf('removeItem(MARCA_GOOGLE_WEB)');
   assert.ok(marca > 0 && marca < g.indexOf('exchangeCodeForSession(lectura.codigo)'), 'la marca y el código se borran ANTES de usarlos (no se usan dos veces)');
   for (const f of ['src/ui/BotonGoogle.tsx', 'src/app/tipo-cuenta.tsx', 'src/app/iniciar-sesion.tsx']) assert.ok(!/GOOGLE_DISPONIBLE/.test(leer(f)), f);
-  assert.match(leer('src/ui/BotonGoogle.tsx'), /entrarConGoogle\(rol\)/);
+  assert.match(leer('src/ui/BotonGoogle.tsx'), /entrarConGoogle\(rol[,)]/);
   assert.match(leer('src/ui/RetornoGoogleWeb.tsx'), /completarEntradaGoogleWeb/);
   assert.match(leer('src/app/_layout.tsx'), /<RetornoGoogleWeb \/>/);
   assert.match(leer('docs/GOOGLE.md'), /github\.io\/MercaBoot\//, 'la guía pide agregar la dirección de la web en Supabase');
