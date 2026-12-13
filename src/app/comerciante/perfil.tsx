@@ -141,6 +141,7 @@ export default function PerfilComerciante() {
       <BotiAjustes />
 
       <Group r={18}>
+        <Fila texto="Asesor de tu negocio (ideas de Boti)" onPress={() => router.push('/asesor-negocio')} />
         <Fila texto="Compartir mi negocio (QR y cartel)" onPress={() => router.push('/compartir-negocio')} />
         <Fila texto="Clientes frecuentes" onPress={() => router.push('/clientes')} />
         <Fila texto="Así ven mi negocio los clientes" onPress={() => router.push(`/negocio/${negocio.id}`)} />

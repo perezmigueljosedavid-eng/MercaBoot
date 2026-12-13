@@ -48,7 +48,7 @@ tienes que hacer tú (porque solo tú tienes esas cuentas).
 
 ### Funciones del servidor (IA y avisos)
 
-- ✅ `receta-ia`, `foto-a-productos` y `enviar-notificacion` **exigen sesión iniciada** (se comprueba el token de la persona; no basta la
+- ✅ `receta-ia`, `foto-a-productos`, `asesor-negocio` y `enviar-notificacion` **exigen sesión iniciada** (se comprueba el token de la persona; no basta la
   llave pública de la app).
 - ✅ Las llaves (`ANTHROPIC_API_KEY`, `FCM_SERVICE_ACCOUNT`) viven **solo como secretos del servidor**. No están en la app ni en el
   código.

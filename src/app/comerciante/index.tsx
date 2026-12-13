@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import type { TipoAviso } from '../../data/tipos';
+import { consejoDelDia, situacionDe } from '../../lib/asesor';
 import { avisoSinPublicados, textoBorradores } from '../../lib/borradores';
 import { abiertoSegun, cuandoTexto, proximoCambio } from '../../lib/horario';
 import { useAhora } from '../../lib/usarAhora';
@@ -74,6 +75,11 @@ export default function HomeComerciante() {
   const faltaPerfil = !negocio.direccion && negocio.lat == null && !negocio.mapsUrl;
   const rating = ratingDe(negocio.id, s.resenas);
   const avisosActivos = avisosVigentes(s.avisos.filter((a) => a.negocioId === negocio.id)).length;
+  // Un consejo de Boti que cambia cada día (ver «Asesor de tu negocio»)
+  const consejoHoy = consejoDelDia(
+    situacionDe({ negocio, productos: propios, borradores: borradores.length, avisosVigentes: avisosActivos, resenas: s.resenas.filter((r) => r.negocioId === negocio.id), frecuentes: numFrecuentes }),
+    new Date(ahora),
+  );
   // Horario automático: lo que dice el horario ahora y cuándo cambia
   const semana = negocio.horarioAuto ? negocio.horarioSemana : undefined;
   const segunHorario = semana ? abiertoSegun(semana, ahora) : null;
@@ -207,6 +213,24 @@ export default function HomeComerciante() {
           </View>
           <T size={22} color={C.muted}>
             ›
+          </T>
+        </Card>
+      </Pressable>
+
+      {/* un consejo de Boti para hoy y la puerta al asesor */}
+      <Pressable accessibilityRole="button" accessibilityLabel="Abrir el asesor de tu negocio" onPress={() => router.push('/asesor-negocio')}>
+        <Card style={{ gap: 6, padding: 16, backgroundColor: C.greenTint, borderColor: C.greenTint }}>
+          <T size={12} weight={800} color={C.greenDark} ls={0.04}>
+            CONSEJO DE BOTI PARA HOY
+          </T>
+          <T size={15} weight={700} lh={1.3} color={C.greenDark}>
+            {consejoHoy.titulo}
+          </T>
+          <T size={13} lh={1.4} color={C.greenDark} numberOfLines={3}>
+            {consejoHoy.texto}
+          </T>
+          <T size={13} weight={700} color={C.green}>
+            Más ideas para tu negocio, y revisar tu fachada con una foto ›
           </T>
         </Card>
       </Pressable>

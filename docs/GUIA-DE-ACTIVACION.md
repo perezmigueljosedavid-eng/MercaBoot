@@ -131,13 +131,14 @@ Las recetas repetidas no cuestan: se guardan. Son estimaciones (dependen de lo q
 |---|---|---|
 | Recetas con IA | 4 por minuto y 15 por día | 300 por día |
 | Fotos de lista | 3 por minuto, 20 por hora y 12 por día | 150 por día |
+| Fotos del asesor de negocio | 2 por minuto, 12 por hora y 6 por día | 100 por día |
 
-Esos topes se pueden cambiar con los secretos `RECETA_IA_TOPE_USUARIO_DIA`, `RECETA_IA_TOPE_GLOBAL_DIA`, `FOTO_IA_TOPE_USUARIO_DIA` y `FOTO_IA_TOPE_GLOBAL_DIA` (un número), igual que se pone la llave.
-La foto **no se guarda** en ningún lado.
+Esos topes se pueden cambiar con los secretos `RECETA_IA_TOPE_USUARIO_DIA`, `RECETA_IA_TOPE_GLOBAL_DIA`, `FOTO_IA_TOPE_USUARIO_DIA`, `FOTO_IA_TOPE_GLOBAL_DIA`, `ASESOR_IA_TOPE_USUARIO_DIA` y `ASESOR_IA_TOPE_GLOBAL_DIA` (un número), igual que se pone la llave.
+La foto **no se guarda** en ningún lado. La misma llave activa la foto del **Asesor de tu negocio** (Perfil → «Asesor de tu negocio»); sin la llave, esa pantalla sigue mostrando sus ideas y solo avisa que la foto todavía no está activada.
 
 **Para apagarla otra vez:** borra el secreto `ANTHROPIC_API_KEY` en Supabase. Las funciones vuelven a quedar dormidas al instante.
 
-**Privacidad (importante).** Cuando la IA está activa, **el texto que la persona escribe** (recetas) y **la foto** (lista de precios) se mandan al proveedor de IA para dar la respuesta.
+**Privacidad (importante).** Cuando la IA está activa, **el texto que la persona escribe** (recetas) y **la foto** (lista de precios, o la foto del negocio para el asesor) se mandan al proveedor de IA para dar la respuesta.
 La pantalla **Acerca de** de la app ya lo explica y pide no escribir ni fotografiar datos personales. Si algún día publicas un aviso de privacidad aparte, debe decir lo mismo.
 
 ## 4. Activar los avisos al teléfono (Firebase, gratis)

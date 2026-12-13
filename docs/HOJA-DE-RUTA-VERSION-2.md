@@ -226,6 +226,7 @@ el cartel en PDF en un celular, el pago con un link real y la apariencia de las 
 |---|---|---|
 | `receta-ia` | Recetas con IA | Sí (dormida: falta `ANTHROPIC_API_KEY`) |
 | `foto-a-productos` | Lista de precios desde una foto | Sí (dormida: falta `ANTHROPIC_API_KEY`) |
+| `asesor-negocio` | Ideas de Boti para mejorar el negocio a partir de una foto del frente o del mostrador | Sí, 13-dic-2026 (dormida: falta `ANTHROPIC_API_KEY`; los consejos de la app funcionan sin ella) |
 | `enviar-notificacion` | Avisos al teléfono (y el aviso de prueba) | Sí, versión 2 del 30-nov-2026 (dormida: falta `FCM_SERVICE_ACCOUNT`) |
 
 **Cómo se aplicó (23 de noviembre de 2026).** El archivo único entró como **una sola migración**: o entraba todo o no entraba nada. Después se comprobó, solo leyendo, que la base real quedó igual a la copia local probada: las 26 funciones nuevas con las mismas definiciones y los mismos permisos, 9 tablas nuevas (26 tablas y 79 funciones en total) y los datos que ya había, intactos. El asesor de seguridad de Supabase solo marca avisos esperados: las funciones que la app usa a propósito con sesión iniciada (más 3 públicas para el registro que ya existían), un ajuste opcional que sigue pendiente en `lista_de_textos_cortos` y la protección contra contraseñas filtradas, que solo ofrece el plan de pago.
