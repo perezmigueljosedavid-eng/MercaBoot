@@ -19,7 +19,7 @@ Autor principal: José David Pérez Miguel · Segunda autora: Izebel Altamirano 
 
 | Documento | Para qué sirve |
 |---|---|
-| [Seguridad de Mercaboot](SEGURIDAD.md) | La revisión de seguridad: qué se revisó, qué estaba bien, qué se arregló y **qué tienes que hacer tú** (empezando por la clave de API que quedó en el historial). |
+| [Seguridad de Mercaboot](SEGURIDAD.md) | La revisión de seguridad: qué se revisó, qué estaba bien, qué se arregló y **qué tienes que hacer tú** (por ejemplo, poner los 2 secretos del servidor en Supabase). |
 | [Reportes y bloqueos](MODERACION.md) | Qué pasa cuando alguien reporta o bloquea, cómo se revisan los reportes y las reglas de la comunidad. |
 | [Pagos: transferencia y tarjeta](PAGOS.md) | Cómo se paga un pedido, qué ve cada persona, qué tan seguro es el link de pago y qué comisión cobra el proveedor. |
 
