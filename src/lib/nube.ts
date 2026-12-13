@@ -91,6 +91,8 @@ export interface FilaProducto {
   foto_uri?: string | null;
   foto_huella?: string | null;
   medios?: boolean | null;
+  /** Borrador (llega con la actualización «productos en borrador»; sin ella la columna no existe). */
+  borrador?: boolean | null;
 }
 
 /**
@@ -98,7 +100,7 @@ export interface FilaProducto {
  * columnas y cada foto se baja aparte, solo cuando se va a ver (src/lib/fotos.ts).
  */
 export const COLUMNAS_PRODUCTO =
-  'id,negocio_id,nombre,precio,unidad,disponible,categoria,por_encargo,cantidad,apartado,actualizado,tipo,etiquetas,ingrediente,descripcion,caracteristicas,medios,foto_huella';
+  'id,negocio_id,nombre,precio,unidad,disponible,categoria,por_encargo,cantidad,apartado,actualizado,tipo,etiquetas,ingrediente,descripcion,caracteristicas,medios,foto_huella,borrador';
 
 let selectProductos: string = COLUMNAS_PRODUCTO;
 /** Qué columnas pedir: las de arriba o, si esta base de datos todavía no tiene `foto_huella`, todas. */
@@ -303,6 +305,7 @@ export const productoDeFila = (f: FilaProducto): Producto => {
     tieneFoto: !!(f.foto_huella || f.foto_uri),
     fotoHuella: txt(f.foto_huella) ?? (f.foto_uri ? huellaLocal(f.foto_uri) : undefined),
     medios: f.medios == null ? undefined : !!f.medios,
+    borrador: f.borrador ? true : undefined,
     cantidad: num(f.cantidad),
     apartado: num(f.apartado) ?? 0,
     actualizado: ms(f.actualizado),

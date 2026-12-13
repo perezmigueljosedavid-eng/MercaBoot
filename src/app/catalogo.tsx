@@ -34,7 +34,8 @@ export default function Catalogo() {
 
   const grupo = grupoDeGiro(negocio?.giro);
   const { suyas, otras } = useMemo(() => seccionesPara(grupo), [grupo]);
-  const propios = useMemo(() => s.productos.filter((p) => negocio && p.negocioId === negocio.id), [s.productos, negocio]);
+  // Con los borradores incluidos: cuentan para el límite y para los nombres repetidos (la base de datos no deja repetir nombres)
+  const propios = useMemo(() => [...s.productos, ...s.borradores].filter((p) => negocio && p.negocioId === negocio.id), [s.productos, s.borradores, negocio]);
   const yaTiene = useMemo(() => new Set(propios.map((p) => clave(p.nombre))), [propios]);
 
   if (!negocio) {

@@ -62,6 +62,7 @@ import {
 import { olvidarAlertas } from './lib/alertas';
 import { avisarAlOtro, quitarDispositivoDeEstaCuenta } from './lib/avisosTelefono';
 import { avisarDeProductos } from './lib/avisosDeProductos';
+import { soloBorradores, soloPublicados } from './lib/borradores';
 import { olvidarBusquedas } from './lib/busquedas';
 import { olvidarCodigos } from './lib/catalogoDeCodigos';
 import { ELIMINAR_NO_DISPONIBLE, PALABRA_DE_CONFIRMACION, confirmacionValida } from './lib/eliminarCuenta';
@@ -122,6 +123,8 @@ export interface DatosProducto {
   porEncargo?: boolean;
   /** Existencias (opcional): sin valor = no se lleva la cuenta y no hay límite. */
   cantidad?: number;
+  /** Borrador: solo lo ve el dueño hasta que lo publica (publicar es de una sola vía). */
+  borrador?: boolean;
   /** Lo que lee el asistente de cocina: para cocinar o ya preparado, sabor/momento/qué lleva, e ingrediente reconocido. */
   tipo?: TipoProducto;
   etiquetas?: Etiqueta[];
@@ -236,7 +239,10 @@ export type EstadoRed = 'conectando' | 'en-vivo' | 'sin-vivo' | 'sin-internet';
 
 export interface Datos {
   negocios: Negocio[];
+  /** Los productos PUBLICADOS (los que ven los clientes). Los borradores del propio negocio están en `borradores`. */
   productos: Producto[];
+  /** Los borradores de este negocio (solo el dueño los recibe de la base de datos; para los demás siempre está vacío). */
+  borradores: Producto[];
   conversaciones: Conversacion[];
   /** Pedidos que esta cuenta puede ver: los que hizo como cliente y los que recibe su negocio. */
   pedidos: Pedido[];
@@ -609,6 +615,8 @@ interface Ctx {
   agregarProducto: (p: DatosProducto) => Promise<string | null>;
   editarProducto: (id: string, p: Partial<DatosProducto>) => Promise<string | null>;
   eliminarProducto: (id: string) => Promise<string | null>;
+  /** Publica borradores (los clientes los ven al momento). Devuelve el motivo si algo no salió. */
+  publicarProductos: (ids: string[]) => Promise<string | null>;
   setDisponible: (id: string, v: boolean) => void;
   /** Cambia precios y existencias («hay / se acabó») de muchos productos de golpe. Devuelve cuántos cambiaron o el motivo. */
   actualizarProductosLote: (cambios: CambioDeProducto[]) => Promise<{ error: string } | { cambiados: number }>;
@@ -1241,17 +1249,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return base.conversaciones.filter((c) => c.clienteId === uid && c.ultimoTexto && sinLeer(c, uid, true)).length;
   }, [base.conversaciones, cuenta, negocio, uid]);
 
+  // Los clientes solo ven lo publicado; los borradores (del propio negocio) van aparte para las pantallas del comerciante.
+  const publicados = useMemo(() => soloPublicados(base.productos), [base.productos]);
+  const borradores = useMemo(() => soloBorradores(base.productos), [base.productos]);
+
   const datos = useMemo<Datos>(
     () => ({
       negocios: base.negocios,
-      productos: base.productos,
+      productos: publicados,
+      borradores,
       conversaciones: base.conversaciones,
       pedidos: base.pedidos,
       frecuentes: base.frecuentes,
       avisos: base.avisos,
       resenas: base.resenas,
     }),
-    [base.negocios, base.productos, base.conversaciones, base.pedidos, base.frecuentes, base.avisos, base.resenas],
+    [base.negocios, publicados, borradores, base.conversaciones, base.pedidos, base.frecuentes, base.avisos, base.resenas],
   );
 
   /* ───── cuenta ───── */
@@ -1668,6 +1681,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           caracteristicas: (d.caracteristicas ?? []).map((c) => c.trim()).filter(Boolean),
           foto_uri: d.fotoUri || null,
           medios: d.medios ?? null,
+          // Solo se manda si es borrador: así una base de datos sin la actualización sigue guardando productos publicados
+          ...(d.borrador ? { borrador: true } : {}),
         })
         .select(cols)
         .single(),
@@ -1678,7 +1693,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (d.fotoUri) guardarFoto(fila.id, fila.foto_huella ?? undefined, d.fotoUri);
     dispatch({ t: 'prod', p: productoDeFila(fila) });
     // Si alguien esperaba este producto («avísame cuando haya…»), se le avisa
-    if (fila.disponible) avisarDeProductos([{ id: fila.id, nombre: fila.nombre }]);
+    if (fila.disponible && !fila.borrador) avisarDeProductos([{ id: fila.id, nombre: fila.nombre }]);
     return null;
   }, []);
 
@@ -1713,6 +1728,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if ('caracteristicas' in d) fila.caracteristicas = (d.caracteristicas ?? []).map((c) => c.trim()).filter(Boolean);
     if ('fotoUri' in d) fila.foto_uri = d.fotoUri || null;
     if ('medios' in d) fila.medios = d.medios ?? null;
+    if (d.borrador === false && prod.borrador) fila.borrador = false; // publicar (nunca al revés: la base de datos no lo permite)
     if (Object.keys(fila).length === 0) return null;
     const { data, error } = await conColumnas((cols) => supabase.from('productos').update(fila).eq('id', id).select(cols));
     if (error) return (error as { code?: string }).code === '23505' ? 'Ya tienes un producto con ese nombre.' : textoError(error);
@@ -1724,7 +1740,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
     dispatch({ t: 'prod', p: productoDeFila(nueva) });
     // Volvió a haber (o se acaba de marcar disponible): se avisa a quien lo esperaba
-    if (!prod.disponible && nueva.disponible) avisarDeProductos([{ id, nombre: nueva.nombre }]);
+    if (!nueva.borrador && nueva.disponible && (!prod.disponible || prod.borrador)) avisarDeProductos([{ id, nombre: nueva.nombre }]);
     return null;
   }, []);
 
@@ -1735,6 +1751,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const { error } = await supabase.from('productos').delete().eq('id', id);
     if (error) return textoError(error);
     dispatch({ t: 'prodDel', id });
+    return null;
+  }, []);
+
+  const publicarProductos = useCallback<Ctx['publicarProductos']>(async (ids) => {
+    const mio = miNegocio();
+    if (!mio) return 'Tu cuenta no administra ningún negocio.';
+    const ahora = baseRef.current.productos.filter((x) => x.negocioId === mio.id && x.borrador && ids.includes(x.id));
+    if (ahora.length === 0) return null;
+    const publicados: Producto[] = [];
+    for (const tanda of trocear(ahora.map((x) => x.id), 100)) {
+      const { data, error } = await conColumnas((cols) => supabase.from('productos').update({ borrador: false }).in('id', tanda).select(cols));
+      if (error) {
+        if (publicados.length > 0) dispatch({ t: 'prods', ps: publicados, del: [] });
+        return textoError(error);
+      }
+      publicados.push(...((data ?? []) as unknown as FilaProducto[]).map(productoDeFila));
+    }
+    dispatch({ t: 'prods', ps: publicados, del: [] });
+    // Lo que ya está disponible: se avisa a quien lo esperaba («avísame cuando haya…»)
+    avisarDeProductos(publicados.filter((x) => x.disponible).map((x) => ({ id: x.id, nombre: x.nombre })));
     return null;
   }, []);
 
@@ -1754,7 +1790,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const fila = data[0] as FilaProducto;
         dispatch({ t: 'prod', p: productoDeFila(fila) });
         // «Ya hay»: se avisa a quien lo esperaba (la base de datos revisa quién y cuándo)
-        if (v && fila.disponible) avisarDeProductos([{ id, nombre: fila.nombre }]);
+        if (v && fila.disponible && !fila.borrador) avisarDeProductos([{ id, nombre: fila.nombre }]);
       })();
     },
     [avisar],
@@ -1830,7 +1866,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       /** Un instante después de leer lo nuevo, se avisa a quien esperaba alguno de esos productos. */
       const avisarDeLoNuevo = () => {
         setTimeout(() => {
-          avisarDeProductos(baseRef.current.productos.filter((x) => x.negocioId === mio.id && x.disponible && !yaTenia.has(x.id)));
+          avisarDeProductos(baseRef.current.productos.filter((x) => x.negocioId === mio.id && x.disponible && !x.borrador && !yaTenia.has(x.id)));
         }, 600);
       };
       for (const tanda of trocear(filas, 300)) {
@@ -2381,6 +2417,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       agregarProducto,
       editarProducto,
       eliminarProducto,
+      publicarProductos,
       setDisponible,
       actualizarProductosLote,
       agregarProductosLote,
@@ -2418,7 +2455,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [
       ready, datos, cuenta, negocio, favoritos, numFrecuentes, pedidosPendientes, estadoRed, aviso, avisar, chatsSinLeer, refrescar, negociosLibres, registrar,
       entrar, entrarConGoogle, terminarEntradaGoogle, salir, cambiarModo, comprobarReclamo, abrirNegocio, soltarNegocio, eliminarCuenta, recuperarPassword, restablecerPassword, actualizarCuenta,
-      cambiarPassword, actualizarNegocio, toggleFavorito, agregarProducto, editarProducto, eliminarProducto, setDisponible, actualizarProductosLote, agregarProductosLote, guardarHorario, publicarAviso, quitarAviso, agregarResena, borrarResena, mensajesDe,
+      cambiarPassword, actualizarNegocio, toggleFavorito, agregarProducto, editarProducto, eliminarProducto, publicarProductos, setDisponible, actualizarProductosLote, agregarProductosLote, guardarHorario, publicarAviso, quitarAviso, agregarResena, borrarResena, mensajesDe,
       observarChat, enviarComoCliente, enviarComoNegocio, marcarLeida, carrito, agregarAlCarrito, ponerCantidad, quitarDelCarrito, vaciarCarrito,
       crearPedido, accionPedido, proponerCambios, responderCambios, lineasDe, datosPagoDe, leerDatosPago, guardarDatosPago, linkPagoDe, leerLinkPago, guardarLinkPago, ponerLinkPedido, miLinkPedido, marcarFrecuente, quitarFrecuente,
     ],

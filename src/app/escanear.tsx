@@ -32,7 +32,8 @@ export default function Escanear() {
   /** Mientras se busca o se muestra un resultado no se lee otro código (la cámara lee varias veces por segundo). */
   const ocupado = useRef(false);
 
-  const propios = useMemo(() => s.productos.filter((p) => negocio && p.negocioId === negocio.id), [s.productos, negocio]);
+  // Con los borradores incluidos: cuentan para el límite y para los nombres repetidos (la base de datos no deja repetir nombres)
+  const propios = useMemo(() => [...s.productos, ...s.borradores].filter((p) => negocio && p.negocioId === negocio.id), [s.productos, s.borradores, negocio]);
 
   // Al salir de esta pantalla (por ejemplo a guardar el producto) se deja todo listo para escanear el siguiente
   useFocusEffect(

@@ -68,7 +68,8 @@ export default function ProductoForm() {
   const { s, negocio, agregarProducto, editarProducto, eliminarProducto } = useStore();
   const { decir } = useBoti();
   const giro = negocio?.giro;
-  const previo = id ? s.productos.find((p) => p.id === id && p.negocioId === negocio?.id) : undefined;
+  // Para editar también se buscan los borradores (los clientes no los ven, pero el dueño sí)
+  const previo = id ? [...s.productos, ...s.borradores].find((p) => p.id === id && p.negocioId === negocio?.id) : undefined;
   const perfilPrevio = useMemo(() => (previo ? perfilDeProducto(previo, giro) : null), [previo, giro]);
 
   // Al venir de «lo que buscan y nadie tiene» el nombre ya viene escrito (con la primera letra en mayúscula) y lo demás se deduce de él
@@ -93,6 +94,11 @@ export default function ProductoForm() {
   const [disponible, setDisponible] = useState(previo?.disponible ?? true);
   const [porEncargo, setPorEncargo] = useState(previo?.porEncargo ?? false);
   const [existencias, setExistencias] = useState(previo?.cantidad != null ? String(previo.cantidad) : '');
+  /** ¿Se guarda como borrador (solo lo ve el dueño)? Un producto ya publicado no vuelve a borrador, así que no tiene esta opción. */
+  const [comoBorrador, setComoBorrador] = useState(previo?.borrador ?? false);
+  const [confirmarPublicar, setConfirmarPublicar] = useState(false);
+  const eligeEstado = !previo || !!previo.borrador;
+  const publicaAhora = !!previo?.borrador && !comoBorrador;
   const [categoria, setCategoria] = useState<CategoriaProducto>(previo?.categoria ?? (clasSugerida && clasSugerida.categoria !== 'otro' ? clasSugerida.categoria : categoriaInicial(giro)));
   const [descripcion, setDescripcion] = useState(previo?.descripcion ?? '');
   const [caracteristicas, setCaracteristicas] = useState<string[]>(previo?.caracteristicas ?? []);
@@ -204,6 +210,8 @@ export default function ProductoForm() {
       caracteristicas: listaCar.length > 0 ? listaCar : undefined,
       // Solo se manda la foto si la persona la cambió: así no se vuelve a subir (ni se pierde) una foto que no tocó
       ...(fotoNueva !== null ? { fotoUri: fotoNueva } : {}),
+      // Borrador: nuevo → como lo eligió; borrador que se publica → false; ya publicado → no se toca
+      ...(eligeEstado ? { borrador: comoBorrador } : {}),
     };
     setGuardando(true);
     const err = previo ? await editarProducto(previo.id, datos) : await agregarProducto(datos);
@@ -215,7 +223,7 @@ export default function ProductoForm() {
       setCodigoPendiente(null);
     }
     if (otro && !previo) {
-      setAviso(`Guardamos «${nombre.trim()}». Escribe el siguiente producto.`);
+      setAviso(`Guardamos «${nombre.trim()}»${comoBorrador ? ' como borrador (solo tú lo ves)' : ''}. Escribe el siguiente producto.`);
       setNombre('');
       setPrecio('');
       setExistencias('');
@@ -229,10 +237,13 @@ export default function ProductoForm() {
       setCaracteristicas([]);
       setCaracteristica('');
       setFotoNueva(null);
-      decir('¡Producto publicado! Tus clientes ya lo ven.', { pose: 'palma', emocion: 'celebra', ms: 4000 });
+      decir(comoBorrador ? '¡Borrador guardado! Solo tú lo ves hasta que lo publiques.' : '¡Producto publicado! Tus clientes ya lo ven.', { pose: 'palma', emocion: comoBorrador ? 'alegre' : 'celebra', ms: 4000 });
       return;
     }
-    decir(previo ? '¡Cambios guardados!' : '¡Producto publicado! Tus clientes ya lo ven.', { pose: 'palma', emocion: previo ? 'alegre' : 'celebra', ms: 4000 });
+    decir(
+      comoBorrador ? '¡Borrador guardado! Solo tú lo ves hasta que lo publiques.' : previo && !publicaAhora ? '¡Cambios guardados!' : '¡Producto publicado! Tus clientes ya lo ven.',
+      { pose: 'palma', emocion: previo && !publicaAhora ? 'alegre' : 'celebra', ms: 4000 },
+    );
     goBack('/comerciante/productos');
   }
 
@@ -466,12 +477,50 @@ export default function ProductoForm() {
           </T>
         ) : null}
 
+        {eligeEstado ? (
+          <View style={{ gap: 8 }}>
+            <T size={14} weight={700}>
+              ¿Cuándo lo ven tus clientes?
+            </T>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Opcion titulo="Publicarlo ya" texto="Tus clientes lo ven y lo pueden apartar al momento." activa={!comoBorrador} onPress={() => setComoBorrador(false)} />
+              <Opcion titulo="Dejarlo en borrador" texto="Solo tú lo ves. Lo publicas cuando esté listo." activa={comoBorrador} onPress={() => setComoBorrador(true)} />
+            </View>
+          </View>
+        ) : null}
+
         <View style={{ gap: 10 }}>
-          <Btn label={guardando ? 'Guardando…' : previo ? 'Guardar cambios' : 'Guardar'} onPress={guardando ? undefined : () => guardar(false)} />
-          {!previo ? <Btn label="Guardar y agregar otro" variant="outline" onPress={guardando ? undefined : () => guardar(true)} /> : null}
+          <Btn
+            label={
+              guardando
+                ? 'Guardando…'
+                : comoBorrador
+                  ? 'Guardar borrador'
+                  : publicaAhora
+                    ? 'Guardar y publicar'
+                    : previo
+                      ? 'Guardar cambios'
+                      : 'Guardar y publicar'
+            }
+            onPress={guardando ? undefined : publicaAhora ? () => setConfirmarPublicar(true) : () => guardar(false)}
+          />
+          {!previo ? <Btn label={comoBorrador ? 'Guardar borrador y agregar otro' : 'Guardar y agregar otro'} variant="outline" onPress={guardando ? undefined : () => guardar(true)} /> : null}
           {previo ? <Btn label="Eliminar producto" variant="danger" onPress={() => setConfirmar(true)} /> : null}
         </View>
       </View>
+
+      <Confirmar
+        visible={confirmarPublicar}
+        titulo={`¿Publicar «${previo?.nombre ?? ''}»?`}
+        texto="Tus clientes lo verán y podrán apartarlo de inmediato. Después ya no se puede volver a borrador (si lo quieres ocultar un rato, márcalo «Agotado»)."
+        confirmar="Sí, publicar"
+        cancelar="Todavía no"
+        onCancelar={() => setConfirmarPublicar(false)}
+        onConfirmar={() => {
+          setConfirmarPublicar(false);
+          void guardar(false);
+        }}
+      />
 
       <Confirmar
         visible={confirmar}

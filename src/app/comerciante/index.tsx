@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import type { TipoAviso } from '../../data/tipos';
+import { avisoSinPublicados, textoBorradores } from '../../lib/borradores';
 import { abiertoSegun, cuandoTexto, proximoCambio } from '../../lib/horario';
 import { useAhora } from '../../lib/usarAhora';
 import { avisosVigentes, ratingDe, textoRating, useStore, type EstadoRed } from '../../store';
@@ -66,6 +67,7 @@ export default function HomeComerciante() {
   if (!negocio || !cuenta) return null;
 
   const propios = s.productos.filter((p) => p.negocioId === negocio.id);
+  const borradores = s.borradores.filter((p) => p.negocioId === negocio.id);
   const disponibles = propios.filter((p) => p.disponible).length;
   const agotados = propios.length - disponibles;
   const vacio = propios.length === 0;
@@ -248,6 +250,21 @@ export default function HomeComerciante() {
       {/* productos */}
       <View style={{ gap: 12 }}>
         <SectionTitle title="Mis productos" link={propios.length ? 'Ver todos' : undefined} onLink={() => router.navigate('/comerciante/productos')} />
+        {borradores.length > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Tienes ${textoBorradores(borradores.length)} sin publicar. Ver`}
+            onPress={() => router.navigate('/comerciante/productos')}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16, backgroundColor: C.amberTint, opacity: pressed ? 0.75 : 1 })}
+          >
+            <T size={14} weight={700} color={C.amberText} style={{ flex: 1 }}>
+              {avisoSinPublicados(propios.length, borradores.length) ?? `Tienes ${textoBorradores(borradores.length)} sin publicar (solo tú los ves)`}
+            </T>
+            <T size={13} weight={700} color={C.amberText}>
+              Ver
+            </T>
+          </Pressable>
+        ) : null}
         {vacio ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16, backgroundColor: C.amberTint }}>
             <Boti pose="palma" size={84} />

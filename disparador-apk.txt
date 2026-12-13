@@ -12,3 +12,4 @@ Compilación n.º 11 · Boti ya no se deforma (la boca se quedaba aplastada junt
 Compilación n.º 12 · Pedido por producto: el cliente elige qué hacer si algo falta, el comerciante revisa producto por producto y el cliente decide los cambios (versionCode 17)
 Compilación n.º 13 · Cartel nuevo para imprimir con Boti, a color o en blanco y negro, y vista previa en «Comparte tu negocio» (versionCode 18)
 Compilación n.º 14 · Mensajes de confirmación antes de cerrar sesión, enviar el pedido, aceptarlo, marcarlo listo, confirmar pagos, cambios por producto y guardar precios; aviso al salir sin guardar (versionCode 19)
+Compilación n.º 15 · Productos en borrador: el comerciante los guarda sin que los clientes los vean y los publica cuando quiera (versionCode 20)

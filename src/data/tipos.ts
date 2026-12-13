@@ -130,6 +130,11 @@ export interface Producto {
   fotoHuella?: string;
   /** Se puede pedir en medios: ½, 1½, 2½… Si falta, la app lo deduce de la unidad (kg y litros sí). */
   medios?: boolean;
+  /**
+   * Borrador: lo ve solo el dueño del negocio (la base de datos no se lo entrega a nadie más) hasta que lo publica.
+   * Un producto publicado no vuelve a ser borrador. Si falta, está publicado.
+   */
+  borrador?: boolean;
   /** Existencias (opcional): si el comerciante no las lleva, vale `undefined` y no hay límite. */
   cantidad?: number;
   /** Cuánto está apartado ahora en pedidos activos (lo calcula la base de datos). */

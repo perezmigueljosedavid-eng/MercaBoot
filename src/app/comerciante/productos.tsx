@@ -4,6 +4,8 @@ import { router } from 'expo-router';
 import { nombreCategoria, textoEtiquetas } from '../../data/contenido';
 import type { CategoriaProducto } from '../../data/tipos';
 import { perfilDeProducto } from '../../ia/ingredientes';
+import { useBoti } from '../../lib/boti';
+import { avisoSinPublicados, textoBorradores, textoPublicar } from '../../lib/borradores';
 import { DESDE_CUANTOS, filtrarProductos, POR_PAGINA } from '../../lib/listaProductos';
 import { cantidadTexto } from '../../lib/pedidos';
 import { useStore } from '../../store';
@@ -12,11 +14,12 @@ import { useAvisoRapido } from '../../ui/AvisoRapido';
 import { BuscadorProductos, VerMas } from '../../ui/BuscadorProductos';
 import { FotoProducto } from '../../ui/FotoProducto';
 import { Icon, IconName } from '../../ui/Icon';
-import { Card, Chip, Group, Screen } from '../../ui/kit';
+import { Btn, Card, Chip, Group, Screen } from '../../ui/kit';
+import { Confirmar } from '../../ui/Dialogo';
 import { T } from '../../ui/T';
 import { C } from '../../ui/theme';
 
-type Filtro = 'todos' | 'hay' | 'agotado';
+type Filtro = 'todos' | 'hay' | 'agotado' | 'borrador';
 
 /** Un atajo a una herramienta para tiendas con muchos productos. */
 function Herramienta({ icono, titulo, texto, ruta }: { icono: IconName; titulo: string; texto: string; ruta: string }) {
@@ -43,23 +46,48 @@ function Herramienta({ icono, titulo, texto, ruta }: { icono: IconName; titulo: 
 }
 
 export default function MisProductos() {
-  const { s, negocio } = useStore();
+  const { s, negocio, publicarProductos } = useStore();
+  const { decir } = useBoti();
   // Al marcar «agotado» o «disponible» aparece el botón «Avisar a mis clientes»
   const { cambiar, cartel } = useAvisoRapido();
   const [q, setQ] = useState('');
   const [categoria, setCategoria] = useState<CategoriaProducto | null>(null);
   const [filtro, setFiltro] = useState<Filtro>('todos');
   const [limite, setLimite] = useState(POR_PAGINA);
+  /** Los borradores que se van a publicar (se le pregunta antes: los clientes los ven al momento). */
+  const [porPublicar, setPorPublicar] = useState<{ ids: string[]; nombres: string[] } | null>(null);
+  const [publicando, setPublicando] = useState(false);
+  const [errorPublicar, setErrorPublicar] = useState('');
 
   const propios = useMemo(() => s.productos.filter((p) => negocio && p.negocioId === negocio.id), [s.productos, negocio]);
+  const borradores = useMemo(() => s.borradores.filter((p) => negocio && p.negocioId === negocio.id), [s.borradores, negocio]);
+  const base = filtro === 'borrador' ? borradores : propios;
   const lista = useMemo(
-    () => filtrarProductos(propios, q, categoria).filter((p) => (filtro === 'todos' ? true : filtro === 'hay' ? p.disponible : !p.disponible)),
-    [propios, q, categoria, filtro],
+    () => filtrarProductos(base, q, categoria).filter((p) => (filtro === 'todos' || filtro === 'borrador' ? true : filtro === 'hay' ? p.disponible : !p.disponible)),
+    [base, q, categoria, filtro],
   );
   if (!negocio) return null;
 
   const hay = propios.filter((p) => p.disponible).length;
   const agotados = propios.length - hay;
+  const sinPublicados = avisoSinPublicados(propios.length, borradores.length);
+
+  async function confirmarPublicar() {
+    if (!porPublicar || publicando) return;
+    setPublicando(true);
+    setErrorPublicar('');
+    const err = await publicarProductos(porPublicar.ids);
+    setPublicando(false);
+    if (err) {
+      setPorPublicar(null);
+      return setErrorPublicar(err);
+    }
+    const n = porPublicar.ids.length;
+    setPorPublicar(null);
+    // Si ya no queda ninguno, se vuelve a la lista de lo publicado
+    if (n >= borradores.length) setFiltro('todos');
+    decir(n === 1 ? '¡Publicado! Tus clientes ya lo ven.' : `¡Publicados! Tus clientes ya ven ${n} productos más.`, { pose: 'palma', emocion: 'celebra', ms: 4000 });
+  }
   const visibles = lista.slice(0, limite);
   const restantes = lista.length - visibles.length;
   const cambiarFiltro = (f: Filtro) => {
@@ -76,8 +104,10 @@ export default function MisProductos() {
           </T>
           <T size={13} color={C.muted}>
             {propios.length
-              ? `${hay} ${hay === 1 ? 'disponible' : 'disponibles'} · ${agotados} ${agotados === 1 ? 'agotado' : 'agotados'}`
-              : 'Escribe tú mismo lo que vendes'}
+              ? `${hay} ${hay === 1 ? 'disponible' : 'disponibles'} · ${agotados} ${agotados === 1 ? 'agotado' : 'agotados'}${borradores.length ? ` · ${textoBorradores(borradores.length)}` : ''}`
+              : borradores.length
+                ? textoBorradores(borradores.length) + ' sin publicar'
+                : 'Escribe tú mismo lo que vendes'}
           </T>
         </View>
         <Pressable
@@ -101,9 +131,9 @@ export default function MisProductos() {
         <Herramienta icono="clock" titulo="Horario" texto="Pon tus horas una vez y la app abre y cierra tu negocio sola." ruta="/horario" />
       </View>
 
-      {propios.length > DESDE_CUANTOS ? (
+      {base.length > DESDE_CUANTOS ? (
         <BuscadorProductos
-          productos={propios}
+          productos={base}
           busqueda={q}
           onBusqueda={(t) => {
             setQ(t);
@@ -118,15 +148,65 @@ export default function MisProductos() {
         />
       ) : null}
 
-      {propios.length ? (
+      {propios.length || borradores.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Chip label="Todos" h={38} px={14} size={13} active={filtro === 'todos'} onPress={() => cambiarFiltro('todos')} />
           <Chip label="Disponibles" h={38} px={14} size={13} active={filtro === 'hay'} onPress={() => cambiarFiltro('hay')} />
           <Chip label="Agotados" h={38} px={14} size={13} active={filtro === 'agotado'} onPress={() => cambiarFiltro('agotado')} />
+          {borradores.length ? <Chip label={`Borradores (${borradores.length})`} h={38} px={14} size={13} active={filtro === 'borrador'} onPress={() => cambiarFiltro('borrador')} /> : null}
         </View>
       ) : null}
 
-      {propios.length === 0 ? (
+      {errorPublicar ? (
+        <T size={14} weight={600} color={C.red} accessibilityRole="alert">
+          {errorPublicar}
+        </T>
+      ) : null}
+
+      {filtro === 'borrador' ? (
+        <Card style={{ gap: 10, padding: 16, borderColor: C.amber, backgroundColor: C.amberTint }}>
+          <T size={15} weight={800} color={C.amberDeep}>
+            Solo tú ves tus borradores
+          </T>
+          <T size={13} lh={1.4} color={C.amberDeep}>
+            Tus clientes no los ven ni los pueden pedir hasta que los publiques. Cuando uno esté listo, toca «Publicar».
+          </T>
+          {borradores.length > 1 ? (
+            <Btn
+              label={`Publicar los ${borradores.length} borradores`}
+              h={46}
+              size={14}
+              onPress={() => setPorPublicar({ ids: borradores.map((b) => b.id), nombres: borradores.map((b) => b.nombre) })}
+            />
+          ) : null}
+        </Card>
+      ) : borradores.length > 0 && filtro === 'todos' && propios.length > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Tienes ${textoBorradores(borradores.length)} sin publicar. Ver`}
+          onPress={() => cambiarFiltro('borrador')}
+          style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
+        >
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderColor: C.amber, backgroundColor: C.amberTint }}>
+            <T size={14} weight={700} color={C.amberDeep} style={{ flex: 1 }}>
+              Tienes {textoBorradores(borradores.length)} sin publicar
+            </T>
+            <T size={13} weight={700} color={C.amberDeep}>
+              Ver
+            </T>
+          </Card>
+        </Pressable>
+      ) : null}
+
+      {propios.length === 0 && borradores.length > 0 && filtro !== 'borrador' && sinPublicados ? (
+        <Card style={{ gap: 6, padding: 16, borderColor: C.amber, backgroundColor: C.amberTint }}>
+          <T size={14} lh={1.4} weight={700} color={C.amberDeep}>
+            {sinPublicados}
+          </T>
+        </Card>
+      ) : null}
+
+      {propios.length === 0 && borradores.length === 0 ? (
         <Card style={{ gap: 8, padding: 20 }}>
           <T size={16} weight={700}>
             Aún no has publicado productos
@@ -137,7 +217,7 @@ export default function MisProductos() {
         </Card>
       ) : lista.length === 0 ? (
         <T size={14} color={C.muted}>
-          No hay productos con ese filtro.
+          {propios.length === 0 && filtro !== 'borrador' ? '' : 'No hay productos con ese filtro.'}
         </T>
       ) : (
         <Group>
@@ -154,6 +234,11 @@ export default function MisProductos() {
                   <T size={15} weight={600} color={p.disponible ? C.ink : C.muted}>
                     {p.nombre}
                   </T>
+                  {p.borrador ? (
+                    <T size={12} weight={700} color={C.amberText}>
+                      Borrador · solo tú lo ves
+                    </T>
+                  ) : null}
                   <T size={13} color={C.muted}>
                     {textoPrecio(p.precio, p.unidad)}
                     {p.porEncargo ? ' · por encargo' : ''}
@@ -169,6 +254,18 @@ export default function MisProductos() {
                   </T>
                 </View>
               </Pressable>
+              {p.borrador ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Publicar ${p.nombre}`}
+                  onPress={() => setPorPublicar({ ids: [p.id], nombres: [p.nombre] })}
+                  style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <T size={12} weight={700} color={C.white}>
+                    Publicar
+                  </T>
+                </Pressable>
+              ) : (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${p.nombre}: ${p.disponible ? 'Disponible' : 'Agotado'}. Tocar para cambiar`}
@@ -179,11 +276,22 @@ export default function MisProductos() {
                   {p.disponible ? (p.porEncargo ? 'Acepto pedidos' : 'Disponible') : p.porEncargo ? 'Sin pedidos' : 'Agotado'}
                 </T>
               </Pressable>
+              )}
             </View>
           ))}
         </Group>
       )}
       {restantes > 0 ? <VerMas restantes={restantes} onPress={() => setLimite((l) => l + POR_PAGINA)} /> : null}
+
+      <Confirmar
+        visible={porPublicar !== null}
+        titulo={porPublicar ? textoPublicar(porPublicar.nombres).titulo : ''}
+        texto={porPublicar ? textoPublicar(porPublicar.nombres).texto : ''}
+        confirmar={publicando ? 'Publicando…' : 'Sí, publicar'}
+        cancelar="Todavía no"
+        onCancelar={() => (publicando ? undefined : setPorPublicar(null))}
+        onConfirmar={() => void confirmarPublicar()}
+      />
     </Screen>
   );
 }

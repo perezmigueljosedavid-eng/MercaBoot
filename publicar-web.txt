@@ -6,3 +6,4 @@ Publicación n.º 5 · web con la cara de Boti reforzada (sus capas siempre llev
 Publicación n.º 6 · web con el pedido por producto (si falta algo, el cliente decide) · José David Pérez Miguel · 12 dic 2026 (David lo pidió)
 Publicación n.º 7 · web con el cartel nuevo (Boti, color o blanco y negro) que imprime solo el cartel · José David Pérez Miguel · 13 dic 2026 (David lo pidió)
 Publicación n.º 8 · web con confirmaciones (cerrar sesión, enviar pedido, aceptar, listo, pago, cambios por producto, precios) y aviso al salir sin guardar · José David Pérez Miguel · 13 dic 2026 (David lo pidió)
+Publicación n.º 9 · web con productos en borrador (solo el dueño los ve hasta que los publica) · José David Pérez Miguel · 13 dic 2026 (David lo pidió)

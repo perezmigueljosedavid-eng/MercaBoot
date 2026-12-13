@@ -71,7 +71,8 @@ export default function ImportarProductos() {
   const [aviso, setAviso] = useState('');
   const [listo, setListo] = useState<{ agregados: number; repetidos: number; cambiados: number; sinPrecio: number } | null>(null);
 
-  const propios = useMemo(() => s.productos.filter((p) => negocio && p.negocioId === negocio.id), [s.productos, negocio]);
+  // Con los borradores incluidos: cuentan para el límite y para los nombres repetidos (la base de datos no deja repetir nombres)
+  const propios = useMemo(() => [...s.productos, ...s.borradores].filter((p) => negocio && p.negocioId === negocio.id), [s.productos, s.borradores, negocio]);
   const reparto = useMemo(
     () =>
       lectura && !lectura.error

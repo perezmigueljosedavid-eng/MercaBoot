@@ -13,23 +13,24 @@
 -- (Una sola sustitución: crear_pedido pasa a aceptar un dato más, opcional; quien la llama como antes sigue funcionando igual.)
 --
 -- Qué trae (en este orden):
---   Parte 1 de 10: Reportar y bloquear  (viene de actualizacion-v2-reportes.sql)
---   Parte 2 de 10: Reportar las recetas que escribe la IA  (viene de actualizacion-v2-reportes-ia.sql)
---   Parte 3 de 10: Códigos de barras compartidos  (viene de actualizacion-v2-codigos.sql)
---   Parte 4 de 10: Boti: lo que la gente busca y no encuentra  (viene de actualizacion-v2-boti.sql)
---   Parte 5 de 10: Avisos al teléfono y alertas de productos  (viene de actualizacion-v2-notificaciones.sql)
---   Parte 6 de 10: Pagos: link de tarjeta y link por pedido  (viene de actualizacion-v2-pagos.sql)
---   Parte 7 de 10: Eliminar mi cuenta  (viene de actualizacion-v2-cuenta.sql)
---   Parte 8 de 10: Entrar con Google (el perfil usa el nombre de Google)  (viene de actualizacion-v2-google.sql)
---   Parte 9 de 10: Endurecer la base de datos (revisión de seguridad)  (viene de actualizacion-v2-endurecer.sql)
---   Parte 10 de 10: Pedido por producto: si falta algo, el cliente decide  (viene de actualizacion-v2-pedido-por-producto.sql)
+--   Parte 1 de 11: Reportar y bloquear  (viene de actualizacion-v2-reportes.sql)
+--   Parte 2 de 11: Reportar las recetas que escribe la IA  (viene de actualizacion-v2-reportes-ia.sql)
+--   Parte 3 de 11: Códigos de barras compartidos  (viene de actualizacion-v2-codigos.sql)
+--   Parte 4 de 11: Boti: lo que la gente busca y no encuentra  (viene de actualizacion-v2-boti.sql)
+--   Parte 5 de 11: Avisos al teléfono y alertas de productos  (viene de actualizacion-v2-notificaciones.sql)
+--   Parte 6 de 11: Pagos: link de tarjeta y link por pedido  (viene de actualizacion-v2-pagos.sql)
+--   Parte 7 de 11: Eliminar mi cuenta  (viene de actualizacion-v2-cuenta.sql)
+--   Parte 8 de 11: Entrar con Google (el perfil usa el nombre de Google)  (viene de actualizacion-v2-google.sql)
+--   Parte 9 de 11: Endurecer la base de datos (revisión de seguridad)  (viene de actualizacion-v2-endurecer.sql)
+--   Parte 10 de 11: Pedido por producto: si falta algo, el cliente decide  (viene de actualizacion-v2-pedido-por-producto.sql)
+--   Parte 11 de 11: Productos en borrador: solo el dueño los ve hasta que los publica  (viene de actualizacion-v2-borradores.sql)
 --
 -- Ya debe estar aplicado antes: esquema.sql y las actualizaciones 2.1, final, seguridad, detalle de productos,
 -- receta-ia y v2-productos (en tu base de datos real ya lo están).
 -- ============================================================================
 
 
--- ═════════════════════════ Parte 1 de 10 · Reportar y bloquear ═════════════════════════
+-- ═════════════════════════ Parte 1 de 11 · Reportar y bloquear ═════════════════════════
 
 -- ============================================================================
 -- Mercaboot · versión 2 · reportar y bloquear
@@ -297,7 +298,7 @@ revoke all on function public._linea_limpia(text, integer), public._bloqueo_entr
 grant execute on function public.bloquear_usuario(uuid), public.desbloquear_usuario(uuid), public.mis_bloqueos(),
   public.reportar(text, text, text, text) to authenticated;
 
--- ═════════════════════════ Parte 2 de 10 · Reportar las recetas que escribe la IA ═════════════════════════
+-- ═════════════════════════ Parte 2 de 11 · Reportar las recetas que escribe la IA ═════════════════════════
 
 -- ============================================================================
 -- Mercaboot · versión 2 · reportar las recetas que escribe la IA
@@ -373,7 +374,7 @@ end $$;
 revoke all on function public.reportar_receta_ia(text, text, text, text, text) from public, anon, authenticated;
 grant execute on function public.reportar_receta_ia(text, text, text, text, text) to authenticated;
 
--- ═════════════════════════ Parte 3 de 10 · Códigos de barras compartidos ═════════════════════════
+-- ═════════════════════════ Parte 3 de 11 · Códigos de barras compartidos ═════════════════════════
 
 -- ============================================================================
 -- Mercaboot · versión 2 · códigos de barras
@@ -470,7 +471,7 @@ revoke all on function public._linea_limpia(text, integer), public.codigo_barras
 grant execute on function public.codigo_barras_buscar(text) to authenticated;
 grant execute on function public.codigo_barras_guardar(text, text, text, text, text) to authenticated;
 
--- ═════════════════════════ Parte 4 de 10 · Boti: lo que la gente busca y no encuentra ═════════════════════════
+-- ═════════════════════════ Parte 4 de 11 · Boti: lo que la gente busca y no encuentra ═════════════════════════
 
 -- ============================================================================
 -- Mercaboot · versión 2 · Boti con más funciones
@@ -542,7 +543,7 @@ revoke all on function public._texto_simple(text), public.registrar_busqueda_sin
 grant execute on function public.registrar_busqueda_sin_resultado(text) to authenticated;
 grant execute on function public.busquedas_sin_resultado_semana() to authenticated;
 
--- ═════════════════════════ Parte 5 de 10 · Avisos al teléfono y alertas de productos ═════════════════════════
+-- ═════════════════════════ Parte 5 de 11 · Avisos al teléfono y alertas de productos ═════════════════════════
 
 -- ============================================================================
 -- Mercaboot · versión 2 · Avisos al teléfono (notificaciones)
@@ -921,7 +922,7 @@ revoke all on function public._texto_simple(text), public._alerta_coincide(text,
 grant execute on function public.crear_alerta_producto(text) to authenticated;
 grant execute on function public.quitar_alerta_producto(text) to authenticated;
 
--- ═════════════════════════ Parte 6 de 10 · Pagos: link de tarjeta y link por pedido ═════════════════════════
+-- ═════════════════════════ Parte 6 de 11 · Pagos: link de tarjeta y link por pedido ═════════════════════════
 
 -- ============================================================================
 -- Mercaboot · versión 2 · pagar con tarjeta usando el link de pago del propio negocio
@@ -1042,7 +1043,7 @@ revoke all on function public._sincronizar_tarjeta(), public.link_pago_pedido(uu
   from public, anon, authenticated;
 grant execute on function public.link_pago_pedido(uuid), public.poner_link_pedido(uuid, text), public.mi_link_pedido(uuid) to authenticated;
 
--- ═════════════════════════ Parte 7 de 10 · Eliminar mi cuenta ═════════════════════════
+-- ═════════════════════════ Parte 7 de 11 · Eliminar mi cuenta ═════════════════════════
 
 -- ============================================================================
 -- Mercaboot · versión 2 · eliminar mi cuenta
@@ -1119,7 +1120,7 @@ end $$;
 revoke all on function public.borrar_mi_cuenta(text) from public, anon, authenticated;
 grant execute on function public.borrar_mi_cuenta(text) to authenticated;
 
--- ═════════════════════════ Parte 8 de 10 · Entrar con Google (el perfil usa el nombre de Google) ═════════════════════════
+-- ═════════════════════════ Parte 8 de 11 · Entrar con Google (el perfil usa el nombre de Google) ═════════════════════════
 
 -- Mercaboot · versión 2 · Entrar con Google
 -- Autor: José David Pérez Miguel
@@ -1146,7 +1147,7 @@ begin
   return new;
 end $$;
 
--- ═════════════════════════ Parte 9 de 10 · Endurecer la base de datos (revisión de seguridad) ═════════════════════════
+-- ═════════════════════════ Parte 9 de 11 · Endurecer la base de datos (revisión de seguridad) ═════════════════════════
 
 -- Mercaboot · versión 2 · Endurecer la base de datos (revisión de seguridad de diciembre de 2026)
 -- Autor: José David Pérez Miguel
@@ -1156,7 +1157,7 @@ end $$;
 
 alter function public.lista_de_textos_cortos(text[], integer, integer) set search_path = public, pg_temp;
 
--- ═════════════════════════ Parte 10 de 10 · Pedido por producto: si falta algo, el cliente decide ═════════════════════════
+-- ═════════════════════════ Parte 10 de 11 · Pedido por producto: si falta algo, el cliente decide ═════════════════════════
 
 -- ============================================================================
 -- Mercaboot · versión 2 · pedido por producto, con permiso del cliente
@@ -1878,6 +1879,90 @@ revoke all on function public.pedido_guarda_revision(), public._cambios_de_propu
 grant execute on function public.pedido_proponer_cambios(uuid, jsonb, boolean) to authenticated;
 grant execute on function public.pedido_responder_cambios(uuid, text) to authenticated;
 grant execute on function public.crear_pedido(text, jsonb, text, text, text, text, text) to authenticated;
+
+-- ═════════════════════════ Parte 11 de 11 · Productos en borrador: solo el dueño los ve hasta que los publica ═════════════════════════
+
+-- ============================================================================
+-- Mercaboot · versión 2 · productos en borrador
+-- Autor: José David Pérez Miguel
+--
+-- La idea: el comerciante arma un producto que todavía no está listo (sin foto, sin precio, sin saber si lo va a vender) y
+-- NO quiere que sus clientes lo vean a medias. Lo guarda como «borrador» y lo publica cuando quiera.
+--
+-- Lo que hace:
+--   1) productos.borrador (por omisión «false»): los productos que ya existen quedan publicados, nada cambia para nadie.
+--   2) Regla de lectura: un borrador SOLO lo ve el dueño del negocio. A cualquier otra persona la base de datos no se lo
+--      entrega (ni en las consultas ni en los avisos en vivo): no basta con esconderlo en la pantalla.
+--   3) Un borrador no se puede pedir: aunque alguien conozca su identificador, no puede entrar a un pedido (ni como producto
+--      ni como «cámbialo por…»).
+--   4) Un producto ya publicado no vuelve a ser borrador (quien lo tenía en el carrito o en un pedido no lo vería cambiar
+--      a medias). Para ocultarlo un rato se marca «Agotado».
+--
+-- Solo AGREGA: no borra datos ni quita nada. Las apps anteriores (que no conocen los borradores) siguen funcionando: ven los
+-- productos publicados igual que antes. Se puede correr varias veces sin problema.
+-- ============================================================================
+
+-- ───────────────────────────── 1. LA COLUMNA ─────────────────────────
+
+alter table public.productos add column if not exists borrador boolean not null default false;
+
+-- El dueño la pone al agregar un producto y la cambia al publicarlo (los permisos de la tabla son por columna).
+grant insert (borrador) on public.productos to authenticated;
+grant update (borrador) on public.productos to authenticated;
+
+-- ───────────────────────────── 2. SOLO EL DUEÑO VE SUS BORRADORES ────
+
+-- Una regla «restrictiva» se suma a la que ya había («todos ven los productos»): ahora un producto lo ve cualquiera
+-- SI no es borrador, o si el negocio es suyo. Así no hace falta quitar ni cambiar la regla anterior.
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'productos' and policyname = 'productos_sin_borradores'
+  ) then
+    create policy productos_sin_borradores on public.productos
+      as restrictive for select to authenticated
+      using (
+        not borrador
+        or exists (select 1 from public.negocios n where n.id = negocio_id and n.dueno_id = (select auth.uid()))
+      );
+  end if;
+end $$;
+
+-- ───────────────────────────── 3. UN BORRADOR NO SE PIDE ─────────────
+
+-- El pedido lo arma una función que lee los productos con todos los permisos, así que la regla anterior no la alcanza:
+-- el candado va en las líneas del pedido (cubre apartar, repetir un pedido y «cámbialo por otro»).
+create or replace function public.mercaboot_sin_borradores_en_pedidos() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if exists (
+    select 1 from public.productos p
+    where p.borrador and p.id in (new.producto_id, new.propuesta_producto_id)
+  ) then
+    raise exception 'Ese producto todavía no está publicado.';
+  end if;
+  return new;
+end $$;
+
+create or replace trigger mercaboot_pedido_sin_borradores
+  before insert or update of producto_id, propuesta_producto_id on public.detalle_pedido
+  for each row execute function public.mercaboot_sin_borradores_en_pedidos();
+
+-- ───────────────────────────── 4. PUBLICAR ES DE UNA SOLA VÍA ────────
+
+create or replace function public.mercaboot_borrador_solo_publica() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if old.borrador = false and new.borrador = true then
+    raise exception 'Un producto ya publicado no vuelve a ser borrador. Márcalo como «Agotado» si quieres ocultarlo un rato.';
+  end if;
+  return new;
+end $$;
+
+create or replace trigger mercaboot_borrador_solo_publica
+  before update of borrador on public.productos
+  for each row execute function public.mercaboot_borrador_solo_publica();
 
 -- ═════════════════════════ Fin ═════════════════════════
 -- Le avisa a la API de Supabase que hay funciones nuevas (para que la app las vea al instante).

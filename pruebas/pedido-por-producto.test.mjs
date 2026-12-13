@@ -299,7 +299,8 @@ test('la base de datos cuida lo importante', () => {
 test('el SQL único de la versión 2 trae esta parte', () => {
   assert.ok(SQL_TODO.includes('create or replace function public.pedido_proponer_cambios'), 'falta en actualizacion-v2-todo.sql: corre node scripts/armar-sql-v2.cjs');
   assert.ok(SQL_TODO.includes('create or replace function public.pedido_responder_cambios'));
-  assert.ok(SQL_TODO.includes('Parte 10 de 10'));
+  // Es la parte 10 (las que se agreguen después, como los borradores, van a continuación)
+  assert.ok(/Parte 10 de \d+ · Pedido por producto/.test(SQL_TODO));
 });
 
 test('las pantallas usan lo nuevo', () => {
