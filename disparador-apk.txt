@@ -10,3 +10,4 @@ Compilación n.º 9 · Boti con 24 sonidos y 5 emociones nuevas según la pantal
 Compilación n.º 10 · Boti con 25 emociones y 44 sonidos que no se repiten, el juego solo se ofrece sin internet y en Perfil (versionCode 15)
 Compilación n.º 11 · Boti ya no se deforma (la boca se quedaba aplastada junto a los ojos después de un bostezo) y entrar con Google ya no termina en «No encontramos esa página»: ahora dice «Entrando…» y abre la app (versionCode 16)
 Compilación n.º 12 · Pedido por producto: el cliente elige qué hacer si algo falta, el comerciante revisa producto por producto y el cliente decide los cambios (versionCode 17)
+Compilación n.º 13 · Cartel nuevo para imprimir con Boti, a color o en blanco y negro, y vista previa en «Comparte tu negocio» (versionCode 18)

@@ -162,8 +162,12 @@ class Lienzo {
   readonly tamano: number;
   readonly modulos: boolean[][];
   readonly fijos: boolean[][];
+  readonly version: number;
+  readonly nivel: NivelQR;
 
-  constructor(readonly version: number, readonly nivel: NivelQR) {
+  constructor(version: number, nivel: NivelQR) {
+    this.version = version;
+    this.nivel = nivel;
     this.tamano = version * 4 + 17;
     this.modulos = Array.from({ length: this.tamano }, () => new Array<boolean>(this.tamano).fill(false));
     this.fijos = Array.from({ length: this.tamano }, () => new Array<boolean>(this.tamano).fill(false));

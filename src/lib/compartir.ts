@@ -1,9 +1,11 @@
-import { Linking, Share } from 'react-native';
+import { Linking, Platform, Share } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import { cartelHtml, enlaceDeNegocio, enlaceDeWhatsApp, mensajeParaCompartir, nombreDeArchivoCartel } from './enlaces';
+import { cartelHtml, type ModoCartel } from './cartel';
+import { enlaceDeNegocio, enlaceDeWhatsApp, mensajeParaCompartir, nombreDeArchivoCartel } from './enlaces';
+import { imprimirHtmlEnWeb } from './imprimirWeb';
 
 /**
  * Compartir un negocio: la hoja de «Compartir» del teléfono, WhatsApp, copiar el enlace y el cartel con QR (imprimir o PDF).
@@ -45,10 +47,14 @@ export async function compartirPorWhatsApp(n: NegocioParaCompartir): Promise<str
   }
 }
 
-/** Abre la pantalla de impresión del teléfono con el cartel (ahí también se puede «Guardar como PDF»). */
-export async function imprimirCartel(n: NegocioParaCompartir): Promise<string | null> {
+/**
+ * Abre la pantalla de impresión con el cartel (ahí también se puede «Guardar como PDF»), a color o en blanco y negro.
+ * En la web se imprime una página aparte con SOLO el cartel (`expo-print` en la web imprimiría la pantalla de la app).
+ */
+export async function imprimirCartel(n: NegocioParaCompartir, modo: ModoCartel = 'color'): Promise<string | null> {
   try {
-    await Print.printAsync({ html: cartelHtml(n) });
+    if (Platform.OS === 'web') return imprimirHtmlEnWeb(cartelHtml(n, modo));
+    await Print.printAsync({ html: cartelHtml(n, modo) });
     return null;
   } catch {
     return 'No pudimos abrir la impresión. Prueba con «Compartir cartel en PDF».';
@@ -56,9 +62,11 @@ export async function imprimirCartel(n: NegocioParaCompartir): Promise<string | 
 }
 
 /** Arma el cartel como PDF y abre la hoja de «Compartir» (WhatsApp, correo, Drive, una imprenta…). */
-export async function compartirCartelPdf(n: NegocioParaCompartir): Promise<string | null> {
+export async function compartirCartelPdf(n: NegocioParaCompartir, modo: ModoCartel = 'color'): Promise<string | null> {
   try {
-    const { uri } = await Print.printToFileAsync({ html: cartelHtml(n), width: 612, height: 792 });
+    // En la web no hay archivo que compartir: se abre la impresión, donde se elige «Guardar como PDF»
+    if (Platform.OS === 'web') return imprimirHtmlEnWeb(cartelHtml(n, modo));
+    const { uri } = await Print.printToFileAsync({ html: cartelHtml(n, modo), width: 612, height: 792 });
     let archivo = uri;
     try {
       // Con un nombre claro (Cartel-Mercaboot-mi-tienda.pdf) en vez del que le pone el sistema
