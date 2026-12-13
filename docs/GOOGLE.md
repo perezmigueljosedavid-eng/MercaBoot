@@ -5,18 +5,20 @@
 
 Autor: José David Pérez Miguel
 
-> **Estado al 12 de diciembre de 2026:** los pasos 1, 3 y 4 de abajo **ya están hechos** para el proyecto actual, y el paso 2 también,
-> **menos el punto 2.6 (publicar la app)**, que sigue pendiente.
-> - Google Cloud: proyecto **Mercaboot**, pantalla de consentimiento **Externa** y llave «Mercaboot web» (tipo Aplicación web) con la
->   dirección de regreso de Supabase.
+> **Estado al 12 de diciembre de 2026:** los 4 pasos de abajo **ya están hechos** para el proyecto actual, incluida la publicación
+> de la app (el punto 2.6). Cualquier persona puede entrar con su cuenta de Google.
+> - Google Cloud: proyecto **Mercaboot**, pantalla de consentimiento **Externa** y **«En producción»**, con la información de la marca
+>   completa (página principal `https://perezmigueljosedavid-eng.github.io/MercaBoot/`, política de privacidad
+>   `https://perezmigueljosedavid-eng.github.io/mercaboot-legal/privacidad.html` y dominio autorizado `supabase.co`) y la llave
+>   «Mercaboot web» (tipo Aplicación web) con la dirección de regreso de Supabase.
 > - Supabase («MercaBoot»): Google **encendido** (`/auth/v1/settings` responde `google: true`), «Site URL» = la página publicada y
 >   las 3 direcciones de regreso permitidas (la web, `http://localhost:8081/` y `mercaboot://entrada-google`).
 > - El **secreto** de la llave vive solo en Supabase: no está en el código ni en GitHub.
-> - **Pendiente:** mientras la pantalla de consentimiento esté en «Prueba», solo entran las cuentas que agregues como usuarios de
->   prueba. Para que entre cualquier persona: Google Cloud → proyecto Mercaboot → Google Auth Platform → **Público** → **Publicar app**.
->   Si ese botón sale apagado, Google pide completar **Información de la marca** (por ejemplo, página principal
->   `https://perezmigueljosedavid-eng.github.io/MercaBoot/`, política de privacidad
->   `https://perezmigueljosedavid-eng.github.io/mercaboot-legal/privacidad.html` y el dominio autorizado `supabase.co`).
+> - **Android (APK n.º 11 en adelante):** al elegir la cuenta, Google regresa a la app con la dirección `mercaboot://entrada-google`. Esa
+>   dirección **no es una pantalla**: la lee el botón. Antes el enrutador de la app intentaba abrirla como pantalla y a los pocos
+>   segundos salía **«No encontramos esa página»** con una lupa verde. Ahora `src/app/+native-intent.ts` la ignora y el botón dice
+>   «Entrando…» mientras termina de entrar. Si todavía ves esa lupa verde después de elegir tu cuenta, tu teléfono tiene un APK
+>   anterior al n.º 11: instala el nuevo encima.
 >
 > Lo demás de esta guía queda por si algún día hay que repetirlo (por ejemplo, con otro proyecto de Supabase).
 
