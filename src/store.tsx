@@ -22,6 +22,7 @@ import type {
   Producto,
   Resena,
   Rol,
+  SiFalta,
   TipoAviso,
   TipoProducto,
 } from './data/tipos';
@@ -67,7 +68,7 @@ import { ELIMINAR_NO_DISPONIBLE, PALABRA_DE_CONFIRMACION, confirmacionValida } f
 import { guardarFoto, quitarFoto, vaciarFotos } from './lib/fotos';
 import { sinHorario, semanaValida, textoHorario } from './lib/horario';
 import { MAX_LINK } from './lib/pagos';
-import { avisoDeCambio, cantidadTexto, disponibleParaPedir, esActivo, pasoCantidad, redondear, totales } from './lib/pedidos';
+import { avisoDeCambio, cantidadTexto, disponibleParaPedir, esActivo, pasoCantidad, redondear, totales, type CambioParaEnviar } from './lib/pedidos';
 import { trocear, type CambioDeProducto } from './lib/precios';
 import { olvidarBloqueos } from './lib/seguridad';
 import { pedirSesionDeGoogle } from './lib/google';
@@ -176,6 +177,21 @@ export interface DatosPedido {
   direccion?: string;
   pago: PagoPedido;
   nota?: string;
+  /** Qué hacer si al negocio le falta algún producto. Sin valor = «avísame». */
+  siFalta?: SiFalta;
+}
+
+/** Lo que el cliente decide cuando el negocio le cambia productos del pedido. */
+export type DecisionCambios = 'aceptar' | 'solo_disponible' | 'cancelar';
+
+/** Lo que pasó cuando el negocio mandó cambios de un pedido. */
+export interface ResultadoCambios {
+  /** `esperando_cliente`: el cliente decide · `aplicado`: se hizo solo porque el cliente ya lo había pedido · `cancelado`: ya no quedó nada o el cliente pidió cancelar todo. */
+  resultado: 'esperando_cliente' | 'aplicado' | 'cancelado';
+  /** Cuántos pedidos más llevan un producto que se acabó (el comerciante los revisa a continuación). */
+  otrosPedidos: number;
+  /** Cuántos productos se marcaron como agotados. */
+  marcados: number;
 }
 
 /** Lo que el cliente o el comerciante puede hacerle a un pedido (la base de datos revisa quién puede hacer qué). */
@@ -633,8 +649,15 @@ interface Ctx {
   crearPedido: (d: DatosPedido) => Promise<{ error: string } | { pedido: Pedido }>;
   /** Cambia un pedido (aceptar, cancelar, avisar un pago…). Devuelve el motivo si no se pudo. */
   accionPedido: (pedidoId: string, accion: AccionPedido, texto?: string) => Promise<string | null>;
-  /** Lo que lleva un pedido, con los nombres y precios de cuando se apartó. `null` si no se pudo leer. */
-  lineasDe: (pedidoId: string) => Promise<LineaPedido[] | null>;
+  /**
+   * (comerciante) Revisa el pedido producto por producto: lo que ya no hay, lo que solo hay en parte y lo que se cambia por otro.
+   * `marcarAgotado` pone en «Agotado» lo que ya no hay para que nadie más lo pida.
+   */
+  proponerCambios: (pedidoId: string, cambios: CambioParaEnviar[], marcarAgotado: boolean) => Promise<{ error: string } | ResultadoCambios>;
+  /** (cliente) Decide los cambios que le mandó el negocio. Devuelve el motivo si no se pudo. */
+  responderCambios: (pedidoId: string, decision: DecisionCambios) => Promise<string | null>;
+  /** Lo que lleva un pedido, con los nombres y precios de cuando se apartó (y lo que el negocio propone cambiar). `null` si no se pudo leer. */
+  lineasDe: (pedidoId: string, version?: number) => Promise<LineaPedido[] | null>;
   /** Datos para pagar por transferencia: solo los recibe el cliente de ese pedido, cuando el negocio ya lo aceptó. */
   datosPagoDe: (pedidoId: string) => Promise<string | null>;
   /** El comerciante lee sus datos para recibir transferencias (`null` si no se pudieron leer). */
@@ -694,8 +717,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const ultimaSesion = useRef<Session | null>(null);
   const [carro, setCarro] = useState<CarritoGuardado | null>(null);
   const carroRef = useRef<CarritoGuardado | null>(null);
-  /** Lo que lleva cada pedido no cambia nunca, así que se guarda en memoria después de leerlo. */
-  const lineasGuardadas = useRef(new Map<string, LineaPedido[]>());
+  /** Lo que lleva cada pedido se guarda en memoria después de leerlo; vale mientras el pedido no cambie (`v` es su última actualización). */
+  const lineasGuardadas = useRef(new Map<string, { v: number; lineas: LineaPedido[] }>());
   /** Pedidos que esta persona acaba de cambiar ella misma (para no avisarle de lo que ya sabe). */
   const propias = useRef(new Map<string, number>());
   /** Última vez que se pidió soltar los pedidos que se pasaron de tiempo. */
@@ -2102,6 +2125,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         p_direccion: direccion || null,
         p_pago: d.pago,
         p_nota: (d.nota ?? '').trim() || null,
+        p_si_falta: d.siFalta ?? 'avisame',
       });
       if (error) {
         refrescar(); // por si cambiaron las existencias
@@ -2136,16 +2160,69 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [refrescar],
   );
 
-  const lineasDe = useCallback<Ctx['lineasDe']>(async (pedidoId) => {
+  /** Los cambios que el negocio manda de un pedido; los números y el estado los decide la base de datos. */
+  const proponerCambios = useCallback<Ctx['proponerCambios']>(
+    async (pedidoId, cambios, marcarAgotado) => {
+      if (!uidRef.current) return { error: 'No hay una sesión activa.' };
+      propias.current.set(pedidoId, Date.now());
+      const { data, error } = await supabase.rpc('pedido_proponer_cambios', {
+        p_pedido: pedidoId,
+        p_cambios: cambios.map((c) => ({
+          linea: c.linea,
+          tipo: c.tipo,
+          ...(c.cantidad != null ? { cantidad: redondear(c.cantidad) } : {}),
+          ...(c.productoId ? { producto_id: c.productoId } : {}),
+        })),
+        p_marcar_agotado: marcarAgotado,
+      });
+      propias.current.set(pedidoId, Date.now());
+      if (error) {
+        refrescar(); // quizá el pedido ya cambió (el cliente lo canceló, venció…)
+        return { error: textoError(error) };
+      }
+      const r = (data ?? {}) as { resultado?: string; otros_pedidos?: number; marcados?: number; pedido?: FilaPedido };
+      if (r.pedido) dispatch({ t: 'ped', p: pedidoDeFila(r.pedido) });
+      refrescar(); // trae el aviso del chat, las existencias y lo que quedó agotado
+      avisarAlOtro('pedido', pedidoId); // el cliente se entera en su teléfono
+      return {
+        resultado: r.resultado === 'aplicado' || r.resultado === 'cancelado' ? r.resultado : 'esperando_cliente',
+        otrosPedidos: r.otros_pedidos ?? 0,
+        marcados: r.marcados ?? 0,
+      };
+    },
+    [refrescar],
+  );
+
+  const responderCambios = useCallback<Ctx['responderCambios']>(
+    async (pedidoId, decision) => {
+      if (!uidRef.current) return 'No hay una sesión activa.';
+      propias.current.set(pedidoId, Date.now());
+      const { data, error } = await supabase.rpc('pedido_responder_cambios', { p_pedido: pedidoId, p_decision: decision });
+      propias.current.set(pedidoId, Date.now());
+      if (error) {
+        refrescar(); // quizá ya se acabó el tiempo y el pedido se canceló
+        return textoError(error);
+      }
+      dispatch({ t: 'ped', p: pedidoDeFila(data as FilaPedido) });
+      refrescar();
+      avisarAlOtro('pedido', pedidoId); // el negocio se entera de lo que decidiste
+      return null;
+    },
+    [refrescar],
+  );
+
+  const lineasDe = useCallback<Ctx['lineasDe']>(async (pedidoId, versionDelPedido) => {
+    // `version` = la última actualización del pedido: si cambió (el negocio ajustó productos), las líneas guardadas ya no valen
+    const version = versionDelPedido ?? baseRef.current.pedidos.find((x) => x.id === pedidoId)?.actualizado ?? 0;
     const guardadas = lineasGuardadas.current.get(pedidoId);
-    if (guardadas) return guardadas;
+    if (guardadas && guardadas.v === version) return guardadas.lineas;
     const { data, error } = await supabase.from('detalle_pedido').select('*').eq('pedido_id', pedidoId).order('nombre', { ascending: true });
     if (error) {
       if (esErrorDeRed(error)) setEstadoRed('sin-internet');
       return null;
     }
     const lineas = ((data ?? []) as FilaDetalle[]).map(lineaDeFila);
-    if (lineas.length > 0) lineasGuardadas.current.set(pedidoId, lineas);
+    if (lineas.length > 0) lineasGuardadas.current.set(pedidoId, { v: version, lineas });
     return lineas;
   }, []);
 
@@ -2324,6 +2401,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       vaciarCarrito,
       crearPedido,
       accionPedido,
+      proponerCambios,
+      responderCambios,
       lineasDe,
       datosPagoDe,
       leerDatosPago,
@@ -2341,7 +2420,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       entrar, entrarConGoogle, terminarEntradaGoogle, salir, cambiarModo, comprobarReclamo, abrirNegocio, soltarNegocio, eliminarCuenta, recuperarPassword, restablecerPassword, actualizarCuenta,
       cambiarPassword, actualizarNegocio, toggleFavorito, agregarProducto, editarProducto, eliminarProducto, setDisponible, actualizarProductosLote, agregarProductosLote, guardarHorario, publicarAviso, quitarAviso, agregarResena, borrarResena, mensajesDe,
       observarChat, enviarComoCliente, enviarComoNegocio, marcarLeida, carrito, agregarAlCarrito, ponerCantidad, quitarDelCarrito, vaciarCarrito,
-      crearPedido, accionPedido, lineasDe, datosPagoDe, leerDatosPago, guardarDatosPago, linkPagoDe, leerLinkPago, guardarLinkPago, ponerLinkPedido, miLinkPedido, marcarFrecuente, quitarFrecuente,
+      crearPedido, accionPedido, proponerCambios, responderCambios, lineasDe, datosPagoDe, leerDatosPago, guardarDatosPago, linkPagoDe, leerLinkPago, guardarLinkPago, ponerLinkPedido, miLinkPedido, marcarFrecuente, quitarFrecuente,
     ],
   );
 

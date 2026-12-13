@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import type { EntregaPedido, PagoPedido } from '../data/tipos';
-import { cantidadTexto, dinero, disponibleParaPedir, importeLinea, minutosEnPalabras, pasoCantidad, totales } from '../lib/pedidos';
+import type { EntregaPedido, PagoPedido, SiFalta } from '../data/tipos';
+import { cantidadTexto, dinero, disponibleParaPedir, importeLinea, minutosEnPalabras, OPCIONES_SI_FALTA, pasoCantidad, TEXTO_APARTADO_HASTA_CONFIRMAR, totales } from '../lib/pedidos';
 import { useBoti } from '../lib/boti';
 import { useStore } from '../store';
 import { textoPrecio } from '../ui/bits';
@@ -21,6 +21,8 @@ export default function Carrito() {
   const { decir } = useBoti();
   const [entregaElegida, setEntrega] = useState<EntregaPedido>('recoger');
   const [pagoElegido, setPago] = useState<PagoPedido>('en_persona');
+  /** Qué hacer si al negocio le falta algo: se elige una sola vez, aquí. */
+  const [siFalta, setSiFalta] = useState<SiFalta>('avisame');
   const [direccion, setDireccion] = useState('');
   const [nota, setNota] = useState('');
   const [error, setError] = useState('');
@@ -87,7 +89,7 @@ export default function Carrito() {
     if (entrega === 'domicilio' && !direccion.trim()) return setError('Escribe a dónde lo llevamos.');
     setError('');
     setEnviando(true);
-    const r = await crearPedido({ entrega, direccion, pago, nota });
+    const r = await crearPedido({ entrega, direccion, pago, nota, siFalta });
     setEnviando(false);
     if ('error' in r) return setError(r.error);
     decir('¡Pedido enviado! Te aviso cuando el negocio lo acepte.', { pose: 'fiesta', emocion: 'celebra', ms: 6000 });
@@ -320,6 +322,20 @@ export default function Carrito() {
           ) : null}
         </Card>
 
+        <Card style={{ gap: 12, padding: 16 }}>
+          <T size={16} weight={700}>
+            ¿Y si falta algo?
+          </T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {OPCIONES_SI_FALTA.map((o) => (
+              <Chip key={o.id} label={o.titulo} tone="green" marca h={44} active={siFalta === o.id} onPress={() => setSiFalta(o.id)} />
+            ))}
+          </View>
+          <T size={12.5} lh={1.45} color={C.muted}>
+            {OPCIONES_SI_FALTA.find((o) => o.id === siFalta)?.detalle} Solo pagas lo que sí recibes.
+          </T>
+        </Card>
+
         <Field
           label="Nota para el negocio (opcional)"
           placeholder="Ej. Sin hueso, por favor"
@@ -347,7 +363,7 @@ export default function Carrito() {
             Cómo funciona el apartado
           </T>
           <T size={12} lh={1.45} color={C.greenDark}>
-            {`Apartamos tus productos por ${tiempo}: nadie más puede pedir esas existencias mientras tanto. El negocio tiene que aceptar tu pedido; si no responde o no lo recoges a tiempo, se libera solo para que otra persona lo compre. Si dejas pedidos sin recoger, el negocio puede pedirte pagar por adelantado.`}
+            {`Apartamos tus productos por ${tiempo}: nadie más puede pedir esas existencias mientras tanto. El negocio tiene que aceptar tu pedido; si no responde o no lo recoges a tiempo, se libera solo para que otra persona lo compre. ${TEXTO_APARTADO_HASTA_CONFIRMAR} Si dejas pedidos sin recoger, el negocio puede pedirte pagar por adelantado.`}
           </T>
         </Card>
 

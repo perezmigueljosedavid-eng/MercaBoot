@@ -1,5 +1,6 @@
 import type {
   Aviso,
+  CambioPedido,
   CategoriaProducto,
   ClienteFrecuente,
   Conversacion,
@@ -13,10 +14,13 @@ import type {
   PagoPedido,
   Pedido,
   Producto,
+  PropuestaLinea,
   Resena,
+  SiFalta,
   TipoAviso,
   TipoMensaje,
   TipoProducto,
+  TipoPropuesta,
 } from '../data/tipos';
 import { leerSemana } from './horario';
 
@@ -189,6 +193,12 @@ export interface FilaPedido {
   total: number | string;
   beneficio: string | null;
   vence_en: string | null;
+  /** Estas columnas llegan con la actualización «pedido por producto»; una base sin ella no las trae. */
+  si_falta?: string | null;
+  revision?: string | null;
+  revisiones?: number | null;
+  total_antes?: number | string | null;
+  cambios?: unknown;
   creado: string;
   actualizado: string;
 }
@@ -202,6 +212,12 @@ export interface FilaDetalle {
   precio: number | string;
   cantidad: number | string;
   importe: number | string;
+  propuesta?: string | null;
+  propuesta_cantidad?: number | string | null;
+  propuesta_producto_id?: string | null;
+  propuesta_nombre?: string | null;
+  propuesta_unidad?: string | null;
+  propuesta_precio?: number | string | null;
 }
 
 export interface FilaFrecuente {
@@ -362,9 +378,42 @@ export const pedidoDeFila = (f: FilaPedido): Pedido => ({
   total: num(f.total) ?? 0,
   beneficio: txt(f.beneficio),
   venceEn: f.vence_en ? ms(f.vence_en) : undefined,
+  siFalta: siFaltaDe(f.si_falta),
+  revision: f.revision === 'espera_cliente' ? 'espera_cliente' : 'ninguna',
+  revisiones: f.revisiones ?? 0,
+  totalAntes: num(f.total_antes),
+  cambios: cambiosDe(f.cambios),
   creado: ms(f.creado),
   actualizado: ms(f.actualizado),
 });
+
+const TIPOS_PROPUESTA: TipoPropuesta[] = ['sin_existencia', 'parcial', 'cambio'];
+
+/** Lo que dice la base de datos sobre qué hacer si falta algo; lo que no se entiende vale «avísame». */
+export const siFaltaDe = (v: unknown): SiFalta => (v === 'parecido' || v === 'quitar' || v === 'cancelar' ? v : 'avisame');
+
+/** Historial de cambios de un pedido, tal como lo guarda la base de datos (`pedidos.cambios`). */
+export function cambiosDe(v: unknown): CambioPedido[] {
+  if (!Array.isArray(v)) return [];
+  const out: CambioPedido[] = [];
+  for (const x of v) {
+    if (!x || typeof x !== 'object') continue;
+    const o = x as Record<string, unknown>;
+    if (!TIPOS_PROPUESTA.includes(o.tipo as TipoPropuesta) || typeof o.nombre !== 'string') continue;
+    out.push({
+      tipo: o.tipo as TipoPropuesta,
+      nombre: o.nombre,
+      unidad: typeof o.unidad === 'string' ? o.unidad : '',
+      antes: num(o.antes as number | string | null) ?? 0,
+      despues: num(o.despues as number | string | null),
+      porNombre: txt(typeof o.por_nombre === 'string' ? o.por_nombre : null),
+      porUnidad: txt(typeof o.por_unidad === 'string' ? o.por_unidad : null),
+      porCantidad: num(o.por_cantidad as number | string | null),
+      porPrecio: num(o.por_precio as number | string | null),
+    });
+  }
+  return out;
+}
 
 export const lineaDeFila = (f: FilaDetalle): LineaPedido => ({
   id: f.id,
@@ -375,7 +424,31 @@ export const lineaDeFila = (f: FilaDetalle): LineaPedido => ({
   precio: num(f.precio) ?? 0,
   cantidad: num(f.cantidad) ?? 0,
   importe: num(f.importe) ?? 0,
+  propuesta: propuestaDeFila(f),
 });
+
+/** La propuesta del negocio para una línea, si hay (y si está completa). */
+function propuestaDeFila(f: FilaDetalle): PropuestaLinea | undefined {
+  if (f.propuesta === 'sin_existencia') return { tipo: 'sin_existencia' };
+  if (f.propuesta === 'parcial') {
+    const cantidad = num(f.propuesta_cantidad);
+    return cantidad == null ? undefined : { tipo: 'parcial', cantidad };
+  }
+  if (f.propuesta === 'cambio') {
+    const cantidad = num(f.propuesta_cantidad);
+    const precio = num(f.propuesta_precio);
+    if (cantidad == null || precio == null || !f.propuesta_nombre) return undefined;
+    return {
+      tipo: 'cambio',
+      cantidad,
+      productoId: f.propuesta_producto_id ?? undefined,
+      nombre: f.propuesta_nombre,
+      unidad: f.propuesta_unidad ?? '',
+      precio,
+    };
+  }
+  return undefined;
+}
 
 export const frecuenteDeFila = (f: FilaFrecuente): ClienteFrecuente => ({
   id: f.id,

@@ -4,13 +4,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import type { LineaPedido, Pedido } from '../../data/tipos';
 import { abrirMapas, abrirTelefono } from '../../lib/geo';
 import { esReferenciaDeTarjeta, montoParaCopiar, normalizarLinkDePago, referenciaDeTarjeta, sitioDeLink, TEXTO_SOLO_TARJETA } from '../../lib/pagos';
-import { cantidadConUnidad, dinero, esActivo, etiquetaEstado, textoPago } from '../../lib/pedidos';
-import { OTRO_NEGOCIO, useStore, type AccionPedido } from '../../store';
+import { cantidadConUnidad, decisionDePropuesta, dinero, esActivo, esperaAlCliente, etiquetaEstado, sePuedeRevisar, textoPago, textoPropuesta, textoSiFalta, totalesDeRevision } from '../../lib/pedidos';
+import { OTRO_NEGOCIO, useStore, type AccionPedido, type DecisionCambios } from '../../store';
 import { horaCorta, haceCuanto } from '../../ui/bits';
 import { Confirmar } from '../../ui/Dialogo';
 import { BackBtn, Btn, Card, Group, goBack, Screen, Tag } from '../../ui/kit';
 import { BotonCopiar, PagoDelPedido, useCopiado } from '../../ui/Pagar';
 import { Contador, EstadoTag, PedirTexto } from '../../ui/pedidos';
+import { CambiosDelCliente, HistorialCambios, RevisionNegocio } from '../../ui/RevisionPedido';
 import { T } from '../../ui/T';
 import { C, TONO } from '../../ui/theme';
 
@@ -26,6 +27,11 @@ interface FormasDePago {
 function explicacion(p: Pedido, rol: Rol, negocio: string, formas: FormasDePago): string {
   const hasta = p.venceEn ? horaCorta(p.venceEn) : '';
   const domicilio = p.entrega === 'domicilio';
+  if (esperaAlCliente(p)) {
+    return rol === 'cliente'
+      ? `«${negocio}» cambió productos de tu pedido. Revisa los cambios y decide${hasta ? ` antes de las ${hasta}` : ''}: si no respondes, se cancela y se liberan tus productos.`
+      : `Le mandaste cambios a ${p.clienteNombre}. Esperando que decida${hasta ? ` (hasta las ${hasta})` : ''}; mientras tanto el pedido no avanza. Si no responde, se cancela y no cuenta como ausencia.`;
+  }
   if (rol === 'cliente') {
     switch (p.estado) {
       case 'pendiente':
@@ -71,7 +77,7 @@ function explicacion(p: Pedido, rol: Rol, negocio: string, formas: FormasDePago)
 
 export default function DetallePedido() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { s, cuenta, accionPedido, lineasDe, datosPagoDe, linkPagoDe, ponerLinkPedido, miLinkPedido, enviarComoNegocio, agregarAlCarrito, avisar } = useStore();
+  const { s, cuenta, accionPedido, proponerCambios, responderCambios, lineasDe, datosPagoDe, linkPagoDe, ponerLinkPedido, miLinkPedido, enviarComoNegocio, agregarAlCarrito, avisar } = useStore();
   const p = s.pedidos.find((x) => x.id === id);
   const negocio = p ? s.negocios.find((n) => n.id === p.negocioId) : undefined;
   const [lineas, setLineas] = useState<LineaPedido[] | null>(null);
@@ -89,20 +95,26 @@ export default function DetallePedido() {
   const { copiado, copiar } = useCopiado();
   /** «Pedir otra vez» chocó con un carrito de otra tienda: se pregunta si se vacía. */
   const [otroCarrito, setOtroCarrito] = useState(false);
+  /** (comerciante) Está revisando el pedido producto por producto. */
+  const [revisando, setRevisando] = useState(false);
+  /** (comerciante) Después de mandar cambios: cuántos otros pedidos llevan lo que se acabó. */
+  const [otrosConLoAgotado, setOtrosConLoAgotado] = useState(0);
 
   const estadoActual = p?.estado;
-  const necesitaDatos = !!p && !!cuenta && p.clienteId === cuenta.id && p.pago === 'transferencia' && (estadoActual === 'aceptado' || estadoActual === 'listo');
+  const necesitaDatos = !!p && !!cuenta && p.clienteId === cuenta.id && p.pago === 'transferencia' && (estadoActual === 'aceptado' || estadoActual === 'listo') && p.revision !== 'espera_cliente';
 
+  // Si el negocio ajusta los productos, el pedido «cambia» (nueva `actualizado`) y se vuelven a leer las líneas.
+  const versionDelPedido = p?.actualizado;
   useEffect(() => {
     if (!id) return;
     let vivo = true;
-    lineasDe(id).then((l) => {
+    lineasDe(id, versionDelPedido).then((l) => {
       if (vivo) setLineas(l);
     });
     return () => {
       vivo = false;
     };
-  }, [id, lineasDe]);
+  }, [id, versionDelPedido, lineasDe]);
 
   useEffect(() => {
     if (!id || !necesitaDatos) return;
@@ -118,7 +130,6 @@ export default function DetallePedido() {
   // El link de pago con tarjeta solo existe si el negocio guardó uno; la base de datos solo se lo da al cliente de este pedido.
   // (Si el negocio manda un link nuevo, el pedido «cambia» y se vuelve a pedir.)
   const quiereLink = necesitaDatos && p?.pagoEstado !== 'confirmado';
-  const versionDelPedido = p?.actualizado;
   useEffect(() => {
     if (!id || !quiereLink) return;
     let vivo = true;
@@ -131,7 +142,7 @@ export default function DetallePedido() {
   }, [id, quiereLink, versionDelPedido, linkPagoDe]);
 
   // El comerciante ve si ya le puso un link de pago a este pedido.
-  const puedePonerLink = !!p && !!cuenta && p.clienteId !== cuenta.id && p.pago === 'transferencia' && (estadoActual === 'aceptado' || estadoActual === 'listo') && p.pagoEstado === 'por_pagar';
+  const puedePonerLink = !!p && !!cuenta && p.clienteId !== cuenta.id && p.pago === 'transferencia' && (estadoActual === 'aceptado' || estadoActual === 'listo') && p.pagoEstado === 'por_pagar' && p.revision !== 'espera_cliente';
   useEffect(() => {
     if (!id || !puedePonerLink) return;
     let vivo = true;
@@ -159,7 +170,7 @@ export default function DetallePedido() {
   const activo = esActivo(p);
   const conv = s.conversaciones.find((c) => c.negocioId === p.negocioId && c.clienteId === p.clienteId);
   const miTrato = rol === 'comerciante' ? s.frecuentes.find((f) => f.negocioId === p.negocioId && f.clienteId === p.clienteId) : undefined;
-  const estado = etiquetaEstado(p);
+  const estado = etiquetaEstado(p, rol);
   const volver = () => goBack(rol === 'cliente' ? '/cliente/pedidos' : '/comerciante/pedidos');
   const formas: FormasDePago = { tarjeta: !!link, transferencia: datos !== TEXTO_SOLO_TARJETA };
   // Si el negocio solo cobra con tarjeta, o el cliente ya abrió el link, el aviso de pago se manda como «Tarjeta · folio»
@@ -172,6 +183,35 @@ export default function DetallePedido() {
     const err = await accionPedido(p.id, accion, texto);
     setOcupado(false);
     if (err) setError(err);
+  }
+
+  /** (cliente) Decide los cambios que le mandó el negocio. */
+  async function decidir(d: DecisionCambios) {
+    if (!p || ocupado) return;
+    setError('');
+    setOcupado(true);
+    const err = await responderCambios(p.id, d);
+    setOcupado(false);
+    if (err) setError(err);
+  }
+
+  /** (comerciante) Manda los cambios del pedido; la base de datos decide si el cliente tiene que responder o si se aplican solos. */
+  async function enviarCambios(cambios: Parameters<typeof proponerCambios>[1], marcarAgotado: boolean) {
+    if (!p || ocupado) return;
+    setError('');
+    setOcupado(true);
+    const r = await proponerCambios(p.id, cambios, marcarAgotado);
+    setOcupado(false);
+    if ('error' in r) return setError(r.error);
+    setRevisando(false);
+    setOtrosConLoAgotado(r.otrosPedidos);
+    avisar(
+      r.resultado === 'esperando_cliente'
+        ? 'Listo: le mandamos los cambios a tu cliente para que decida.'
+        : r.resultado === 'aplicado'
+          ? 'Listo: se ajustó el pedido como el cliente lo había pedido.'
+          : 'El pedido se canceló.',
+    );
   }
 
   /** (comerciante) Guarda el link de pago de este pedido y le avisa al cliente con un mensaje normal del chat (así también le llega a su teléfono). */
@@ -249,8 +289,16 @@ export default function DetallePedido() {
     else if (conv) router.push(`/chat-cliente/${conv.id}`);
   };
 
-  const puedeCancelarCliente = rol === 'cliente' && activo && p.pagoEstado === 'por_pagar';
+  const enRevision = esperaAlCliente(p);
+  const puedeCancelarCliente = rol === 'cliente' && activo && p.pagoEstado === 'por_pagar' && !enRevision;
   const aceptadoOListo = p.estado === 'aceptado' || p.estado === 'listo';
+  const puedeRevisar = rol === 'comerciante' && sePuedeRevisar(p) && !!lineas && lineas.length > 0;
+  /** (comerciante) Tiene abierta la revisión de productos. */
+  const revisandoAhora = revisando && puedeRevisar;
+  /** (comerciante) Mientras decide el cliente o se revisan los productos, el pedido no avanza. */
+  const libre = !enRevision && !revisandoAhora;
+  const decisionesGuardadas = lineas ? Object.fromEntries(lineas.map((l) => [l.id, decisionDePropuesta(l.propuesta)])) : {};
+  const totalSiCambios = enRevision && lineas ? totalesDeRevision(lineas, decisionesGuardadas, p.descuentoPct).total : undefined;
 
   return (
     <Screen bottomInset contentStyle={{ paddingBottom: 28 }}>
@@ -259,7 +307,7 @@ export default function DetallePedido() {
         <T size={18} weight={700} style={{ flex: 1 }}>
           Pedido {p.codigo}
         </T>
-        <EstadoTag p={p} />
+        <EstadoTag p={p} quien={rol} />
       </View>
 
       <View style={{ gap: 14, paddingHorizontal: 20, paddingTop: 8 }}>
@@ -282,6 +330,19 @@ export default function DetallePedido() {
             </T>
           ) : null}
         </Card>
+
+        {/* el negocio cambió productos: el cliente decide */}
+        {rol === 'cliente' && enRevision ? <CambiosDelCliente pedido={p} lineas={lineas} negocio={nombreNegocio} ocupado={ocupado} onDecidir={(d) => void decidir(d)} /> : null}
+
+        {/* (comerciante) lo que se acabó también está en otros pedidos */}
+        {rol === 'comerciante' && otrosConLoAgotado > 0 ? (
+          <Card style={{ gap: 8, padding: 14, backgroundColor: C.amberTint, borderColor: C.amber }}>
+            <T size={14} weight={700} lh={1.35} color={C.amberDeep}>
+              {otrosConLoAgotado === 1 ? 'Ojo: hay 1 pedido más con un producto que se acabó.' : `Ojo: hay ${otrosConLoAgotado} pedidos más con un producto que se acabó.`}
+            </T>
+            <Btn label="Ver mis pedidos y revisarlos" variant="outline" h={44} r={12} size={14} onPress={() => router.push('/comerciante/pedidos')} />
+          </Card>
+        ) : null}
 
         {/* cómo pagar (solo el cliente, y solo cuando el negocio ya aceptó) */}
         {necesitaDatos && p.pagoEstado !== 'confirmado' ? (
@@ -310,29 +371,42 @@ export default function DetallePedido() {
             <T size={13} color={C.muted}>
               Cargando los productos…
             </T>
+          ) : revisandoAhora ? (
+            <RevisionNegocio pedido={p} lineas={lineas} productos={s.productos} ocupado={ocupado} error={error} onEnviar={(c, m) => void enviarCambios(c, m)} onCerrar={() => setRevisando(false)} />
           ) : (
             <Group>
-              {lineas.map((l) => (
-                <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 14 }}>
-                  <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
-                    <T size={15} weight={600}>
-                      {l.nombre}
-                    </T>
-                    <T size={12} color={C.muted}>
-                      {cantidadConUnidad(l.cantidad, l.unidad)} × {dinero(l.precio)}
+              {lineas.map((l) => {
+                const nota = textoPropuesta(l);
+                const quitada = l.propuesta?.tipo === 'sin_existencia';
+                return (
+                  <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 14 }}>
+                    <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
+                      <T size={15} weight={600} style={quitada ? { textDecorationLine: 'line-through', color: C.muted } : undefined}>
+                        {l.nombre}
+                      </T>
+                      <T size={12} color={C.muted}>
+                        {cantidadConUnidad(l.cantidad, l.unidad)} × {dinero(l.precio)}
+                      </T>
+                      {nota ? (
+                        <T size={12.5} weight={700} lh={1.35} color={quitada ? C.red : C.amberText}>
+                          {nota}
+                        </T>
+                      ) : null}
+                    </View>
+                    <T size={15} weight={700} color={quitada ? C.muted : C.ink}>
+                      {dinero(l.importe)}
                     </T>
                   </View>
-                  <T size={15} weight={700}>
-                    {dinero(l.importe)}
-                  </T>
-                </View>
-              ))}
+                );
+              })}
             </Group>
           )}
           <Card style={{ gap: 6, padding: 14 }}>
             <Renglon texto="Subtotal" valor={dinero(p.subtotal)} />
             {p.descuentoPct > 0 ? <Renglon texto={`⭐ Cliente frecuente (${p.descuentoPct}%)`} valor={`-${dinero(p.descuento)}`} color={C.greenDark} /> : null}
             <Renglon texto="Total" valor={dinero(p.total)} fuerte />
+            {totalSiCambios != null ? <Renglon texto="Total si se hacen los cambios" valor={dinero(totalSiCambios)} fuerte color={C.amberText} /> : null}
+            {!enRevision && p.totalAntes != null && p.totalAntes !== p.total ? <Renglon texto="Total al apartar" valor={dinero(p.totalAntes)} color={C.muted} /> : null}
             {p.beneficio && rol === 'cliente' ? (
               <T size={13} lh={1.4} color={C.amberText}>
                 🎁 Tu beneficio: {p.beneficio}
@@ -341,11 +415,14 @@ export default function DetallePedido() {
           </Card>
         </View>
 
+        {!revisandoAhora ? <HistorialCambios pedido={p} /> : null}
+
         {/* entrega y pago */}
         <Card style={{ gap: 8, padding: 16 }}>
           <Dato titulo={p.entrega === 'domicilio' ? 'A domicilio' : 'Para recoger'} texto={p.entrega === 'domicilio' ? (p.direccion ?? '') : negocio?.direccion ?? 'Usa «Cómo llegar» para ver el mapa.'} />
           <Dato titulo="Pago" texto={textoPago(p, rol, !!negocio?.aceptaTarjeta)} />
           {p.nota ? <Dato titulo="Nota" texto={p.nota} /> : null}
+          {activo ? <Dato titulo="Si falta algo" texto={textoSiFalta(p.siFalta, rol)} /> : null}
           {rol === 'comerciante' ? <Dato titulo="Cliente" texto={p.clienteNombre + (p.clienteTelefono ? ` · ${p.clienteTelefono}` : '')} /> : null}
           <Dato titulo="Hecho" texto={haceCuanto(p.creado)} />
           {!activo && p.motivo ? <Dato titulo="Motivo" texto={p.motivo} /> : null}
@@ -358,7 +435,7 @@ export default function DetallePedido() {
           </Tag>
         ) : null}
 
-        {error ? (
+        {error && !revisandoAhora ? (
           <T size={14} weight={600} color={C.red} accessibilityRole="alert">
             {error}
           </T>
@@ -372,7 +449,7 @@ export default function DetallePedido() {
             <Btn label="Escribir al negocio" variant="outline" onPress={verChat} />
             {p.entrega === 'recoger' && negocio ? <Btn label="Cómo llegar" variant="outline" onPress={() => abrirMapas(negocio)} /> : null}
             {puedeCancelarCliente ? <Btn label="Cancelar pedido" variant="danger" onPress={() => setConfirmar('cancelar-cliente')} /> : null}
-            {activo && !puedeCancelarCliente ? (
+            {activo && !puedeCancelarCliente && !enRevision ? (
               <T size={12} lh={1.4} color={C.muted}>
                 Como ya hay un pago registrado, para cancelar escríbele al negocio por el chat.
               </T>
@@ -381,13 +458,14 @@ export default function DetallePedido() {
         ) : (
           /* acciones del comerciante */
           <View style={{ gap: 10 }}>
-            {p.estado === 'pendiente' ? (
+            {p.estado === 'pendiente' && libre ? (
               <>
                 <Btn label={ocupado ? 'Un momento…' : 'Aceptar pedido'} onPress={ocupado ? undefined : () => hacer('aceptar')} />
+                {puedeRevisar ? <Btn label="Me falta algo: revisar productos" variant="outline" onPress={() => setRevisando(true)} /> : null}
                 <Btn label="Rechazar" variant="danger" onPress={() => setPedir('rechazar')} />
               </>
             ) : null}
-            {puedePonerLink ? (
+            {puedePonerLink && libre ? (
               <Card style={{ gap: 8, padding: 14 }}>
                 <T size={14} weight={700}>
                   ¿Cobras con tarjeta?
@@ -406,27 +484,28 @@ export default function DetallePedido() {
                 </View>
               </Card>
             ) : null}
-            {p.pago === 'transferencia' && aceptadoOListo && p.pagoEstado !== 'confirmado' ? (
+            {libre && p.pago === 'transferencia' && aceptadoOListo && p.pagoEstado !== 'confirmado' ? (
               <>
                 <Btn label={p.pagoEstado === 'reportado' ? 'Confirmar pago' : 'Ya me pagaron (confirmar pago)'} variant={p.pagoEstado === 'reportado' ? 'primary' : 'outline'} onPress={ocupado ? undefined : () => hacer('confirmar_pago')} />
                 {p.pagoEstado === 'reportado' ? <Btn label="No veo el pago" variant="outline" onPress={() => setPedir('no-veo-pago')} /> : null}
               </>
             ) : null}
-            {p.estado === 'aceptado' ? (
+            {libre && p.estado === 'aceptado' && puedeRevisar ? <Btn label="Me falta algo: revisar productos" variant="outline" onPress={() => setRevisando(true)} /> : null}
+            {libre && p.estado === 'aceptado' ? (
               <Btn
                 label={p.entrega === 'domicilio' ? 'Ya salió a domicilio' : 'Marcar listo para recoger'}
                 variant={p.pago === 'transferencia' && p.pagoEstado !== 'confirmado' ? 'outline' : 'primary'}
                 onPress={ocupado ? undefined : () => hacer('listo')}
               />
             ) : null}
-            {aceptadoOListo ? (
+            {libre && aceptadoOListo ? (
               <Btn label={p.entrega === 'domicilio' ? 'Marcar como entregado' : 'Marcar como entregado y cobrado'} variant={p.estado === 'listo' ? 'primary' : 'outline'} onPress={() => setConfirmar('completar')} />
             ) : null}
-            {activo && p.venceEn ? <Btn label="Dar 30 minutos más" variant="outline" onPress={ocupado ? undefined : () => hacer('extender')} /> : null}
+            {libre && activo && p.venceEn ? <Btn label="Dar 30 minutos más" variant="outline" onPress={ocupado ? undefined : () => hacer('extender')} /> : null}
             {conv ? <Btn label={`Chatear con ${p.clienteNombre.split(' ')[0]}`} variant="outline" onPress={verChat} /> : null}
             {p.clienteTelefono ? <Btn label="Llamar" variant="outline" onPress={() => abrirTelefono(p.clienteTelefono)} /> : null}
-            {aceptadoOListo ? <Btn label="No se presentó" variant="danger" onPress={() => setConfirmar('no-llego')} /> : null}
-            {activo && p.estado !== 'pendiente' ? <Btn label="Cancelar pedido" variant="danger" onPress={() => setPedir('cancelar-negocio')} /> : null}
+            {libre && aceptadoOListo ? <Btn label="No se presentó" variant="danger" onPress={() => setConfirmar('no-llego')} /> : null}
+            {!revisandoAhora && activo && (p.estado !== 'pendiente' || enRevision) ? <Btn label="Cancelar pedido" variant="danger" onPress={() => setPedir('cancelar-negocio')} /> : null}
             <Btn label={miTrato ? '⭐ Cambiar su trato de frecuente' : '⭐ Nombrar cliente frecuente'} variant="outline" onPress={() => router.push({ pathname: '/clientes', params: { cliente: p.clienteId } })} />
           </View>
         )}

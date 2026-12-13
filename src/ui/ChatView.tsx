@@ -118,8 +118,9 @@ function AvisoSistema({ m }: { m: Mensaje }) {
 
 /** La tarjeta que queda en el chat cuando alguien aparta un pedido; muestra cómo va en este momento. */
 function TarjetaPedido({ m, mio }: { m: Mensaje; mio: boolean }) {
-  const { s } = useStore();
+  const { s, cuenta } = useStore();
   const p = m.pedidoId ? s.pedidos.find((x) => x.id === m.pedidoId) : undefined;
+  const quien = p && cuenta ? (p.clienteId === cuenta.id ? 'cliente' : 'comerciante') : undefined;
   return (
     <Pressable
       accessibilityRole="button"
@@ -134,7 +135,7 @@ function TarjetaPedido({ m, mio }: { m: Mensaje; mio: boolean }) {
         </T>
         {p ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-            <EstadoTag p={p} />
+            <EstadoTag p={p} quien={quien} />
             <Contador p={p} compacto />
           </View>
         ) : null}
@@ -312,7 +313,7 @@ export function ChatView({ modo, id, showBack }: { modo: 'cliente' | 'comerciant
           <View style={{ flex: 1, gap: 2 }}>
             <T size={13} weight={700} color={C.greenDark} numberOfLines={1}>
               {activos.length === 1
-                ? `Pedido ${activos[0].codigo} · ${etiquetaEstado(activos[0]).label} · ${dinero(activos[0].total)}`
+                ? `Pedido ${activos[0].codigo} · ${etiquetaEstado(activos[0], activos[0].clienteId === cuenta?.id ? 'cliente' : 'comerciante').label} · ${dinero(activos[0].total)}`
                 : `${activos.length} pedidos activos`}
             </T>
             <Contador p={activos[0]} compacto />

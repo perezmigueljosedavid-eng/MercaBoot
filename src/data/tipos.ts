@@ -208,6 +208,39 @@ export type EstadoPedido = 'pendiente' | 'aceptado' | 'listo' | 'completado' | '
 export type EntregaPedido = 'recoger' | 'domicilio';
 export type PagoPedido = 'en_persona' | 'transferencia';
 export type EstadoPago = 'por_pagar' | 'reportado' | 'confirmado';
+/** Qué hacer si al negocio le falta algún producto del pedido (lo elige el cliente al apartar). */
+export type SiFalta = 'avisame' | 'parecido' | 'quitar' | 'cancelar';
+/** `espera_cliente` = el negocio cambió productos del pedido y falta que el cliente decida. */
+export type RevisionPedido = 'ninguna' | 'espera_cliente';
+export type TipoPropuesta = 'sin_existencia' | 'parcial' | 'cambio';
+
+/** Lo que el negocio propone para una línea mientras el cliente decide. */
+export interface PropuestaLinea {
+  tipo: TipoPropuesta;
+  /** `parcial`: cuánto sí hay. `cambio`: cuánto del producto nuevo. */
+  cantidad?: number;
+  /** Solo `cambio`: el producto con el que se cambia. */
+  productoId?: string;
+  nombre?: string;
+  unidad?: string;
+  precio?: number;
+}
+
+/** Un cambio que ya se hizo en un pedido (queda como historial para el cliente y el negocio). */
+export interface CambioPedido {
+  tipo: TipoPropuesta;
+  nombre: string;
+  unidad: string;
+  /** Cuánto se había pedido. */
+  antes: number;
+  /** `parcial`: cuánto quedó. */
+  despues?: number;
+  /** `cambio`: por qué producto se cambió y cuánto. */
+  porNombre?: string;
+  porUnidad?: string;
+  porCantidad?: number;
+  porPrecio?: number;
+}
 
 /** Un pedido apartado por un cliente en un negocio. */
 export interface Pedido {
@@ -236,6 +269,14 @@ export interface Pedido {
   beneficio?: string;
   /** Hasta cuándo se le guarda el pedido. Sin valor = ya no vence. */
   venceEn?: number;
+  /** Lo que el cliente pidió que se haga si falta algo. */
+  siFalta: SiFalta;
+  revision: RevisionPedido;
+  /** Cuántas veces el negocio ha mandado cambios (máximo 3). */
+  revisiones: number;
+  /** El total con el que se apartó, si luego cambió por faltantes. */
+  totalAntes?: number;
+  cambios: CambioPedido[];
   creado: number;
   actualizado: number;
 }
@@ -250,6 +291,8 @@ export interface LineaPedido {
   precio: number;
   cantidad: number;
   importe: number;
+  /** Lo que el negocio propone para esta línea (solo mientras el cliente decide). */
+  propuesta?: PropuestaLinea;
 }
 
 /** Cliente frecuente de un negocio, elegido por el comerciante. */

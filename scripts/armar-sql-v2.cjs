@@ -31,12 +31,22 @@ const PARTES = [
   ['actualizacion-v2-cuenta.sql', 'Eliminar mi cuenta'],
   ['actualizacion-v2-google.sql', 'Entrar con Google (el perfil usa el nombre de Google)'],
   ['actualizacion-v2-endurecer.sql', 'Endurecer la base de datos (revisión de seguridad)'],
+  ['actualizacion-v2-pedido-por-producto.sql', 'Pedido por producto: si falta algo, el cliente decide'],
 ];
 
 // Quita los comentarios del SQL (los de dos guiones y los de bloque) para buscar instrucciones peligrosas sin confundirse con el texto explicativo.
 function sinComentarios(sql) {
   return sql.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ');
 }
+
+// Las únicas dos instrucciones DROP que se aceptan, revisadas a mano: no le quitan nada a las versiones anteriores de la app.
+//  · crear_pedido gana un dato más con valor por omisión (p_si_falta): quien la llama igual que antes sigue funcionando. Hay que
+//    quitar la firma vieja para no dejar dos funciones con el mismo nombre (la API de Supabase no sabría cuál elegir).
+//  · el candado propio de la parte «pedido por producto» se vuelve a crear, así esa parte se puede correr varias veces.
+const PERMITIDOS = [
+  /\bdrop\s+function\s+if\s+exists\s+public\.crear_pedido\s*\(\s*text\s*,\s*jsonb\s*,\s*text\s*,\s*text\s*,\s*text\s*,\s*text\s*\)\s*;/gi,
+  /\bdrop\s+trigger\s+if\s+exists\s+mercaboot_guarda_revision\s+on\s+public\.pedidos\s*;/gi,
+];
 
 const PROHIBIDO = [
   [/\bdrop\s+(table|function|trigger|policy|index|view|column|schema|type|extension|constraint|sequence|role|publication)\b/i, 'DROP'],
@@ -55,7 +65,8 @@ function armar() {
       continue;
     }
     const sql = fs.readFileSync(ruta, 'utf8').replace(/\r\n/g, '\n');
-    const limpio = sinComentarios(sql);
+    let limpio = sinComentarios(sql);
+    for (const re of PERMITIDOS) limpio = limpio.replace(re, ' ');
     for (const [re, nombre] of PROHIBIDO) if (re.test(limpio)) problemas.push(`${archivo} tiene ${nombre}: la actualización debe ser solo aditiva`);
     // «notify» se manda una sola vez, al final de todo
     trozos.push(sql.replace(/^notify pgrst, 'reload schema';[ \t]*\n?/gim, '').trimEnd() + '\n');
@@ -75,6 +86,7 @@ function armar() {
 --
 -- Es SOLO ADITIVO: agrega tablas, funciones, columnas y reglas nuevas. No borra ni renombra nada de lo que ya usan la versión final
 -- registrada, «Mercaboot Voz» y «Mercaboot 2», que comparten esta base de datos. Se puede correr varias veces sin problema.
+-- (Una sola sustitución: crear_pedido pasa a aceptar un dato más, opcional; quien la llama como antes sigue funcionando igual.)
 --
 -- Qué trae (en este orden):
 ${indice}

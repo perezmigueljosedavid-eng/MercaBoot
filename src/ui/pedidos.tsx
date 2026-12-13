@@ -12,8 +12,8 @@ import { C, FONT, TONO } from './theme';
 /** Piezas que se usan en el carrito, en los pedidos y en el chat. */
 
 /** Etiqueta con el estado del pedido («Esperando respuesta», «Listo para recoger»…). */
-export function EstadoTag({ p }: { p: Pick<Pedido, 'estado' | 'entrega'> }) {
-  const e = etiquetaEstado(p);
+export function EstadoTag({ p, quien }: { p: Pick<Pedido, 'estado' | 'entrega' | 'revision'>; quien?: 'cliente' | 'comerciante' }) {
+  const e = etiquetaEstado(p, quien);
   const t = TONO[e.tono];
   return (
     <Tag bg={t.bg} fg={t.fg}>
@@ -117,7 +117,7 @@ export function PedidoCard({
           <T size={13} weight={800} color={C.muted} ls={0.02}>
             {p.codigo}
           </T>
-          <EstadoTag p={p} />
+          <EstadoTag p={p} quien={quien} />
         </View>
         <T size={16} weight={700} numberOfLines={1}>
           {nombre}
