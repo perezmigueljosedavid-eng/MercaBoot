@@ -5,6 +5,7 @@ import { useUbicacion } from '../../lib/ubicacion';
 import { useStore } from '../../store';
 import { BotiAjustes } from '../../ui/BotiAjustes';
 import { Btn, Card, Group, Screen } from '../../ui/kit';
+import { CerrarSesion } from '../../ui/CerrarSesion';
 import { Logo } from '../../ui/Logo';
 import { T } from '../../ui/T';
 import { C } from '../../ui/theme';
@@ -35,7 +36,7 @@ function Fila({ texto, detalle, onPress }: { texto: string; detalle?: string; on
 }
 
 export default function PerfilCliente() {
-  const { cuenta, favoritos, s, salir, negocio, cambiarModo, avisar } = useStore();
+  const { cuenta, favoritos, s, negocio, cambiarModo, avisar } = useStore();
   const { estado, pedir } = useUbicacion();
   const [error, setError] = useState('');
   const resenas = s.resenas.filter((r) => r.autorId === cuenta?.id).length;
@@ -118,16 +119,7 @@ export default function PerfilCliente() {
         <Fila texto="Ayuda" onPress={() => router.push('/ayuda')} />
         <Fila texto="Acerca de Mercaboot" onPress={() => router.push('/acerca-de')} />
       </Group>
-      <Btn
-        label="Cerrar sesión"
-        variant="danger"
-        h={52}
-        size={15}
-        onPress={() => {
-          salir();
-          router.replace('/');
-        }}
-      />
+      <CerrarSesion rol="cliente" />
 
       <Pressable accessibilityRole="button" onPress={() => router.push('/eliminar-cuenta')} style={{ alignSelf: 'center', paddingVertical: 8 }} hitSlop={8}>
         <T size={13} weight={600} color={C.muted} style={{ textDecorationLine: 'underline' }}>

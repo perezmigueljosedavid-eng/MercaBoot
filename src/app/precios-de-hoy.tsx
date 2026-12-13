@@ -5,10 +5,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CategoriaProducto, Producto } from '../data/tipos';
 import { useBoti } from '../lib/boti';
 import { DESDE_CUANTOS, filtrarProductos, POR_PAGINA } from '../lib/listaProductos';
-import { ajustarPorcentaje, cambiosDeEdiciones, leerPrecio, precioParaCampo, type EdicionDeProducto } from '../lib/precios';
+import { ajustarPorcentaje, cambiosDeEdiciones, leerPrecio, precioParaCampo, resumenDeCambios, type EdicionDeProducto } from '../lib/precios';
 import { guardarCopiaSiFalta, leerCopiaDeHoy, type CopiaDePrecios } from '../lib/preciosAyer';
 import { useStore } from '../store';
 import { BuscadorProductos, VerMas } from '../ui/BuscadorProductos';
+import { Confirmar } from '../ui/Dialogo';
 import { FotoProducto } from '../ui/FotoProducto';
 import { Icon } from '../ui/Icon';
 import { BackBtn, Btn, Card, Chip, Group, Screen } from '../ui/kit';
@@ -38,6 +39,8 @@ export default function PreciosDeHoy() {
   const [error, setError] = useState('');
   const [copia, setCopia] = useState<CopiaDePrecios | null>(null);
   const [herramientas, setHerramientas] = useState(false);
+  /** «¿Guardar los cambios?»: lo que se guarda lo ven los clientes al momento, así que se pregunta antes. */
+  const [confirmandoGuardar, setConfirmandoGuardar] = useState(false);
 
   const negocioId = negocio?.id;
   useEffect(() => {
@@ -169,7 +172,8 @@ export default function PreciosDeHoy() {
     setMensaje(n > 0 ? `Se regresaron ${n} ${n === 1 ? 'producto' : 'productos'} a como estaban antes de tus cambios de hoy. Revisa y toca «Guardar cambios».` : 'Todo está igual que antes de tus cambios de hoy.');
   };
 
-  async function guardar() {
+  /** Revisa que todo esté bien escrito y, si sí, pregunta antes de guardar. */
+  function pedirGuardar() {
     if (guardando || !hayCambios) return;
     if (malEscritos.length > 0) {
       setError(`Hay ${malEscritos.length} ${malEscritos.length === 1 ? 'precio mal escrito' : 'precios mal escritos'} (marcados en rojo). Usa solo números, por ejemplo 45 o 12.50.`);
@@ -177,6 +181,11 @@ export default function PreciosDeHoy() {
       setLimite(POR_PAGINA);
       return;
     }
+    setConfirmandoGuardar(true);
+  }
+
+  async function guardar() {
+    if (guardando || !hayCambios || malEscritos.length > 0) return;
     setGuardando(true);
     setError('');
     setMensaje('');
@@ -397,11 +406,24 @@ export default function PreciosDeHoy() {
               h={52}
               flex={hayCambios ? 2 : 1}
               disabled={!hayCambios || guardando}
-              onPress={guardar}
+              onPress={pedirGuardar}
             />
           </View>
         </View>
       ) : null}
+
+      <Confirmar
+        visible={confirmandoGuardar}
+        titulo={`¿Guardar ${cambios.length} ${cambios.length === 1 ? 'cambio' : 'cambios'}?`}
+        texto={resumenDeCambios(cambios)}
+        confirmar="Sí, guardar"
+        cancelar="Revisar"
+        onCancelar={() => setConfirmandoGuardar(false)}
+        onConfirmar={() => {
+          setConfirmandoGuardar(false);
+          void guardar();
+        }}
+      />
     </View>
   );
 }

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import type { EntregaPedido, PagoPedido, SiFalta } from '../data/tipos';
-import { cantidadTexto, dinero, disponibleParaPedir, importeLinea, minutosEnPalabras, OPCIONES_SI_FALTA, pasoCantidad, TEXTO_APARTADO_HASTA_CONFIRMAR, totales } from '../lib/pedidos';
+import { cantidadTexto, dinero, disponibleParaPedir, importeLinea, minutosEnPalabras, OPCIONES_SI_FALTA, pasoCantidad, resumenParaApartar, TEXTO_APARTADO_HASTA_CONFIRMAR, totales } from '../lib/pedidos';
 import { useBoti } from '../lib/boti';
 import { useStore } from '../store';
 import { textoPrecio } from '../ui/bits';
@@ -32,6 +32,8 @@ export default function Carrito() {
   const [notaPago, setNotaPago] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [confirmarVaciar, setConfirmarVaciar] = useState(false);
+  /** La ventana «¿Enviar tu pedido?»: el pedido no sale hasta que la persona confirma. */
+  const [confirmarEnvio, setConfirmarEnvio] = useState(false);
 
   const negocio = carrito?.negocio;
   // Si el negocio cambió sus opciones mientras tanto, se regresa a algo que sí ofrece.
@@ -82,6 +84,15 @@ export default function Carrito() {
       : problemas.length > 0
         ? 'Hay productos marcados en rojo: quítalos o baja la cantidad y vuelve a tocar «Apartar pedido».'
         : '';
+
+  /** Primero se revisa que se pueda; si todo está bien, se pregunta antes de mandar el pedido. */
+  function pedirConfirmacion() {
+    if (!negocio || enviando) return;
+    if (bloqueado) return setError(motivoBloqueo);
+    if (entrega === 'domicilio' && !direccion.trim()) return setError('Escribe a dónde lo llevamos.');
+    setError('');
+    setConfirmarEnvio(true);
+  }
 
   async function apartar() {
     if (!negocio || enviando) return;
@@ -375,9 +386,32 @@ export default function Carrito() {
         <Btn
           label={enviando ? 'Apartando…' : problemas.length > 0 ? 'Revisa los productos marcados' : `Apartar pedido · ${dinero(tot.total)}`}
           variant={bloqueado ? 'outline' : 'primary'}
-          onPress={enviando ? undefined : apartar}
+          onPress={enviando ? undefined : pedirConfirmacion}
         />
       </View>
+
+      <Confirmar
+        visible={confirmarEnvio}
+        titulo="¿Enviar tu pedido?"
+        texto={resumenParaApartar({
+          negocio: negocio.nombre,
+          productos: carrito.lineas.length,
+          total: tot.total,
+          entrega,
+          direccion,
+          pago,
+          aceptaTarjeta: !!negocio.aceptaTarjeta,
+          siFalta,
+          apartado: tiempo,
+        }).join('\n')}
+        confirmar="Sí, enviar pedido"
+        cancelar="Revisar"
+        onCancelar={() => setConfirmarEnvio(false)}
+        onConfirmar={() => {
+          setConfirmarEnvio(false);
+          void apartar();
+        }}
+      />
 
       <Confirmar
         visible={confirmarVaciar}

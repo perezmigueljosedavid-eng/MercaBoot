@@ -9,6 +9,7 @@ import { GiroCampo } from '../ui/GiroCampo';
 import { BackBtn, Btn, Card, Field, goBack, Screen, SelectField, Toggle } from '../ui/kit';
 import { T } from '../ui/T';
 import { UbicacionCampo, type DatosUbicacion } from '../ui/UbicacionCampo';
+import { useSalirSinGuardar } from '../ui/useSalirSinGuardar';
 import { C } from '../ui/theme';
 
 /** Todo lo que el comerciante puede cambiar de su negocio. */
@@ -44,6 +45,9 @@ export default function EditarNegocio() {
   const [claveAvisada, setClaveAvisada] = useState(''); // los datos para los que ya se avisó de una CLABE que no cuadra
   const [error, setError] = useState('');
   const [guardado, setGuardado] = useState(false);
+  /** Ya escribió o cambió algo que todavía no guarda: si se va, se le pregunta. */
+  const [sucio, setSucio] = useState(false);
+  const { dialogo: dialogoSalir, soltar } = useSalirSinGuardar(sucio);
   const [guardando, setGuardando] = useState(false);
 
   // Los datos de pago son privados (están en otra tabla): se leen aparte.
@@ -87,6 +91,7 @@ export default function EditarNegocio() {
     set(v);
     setError('');
     setGuardado(false);
+    setSucio(true);
   };
 
   async function guardar() {
@@ -149,6 +154,7 @@ export default function EditarNegocio() {
     setGuardando(false);
     if (err) return setError(err);
     setGuardado(true);
+    soltar();
     goBack('/comerciante/perfil');
   }
 
@@ -242,6 +248,7 @@ export default function EditarNegocio() {
               setUbic(u);
               setError('');
               setGuardado(false);
+              setSucio(true);
             }}
           />
         </Card>
@@ -302,6 +309,7 @@ export default function EditarNegocio() {
                         setPagoTocado(true);
                         setError('');
                         setGuardado(false);
+                        setSucio(true);
                       }}
                       multiline
                       h={76}
@@ -321,6 +329,7 @@ export default function EditarNegocio() {
                         setLinkTocado(true);
                         setError('');
                         setGuardado(false);
+                        setSucio(true);
                       }}
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -366,6 +375,7 @@ export default function EditarNegocio() {
         ) : null}
         <Btn label={guardando ? 'Guardando…' : 'Guardar cambios'} onPress={guardando ? undefined : guardar} />
       </View>
+      {dialogoSalir}
     </Screen>
   );
 }

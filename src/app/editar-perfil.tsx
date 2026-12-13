@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useStore } from '../store';
 import { FotoCampo } from '../ui/FotoCampo';
+import { useSalirSinGuardar } from '../ui/useSalirSinGuardar';
 import { BackBtn, Btn, Card, Field, Screen } from '../ui/kit';
 import { T } from '../ui/T';
 import { C } from '../ui/theme';
@@ -30,6 +31,17 @@ export default function EditarPerfil() {
   const [repetida, setRepetida] = useState('');
   const [clave, setClave] = useState<Aviso>(null);
   const [cambiando, setCambiando] = useState(false);
+
+  // Si escribió algo (nombre, teléfono o contraseña) y no lo guardó, se le pregunta antes de salir
+  const soloNumeros = (s: string) => s.replace(/\D/g, '');
+  const sinGuardar =
+    !!cuenta &&
+    (nombre.trim() !== (cuenta.nombre ?? '').trim() ||
+      soloNumeros(telefono) !== soloNumeros(cuenta.telefono ?? '') ||
+      !!actual ||
+      !!nueva ||
+      !!repetida);
+  const { dialogo: dialogoSalir } = useSalirSinGuardar(sinGuardar);
 
   if (!cuenta) return null;
 
@@ -112,6 +124,7 @@ export default function EditarPerfil() {
           <Btn label={cambiando ? 'Cambiando…' : 'Cambiar contraseña'} variant="outline" onPress={cambiando ? undefined : guardarClave} />
         </Card>
       </View>
+      {dialogoSalir}
     </Screen>
   );
 }

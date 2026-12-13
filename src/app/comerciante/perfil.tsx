@@ -7,6 +7,7 @@ import { Confirmar } from '../../ui/Dialogo';
 import { Icon, IconName } from '../../ui/Icon';
 import { BotiAjustes } from '../../ui/BotiAjustes';
 import { Btn, Card, Group, Screen } from '../../ui/kit';
+import { CerrarSesion } from '../../ui/CerrarSesion';
 import { Logo } from '../../ui/Logo';
 import { T } from '../../ui/T';
 import { C } from '../../ui/theme';
@@ -43,7 +44,7 @@ function Dato({ icono, texto, vacio }: { icono: IconName; texto?: string; vacio:
 }
 
 export default function PerfilComerciante() {
-  const { s, cuenta, negocio, salir, cambiarModo, soltarNegocio } = useStore();
+  const { s, cuenta, negocio, cambiarModo, soltarNegocio } = useStore();
   const [confirmando, setConfirmando] = useState(false);
   const [error, setError] = useState('');
   if (!cuenta || !negocio) return null;
@@ -151,16 +152,7 @@ export default function PerfilComerciante() {
         <Fila texto="Acerca de Mercaboot" onPress={() => router.push('/acerca-de')} />
       </Group>
 
-      <Btn
-        label="Cerrar sesión"
-        variant="danger"
-        h={52}
-        size={15}
-        onPress={() => {
-          salir();
-          router.replace('/');
-        }}
-      />
+      <CerrarSesion rol="comerciante" />
 
       <Pressable accessibilityRole="button" onPress={() => setConfirmando(true)} style={{ alignSelf: 'center', paddingVertical: 8 }} hitSlop={8}>
         <T size={13} weight={600} color={C.muted} style={{ textDecorationLine: 'underline' }}>

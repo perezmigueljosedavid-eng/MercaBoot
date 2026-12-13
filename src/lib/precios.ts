@@ -79,6 +79,18 @@ export function cambiosDeEdiciones(
   return { cambios, malEscritos };
 }
 
+/** Lo que se le dice a la persona antes de guardar: cuántos precios cambian y cuántos productos pasan a «Hay» o «Agotado». */
+export function resumenDeCambios(cambios: CambioDeProducto[]): string {
+  const precios = cambios.filter((c) => c.precio !== undefined).length;
+  const hay = cambios.filter((c) => c.disponible === true).length;
+  const agotados = cambios.filter((c) => c.disponible === false).length;
+  const partes: string[] = [];
+  if (precios > 0) partes.push(`${precios} ${precios === 1 ? 'precio nuevo' : 'precios nuevos'}`);
+  if (hay > 0) partes.push(`${hay} ${hay === 1 ? 'producto que vuelve a estar disponible' : 'productos que vuelven a estar disponibles'}`);
+  if (agotados > 0) partes.push(`${agotados} ${agotados === 1 ? 'producto marcado como agotado' : 'productos marcados como agotados'}`);
+  return `${partes.join(', ')}. Tus clientes lo ven en cuanto guardes.`;
+}
+
 /** Parte una lista en tandas de `n` (la base acepta hasta 600 cambios por vez; se mandan de a 300). */
 export function trocear<A>(lista: A[], n: number): A[][] {
   const res: A[][] = [];

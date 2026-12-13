@@ -1,4 +1,4 @@
-import type { CambioPedido, EstadoPedido, LineaPedido, Pedido, Producto, PropuestaLinea, RevisionPedido, SiFalta, TipoPropuesta } from '../data/tipos';
+import type { CambioPedido, EntregaPedido, EstadoPedido, LineaPedido, PagoPedido, Pedido, Producto, PropuestaLinea, RevisionPedido, SiFalta, TipoPropuesta } from '../data/tipos';
 import type { Tono } from '../ui/theme';
 import { esReferenciaDeTarjeta } from './pagos';
 
@@ -168,6 +168,31 @@ export const OPCIONES_SI_FALTA: { id: SiFalta; titulo: string; detalle: string }
 ];
 
 /** Lo que eligió el cliente, dicho para quien lo lee. */
+/**
+ * Lo que se le enseña al cliente en la ventana «¿Enviar tu pedido?» justo antes de apartar: un renglón por cosa importante, para
+ * que revise a dónde va, cuánto es y cómo se paga antes de mandarlo (un pedido enviado le llega al negocio al instante).
+ */
+export function resumenParaApartar(d: {
+  negocio: string;
+  productos: number;
+  total: number;
+  entrega: EntregaPedido;
+  direccion: string;
+  pago: PagoPedido;
+  aceptaTarjeta: boolean;
+  siFalta: SiFalta;
+  apartado: string;
+}): string[] {
+  const dir = d.direccion.trim().replace(/\s+/g, ' ');
+  return [
+    `${d.productos} ${d.productos === 1 ? 'producto' : 'productos'} de «${d.negocio}» · Total ${dinero(d.total)}`,
+    d.entrega === 'domicilio' ? `Te lo llevan a: ${dir || '(falta la dirección)'}` : 'Lo recoges en el negocio.',
+    textoPago({ pago: d.pago, pagoEstado: 'por_pagar', entrega: d.entrega }, 'cliente', d.aceptaTarjeta) + '.',
+    textoSiFalta(d.siFalta, 'cliente'),
+    `Queda apartado por ${d.apartado} hasta que el negocio lo acepte.`,
+  ];
+}
+
 export function textoSiFalta(s: SiFalta, quien: 'cliente' | 'comerciante'): string {
   if (quien === 'cliente') {
     switch (s) {

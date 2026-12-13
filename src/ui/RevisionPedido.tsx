@@ -61,6 +61,8 @@ export function RevisionNegocio({
 }) {
   const [decisiones, setDecisiones] = useState<Record<string, DecisionLinea>>({});
   const [marcarAgotado, setMarcarAgotado] = useState(true);
+  /** La ventana de «¿Seguro?» antes de mandar los cambios: el cliente recibe un aviso y el pedido queda en espera. */
+  const [confirmandoEnvio, setConfirmandoEnvio] = useState(false);
   /** La línea para la que se está eligiendo otro producto. */
   const [eligiendo, setEligiendo] = useState<string | null>(null);
   const [buscar, setBuscar] = useState('');
@@ -357,9 +359,23 @@ export function RevisionNegocio({
         }
         variant={cancela ? 'danger' : 'primary'}
         disabled={!puedeEnviar}
-        onPress={() => onEnviar(cambios, hayQueAgotar && marcarAgotado)}
+        onPress={() => setConfirmandoEnvio(true)}
       />
       <Btn label="Cerrar sin cambiar nada" variant="outline" onPress={onCerrar} />
+
+      <Confirmar
+        visible={confirmandoEnvio}
+        titulo={cancela ? '¿Cancelar el pedido?' : resultado === 'aplica_solo' ? '¿Aplicar los cambios?' : '¿Mandar los cambios al cliente?'}
+        texto={`${r.texto}${totales.total !== pedido.total && !cancela ? ` El total queda en ${dinero(totales.total)} (ahora es ${dinero(pedido.total)}).` : ''}${hayQueAgotar && marcarAgotado ? ' Además se marca como agotado lo que ya no hay.' : ''}`}
+        confirmar={cancela ? 'Sí, cancelar el pedido' : resultado === 'aplica_solo' ? 'Sí, aplicar' : 'Sí, mandar'}
+        cancelar="Revisar"
+        peligro={cancela}
+        onCancelar={() => setConfirmandoEnvio(false)}
+        onConfirmar={() => {
+          setConfirmandoEnvio(false);
+          onEnviar(cambios, hayQueAgotar && marcarAgotado);
+        }}
+      />
     </View>
   );
 }
@@ -385,6 +401,8 @@ export function CambiosDelCliente({
   onDecidir: (d: DecisionCambios) => void;
 }) {
   const [confirmarCancelar, setConfirmarCancelar] = useState(false);
+  /** «Aceptar» y «Solo lo que sí hay» cambian lo que pagas: antes de mandarlos se pregunta. */
+  const [pregunta, setPregunta] = useState<null | 'aceptar' | 'solo'>(null);
   const decisiones = useMemo(() => Object.fromEntries((lineas ?? []).map((l) => [l.id, decisionDePropuesta(l.propuesta)])), [lineas]);
   const conPropuesta = (lineas ?? []).filter((l) => l.propuesta);
   const hayCambioPorOtro = conPropuesta.some((l) => l.propuesta?.tipo === 'cambio');
@@ -446,14 +464,14 @@ export function CambiosDelCliente({
         <Btn
           label={ocupado ? 'Un momento…' : quedaNada ? 'Entendido, cancelar el pedido' : 'Aceptar los cambios'}
           disabled={ocupado || !lineas}
-          onPress={() => (quedaNada ? onDecidir('cancelar') : onDecidir('aceptar'))}
+          onPress={() => (quedaNada ? setConfirmarCancelar(true) : setPregunta('aceptar'))}
         />
         {hayCambioPorOtro && soloLoQueHay && soloLoQueHay.quedan > 0 ? (
           <Btn
             label={`Solo lo que sí hay (${dinero(soloLoQueHay.total)})`}
             variant="outline"
             disabled={ocupado}
-            onPress={() => onDecidir('solo_disponible')}
+            onPress={() => setPregunta('solo')}
           />
         ) : null}
         {!quedaNada && !yaPagado ? <Btn label="Cancelar el pedido" variant="danger" disabled={ocupado} onPress={() => setConfirmarCancelar(true)} /> : null}
@@ -465,9 +483,27 @@ export function CambiosDelCliente({
       </View>
 
       <Confirmar
+        visible={pregunta !== null}
+        titulo={pregunta === 'solo' ? '¿Quedarte solo con lo que sí hay?' : '¿Aceptar los cambios?'}
+        texto={
+          pregunta === 'solo' && soloLoQueHay
+            ? `Se quita lo que no hay y lo que quería cambiarte por otro producto. Tu pedido queda en ${dinero(soloLoQueHay.total)} (ahora es ${dinero(pedido.total)}).`
+            : `Tu pedido queda con los cambios${todo ? ` y en ${dinero(todo.total)} (ahora es ${dinero(pedido.total)})` : ''}. Solo pagas lo que sí recibes.`
+        }
+        confirmar={pregunta === 'solo' ? 'Sí, solo lo que hay' : 'Sí, aceptar'}
+        cancelar="Revisar"
+        onCancelar={() => setPregunta(null)}
+        onConfirmar={() => {
+          const d = pregunta === 'solo' ? 'solo_disponible' : 'aceptar';
+          setPregunta(null);
+          onDecidir(d);
+        }}
+      />
+
+      <Confirmar
         visible={confirmarCancelar}
-        titulo="¿Cancelar tu pedido?"
-        texto="Los productos se liberan para otros clientes. No cuenta como que no llegaste."
+        titulo={quedaNada ? '¿Cancelar el pedido?' : '¿Cancelar tu pedido?'}
+        texto={quedaNada ? 'Ya no quedaría ningún producto, así que el pedido se cancela. No cuenta como que no llegaste.' : 'Los productos se liberan para otros clientes. No cuenta como que no llegaste.'}
         confirmar="Sí, cancelar"
         cancelar="No"
         peligro

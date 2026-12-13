@@ -88,7 +88,7 @@ export default function DetallePedido() {
   const [pagoConTarjeta, setPagoConTarjeta] = useState(false);
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
-  const [confirmar, setConfirmar] = useState<null | 'cancelar-cliente' | 'completar' | 'no-llego'>(null);
+  const [confirmar, setConfirmar] = useState<null | 'cancelar-cliente' | 'completar' | 'no-llego' | 'aceptar' | 'listo' | 'confirmar-pago'>(null);
   const [pedir, setPedir] = useState<null | 'rechazar' | 'cancelar-negocio' | 'reportar' | 'no-veo-pago' | 'link-pago'>(null);
   /** (comerciante) El link de pago que ya puso en este pedido (`undefined` = todavía no se lee, `null` = no hay). */
   const [miLink, setMiLink] = useState<string | null | undefined>(undefined);
@@ -460,7 +460,7 @@ export default function DetallePedido() {
           <View style={{ gap: 10 }}>
             {p.estado === 'pendiente' && libre ? (
               <>
-                <Btn label={ocupado ? 'Un momento…' : 'Aceptar pedido'} onPress={ocupado ? undefined : () => hacer('aceptar')} />
+                <Btn label={ocupado ? 'Un momento…' : 'Aceptar pedido'} onPress={ocupado ? undefined : () => setConfirmar('aceptar')} />
                 {puedeRevisar ? <Btn label="Me falta algo: revisar productos" variant="outline" onPress={() => setRevisando(true)} /> : null}
                 <Btn label="Rechazar" variant="danger" onPress={() => setPedir('rechazar')} />
               </>
@@ -486,7 +486,7 @@ export default function DetallePedido() {
             ) : null}
             {libre && p.pago === 'transferencia' && aceptadoOListo && p.pagoEstado !== 'confirmado' ? (
               <>
-                <Btn label={p.pagoEstado === 'reportado' ? 'Confirmar pago' : 'Ya me pagaron (confirmar pago)'} variant={p.pagoEstado === 'reportado' ? 'primary' : 'outline'} onPress={ocupado ? undefined : () => hacer('confirmar_pago')} />
+                <Btn label={p.pagoEstado === 'reportado' ? 'Confirmar pago' : 'Ya me pagaron (confirmar pago)'} variant={p.pagoEstado === 'reportado' ? 'primary' : 'outline'} onPress={ocupado ? undefined : () => setConfirmar('confirmar-pago')} />
                 {p.pagoEstado === 'reportado' ? <Btn label="No veo el pago" variant="outline" onPress={() => setPedir('no-veo-pago')} /> : null}
               </>
             ) : null}
@@ -495,7 +495,7 @@ export default function DetallePedido() {
               <Btn
                 label={p.entrega === 'domicilio' ? 'Ya salió a domicilio' : 'Marcar listo para recoger'}
                 variant={p.pago === 'transferencia' && p.pagoEstado !== 'confirmado' ? 'outline' : 'primary'}
-                onPress={ocupado ? undefined : () => hacer('listo')}
+                onPress={ocupado ? undefined : () => setConfirmar('listo')}
               />
             ) : null}
             {libre && aceptadoOListo ? (
@@ -534,6 +534,42 @@ export default function DetallePedido() {
         onConfirmar={() => {
           setConfirmar(null);
           hacer('cancelar');
+        }}
+      />
+      <Confirmar
+        visible={confirmar === 'aceptar'}
+        titulo={`¿Aceptar el pedido de ${p.clienteNombre.split(' ')[0]}?`}
+        texto={`Total ${dinero(p.total)}. Se aparta lo que pidió y le llega un aviso. ¿Ya viste que sí tienes todo? Si te falta algo, mejor toca «Me falta algo: revisar productos».`}
+        confirmar="Sí, aceptar"
+        cancelar="Todavía no"
+        onCancelar={() => setConfirmar(null)}
+        onConfirmar={() => {
+          setConfirmar(null);
+          hacer('aceptar');
+        }}
+      />
+      <Confirmar
+        visible={confirmar === 'listo'}
+        titulo={p.entrega === 'domicilio' ? '¿Ya salió el pedido a domicilio?' : '¿Ya está listo para recoger?'}
+        texto={`Se le avisa a ${p.clienteNombre.split(' ')[0]} ${p.entrega === 'domicilio' ? 'que su pedido va en camino' : 'que ya puede pasar por su pedido'}.`}
+        confirmar="Sí, avisarle"
+        cancelar="Todavía no"
+        onCancelar={() => setConfirmar(null)}
+        onConfirmar={() => {
+          setConfirmar(null);
+          hacer('listo');
+        }}
+      />
+      <Confirmar
+        visible={confirmar === 'confirmar-pago'}
+        titulo="¿Ya recibiste el pago?"
+        texto={`Confirma solo si ya viste ${dinero(p.total)} en tu cuenta o en tu app de cobro. El pedido queda marcado como pagado.`}
+        confirmar="Sí, ya lo recibí"
+        cancelar="Todavía no"
+        onCancelar={() => setConfirmar(null)}
+        onConfirmar={() => {
+          setConfirmar(null);
+          hacer('confirmar_pago');
         }}
       />
       <Confirmar
