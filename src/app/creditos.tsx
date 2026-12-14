@@ -19,6 +19,7 @@ import { router } from 'expo-router';
 import {
   ANCHO_MARCO,
   DERECHOS,
+  ESCUELA,
   HECHA_CON,
   PEGATINAS,
   PERSONAS,
@@ -582,12 +583,24 @@ export default function Creditos() {
 
 function Cabecera({ activo, sinMov }: { activo: boolean; sinMov: boolean }) {
   const titulo = useEntrada(activo, sinMov, 1050, 'resorte');
+  const escuela = useEntrada(activo, sinMov, 1350);
   return (
     <View style={{ alignItems: 'center', paddingBottom: 30 }}>
       <Claqueta activo={activo} sinMov={sinMov} />
       <Animated.View style={{ marginTop: 22, opacity: titulo.interpolate({ inputRange: [0, 0.3], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ scale: titulo }] }}>
         <T size={38} weight={800} ls={-0.02} accessibilityRole="header">
           Créditos
+        </T>
+      </Animated.View>
+      <Animated.View style={{ alignItems: 'center', gap: 2, marginTop: 8, paddingHorizontal: 12, opacity: escuela, transform: [{ translateY: escuela.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
+        <T size={14} weight={700} color={C.green} style={{ textAlign: 'center' }}>
+          {ESCUELA.carrera}
+        </T>
+        <T size={12.5} lh={1.4} color={C.muted} style={{ textAlign: 'center' }}>
+          {ESCUELA.facultad}
+        </T>
+        <T size={12.5} lh={1.4} color={C.muted} style={{ textAlign: 'center' }}>
+          {ESCUELA.universidad}
         </T>
       </Animated.View>
     </View>

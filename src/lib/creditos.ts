@@ -87,4 +87,11 @@ export const PERSONAS: Persona[] = [
 /** Una sola línea; los créditos completos de lo que usa la app (licencias) están en «Acerca de» y en THIRD-PARTY-LICENSES.md. */
 export const HECHA_CON = 'Hecha con Open Food Facts, Plus Jakarta Sans, Expo y Supabase.';
 
+/** De dónde son los autores (una línea corta bajo el título de la pantalla). */
+export const ESCUELA = {
+  carrera: 'Licenciatura en Computación',
+  facultad: 'Facultad de Ciencias',
+  universidad: 'Universidad Autónoma Benito Juárez de Oaxaca',
+};
+
 export const DERECHOS = '© 2026 José David Pérez Miguel. Todos los derechos reservados.';

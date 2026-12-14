@@ -122,3 +122,13 @@ test('el nombre sale tal cual (sin «&quot;» ni entidades a la vista)', () => {
   assert.ok(!/&quot;|&amp;|&#39;/.test(pantalla));
   for (const p of D.PERSONAS) assert.ok(!/&\w+;|&#\d+;/.test(p.nombre));
 });
+
+test('dice de dónde son los autores: licenciatura en Computación, Facultad de Ciencias, UABJO', () => {
+  assert.equal(D.ESCUELA.carrera, 'Licenciatura en Computación');
+  assert.equal(D.ESCUELA.facultad, 'Facultad de Ciencias');
+  assert.equal(D.ESCUELA.universidad, 'Universidad Autónoma Benito Juárez de Oaxaca');
+  const pantalla = leer('src/app/creditos.tsx');
+  assert.match(pantalla, /ESCUELA\.carrera/);
+  assert.match(pantalla, /ESCUELA\.facultad/);
+  assert.match(pantalla, /ESCUELA\.universidad/);
+});
