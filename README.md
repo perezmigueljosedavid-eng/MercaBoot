@@ -8,7 +8,7 @@ Es un proyecto de **José David Pérez Miguel** e **Izebel Altamirano Carreño**
 
 | Dónde | Cómo | |
 |---|---|---|
-| 🤖 **Android** | Descarga **`Mercaboot.apk`** desde [Releases](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/tag/sin-voz-apk) y ábrelo | ✅ Listo |
+| 🤖 **Android** | Descarga **`Mercaboot.apk`** desde [Releases](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/latest) y ábrelo | ✅ Listo |
 | 🖥️ **Computadora** | Versión web en el navegador (o `npm run web`) | ✅ Funciona · [cómo](docs/IPHONE-Y-COMPUTADORA.md) |
 | 🍎 **iPhone** | Versión web en Safari → *Añadir a pantalla de inicio* | ✅ Funciona · [cómo](docs/IPHONE-Y-COMPUTADORA.md) |
 | 🍎 App Store | Requiere cuenta Apple Developer | ⏳ [Qué falta](docs/IPHONE-Y-COMPUTADORA.md) |
@@ -53,7 +53,7 @@ Cada versión tiene su propia rama y su propio APK. **Las ramas de versiones ant
 
 | Versión | Rama | Descarga |
 |---|---|---|
-| **Mercaboot (la actual, «sin voz»)** | `version-sin-voz` | [`sin-voz-apk`](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/tag/sin-voz-apk) |
+| **Mercaboot (la actual)** | `version-sin-voz` | [la versión más reciente](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/latest) (cada APK lleva su número: `v21`, `v22`…) |
 | Versión 2 | `version-2` | [`v2-apk`](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/tag/v2-apk) |
 | Mercaboot Voz (Boti habla) | `version-voz` | [`voz-apk`](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/tag/voz-apk) |
 | Versión final 4.x (la registrada) | `version-final` | [`final-apk`](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/tag/final-apk) |

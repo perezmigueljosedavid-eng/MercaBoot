@@ -37,7 +37,7 @@ test('todo enlace relativo de los documentos apunta a un archivo que existe', ()
 test('la portada lleva a la documentación, a las descargas y a la seguridad', () => {
   const r = readFileSync('README.md', 'utf8');
   assert.match(r, /\]\(docs\/README\.md\)/);
-  assert.match(r, /releases\/tag\/sin-voz-apk/);
+  assert.match(r, /releases\/latest/);
   assert.match(r, /\]\(docs\/SEGURIDAD\.md\)/);
   assert.match(r, /\]\(docs\/IPHONE-Y-COMPUTADORA\.md\)/);
 });

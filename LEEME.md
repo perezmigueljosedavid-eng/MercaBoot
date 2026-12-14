@@ -12,7 +12,7 @@ Para activar lo que depende de tus cuentas (IA, avisos al teléfono) y actualiza
 
 | Teléfono | Qué se instala | Dónde se consigue |
 | --- | --- | --- |
-| **Android** | El **APK** (app real instalable) | [Releases → «Mercaboot»](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/tag/sin-voz-apk) |
+| **Android** | El **APK** (app real instalable) | [Releases → «Mercaboot»](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/latest) |
 | **iPhone** | La **app web** (se instala desde Safari y queda como una app más en la pantalla de inicio) | <https://perezmigueljosedavid-eng.github.io/MercaBoot/> (hoy es la de la versión 4.3; la web nueva se publica solo con tu permiso) · más opciones para iPhone y computadora: [`docs/IPHONE-Y-COMPUTADORA.md`](docs/IPHONE-Y-COMPUTADORA.md) |
 
 > **¿Por qué en iPhone no hay un archivo como el APK?** Apple solo permite instalar apps «de fuera de la App Store» con una cuenta de desarrollador de pago

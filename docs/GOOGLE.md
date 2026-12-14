@@ -93,7 +93,7 @@ agregar esa dirección exacta (con la diagonal `/` del final) en **Redirect URLs
 
 ## Cómo probar que quedó (Android)
 
-Instala la APK nueva (la de la página de Releases, etiqueta `sin-voz-apk`), toca **Crear cuenta** → elige cliente o comerciante →
+Instala la APK nueva (la más reciente de la página de Releases, con etiqueta como `v21`), toca **Crear cuenta** → elige cliente o comerciante →
 **Continuar con Google**. Debe abrirse la pantalla de Google, elegir tu cuenta y regresar a Mercaboot ya con la sesión iniciada.
 
 ## Cosas que conviene saber

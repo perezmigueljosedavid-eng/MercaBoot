@@ -14,3 +14,4 @@ Compilación n.º 13 · Cartel nuevo para imprimir con Boti, a color o en blanco
 Compilación n.º 14 · Mensajes de confirmación antes de cerrar sesión, enviar el pedido, aceptarlo, marcarlo listo, confirmar pagos, cambios por producto y guardar precios; aviso al salir sin guardar (versionCode 19)
 Compilación n.º 15 · Productos en borrador: el comerciante los guarda sin que los clientes los vean y los publica cuando quiera (versionCode 20)
 Compilación n.º 16 · Asesor de tu negocio: ideas de Boti con la foto de tu fachada o mostrador, consejos para tu negocio, limpieza y mantenimiento, y un consejo de Boti cada día (versionCode 21)
+Compilación n.º 17 · el APK se publica por versión (v21) en vez de «sin-voz-apk»; es el mismo contenido de la versión 21

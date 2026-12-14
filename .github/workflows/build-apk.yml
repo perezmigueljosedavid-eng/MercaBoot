@@ -3,7 +3,8 @@ name: Construir APK
 # Arma el APK de Android de «Mercaboot» (rama version-sin-voz, sale de la versión 2) en los servidores de GitHub (no hace falta Android Studio).
 # Se ejecuta solo al subir cambios que incluyan el archivo «disparador-apk.txt» (para volver a armarlo, edita ese archivo
 # en GitHub y haz Commit). El botón «Run workflow» solo aparece si este archivo está en la rama principal.
-# Resultado: Releases → «Mercaboot» (el archivo se llama Mercaboot.apk). También queda como «artifact» de la corrida.
+# Resultado: Releases → «Mercaboot» con la etiqueta de su versión (v21, v22…; el archivo se llama Mercaboot.apk) y marcado como el más reciente:
+# el enlace /releases/latest/download/Mercaboot.apk siempre baja la última. También queda como «artifact» de la corrida.
 # (Los Releases de las otras versiones —«voz-apk», «avance2-apk», etc.— no se tocan: cada versión tiene su propio nombre.)
 #
 # Antes de compilar se revisa src/config.ts (scripts/revisar-config.cjs):
@@ -140,12 +141,23 @@ jobs:
         if: steps.nube.outputs.lista == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          AVISOS: ${{ steps.firebase.outputs.con == 'true' && 'sí' || 'no (se activan al conectar Firebase)' }}
         run: |
-          gh release delete sin-voz-apk --cleanup-tag --yes || true
-          gh release create sin-voz-apk Mercaboot.apk \
+          # Cada APK se publica con el número de su versión (el versionCode de app.json): v21, v22…
+          CODIGO="$(node -p "require('./app.json').expo.android.versionCode")"
+          [[ "$CODIGO" =~ ^[0-9]+$ ]] || { echo "No se pudo leer el número de versión de app.json"; exit 1; }
+          TAG="v${CODIGO}"
+          ULTIMO="$(git log -1 --format=%s)"
+          NOTAS="Mercaboot, versión ${CODIGO}. Último cambio: ${ULTIMO}. Se instala encima de la versión anterior (es la misma app, con el mismo nombre «Mercaboot») y usa la misma base de datos y las mismas cuentas. Descárgalo desde un celular Android y ábrelo para instalar; necesita internet. Si Android avisa que bloquea la instalación, permite instalar apps desde esta fuente (Configuración → Instalar apps desconocidas). Si aparece Play Protect, toca Instalar de todos modos. Avisos al teléfono en este APK: ${AVISOS}. Corrida #${{ github.run_number }}, commit ${{ github.sha }}."
+          # Si se vuelve a armar la misma versión, se reemplaza solo esa; las versiones anteriores se quedan
+          gh release delete "$TAG" --cleanup-tag --yes || true
+          gh release create "$TAG" Mercaboot.apk \
             --target "${{ github.sha }}" \
             --title "Mercaboot" \
-            --notes "Mercaboot: Boti hace sus sonidos suaves desde que abres la app, sin voz; sirve en cualquier lugar (no se ata a una sola comunidad); los productos no llevan iconos ni ilustraciones; la lista de productos se sube en Excel, Google Sheets, CSV, texto o una foto; se puede entrar con la cuenta de Google (si ya está activada en Supabase); el permiso de avisos al teléfono se pide solo al entrar; y «algo barato» ya no se toma como si fuera un producto. Se instala encima de la versión anterior (es la misma app, con el mismo nombre «Mercaboot») y usa la misma base de datos y las mismas cuentas. Descárgalo desde un celular Android y ábrelo para instalar; necesita internet. Si Android avisa que bloquea la instalación, permite instalar apps desde esta fuente (Configuración → Instalar apps desconocidas). Si aparece Play Protect, toca Instalar de todos modos. Avisos al teléfono en este APK: ${{ steps.firebase.outputs.con == 'true' && 'sí' || 'no (se activan al conectar Firebase)' }}. Corrida #${{ github.run_number }}, commit ${{ github.sha }}."
+            --latest \
+            --notes "$NOTAS"
+          # El nombre anterior («sin-voz-apk») ya no se usa: se quita solo después de publicar bien la versión nueva
+          gh release delete sin-voz-apk --cleanup-tag --yes || true
 
       - name: Guardar cómo terminó la corrida (rama «build-log»)
         if: always()

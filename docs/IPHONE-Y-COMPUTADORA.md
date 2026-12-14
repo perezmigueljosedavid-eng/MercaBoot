@@ -13,7 +13,7 @@ con otros pasos y otra cuenta, para la App Store. Esta guía dice **qué se pued
 | 🖥️ **Computadora** (Windows, Mac, Linux) | Abrir la versión web en Chrome, Edge, Firefox o Safari | Gratis | ✅ La versión web **funciona** (se probó en un navegador). Falta publicar la nueva: ver abajo. |
 | 🍎 **iPhone** | Abrir la versión web en **Safari** → Compartir → **Añadir a pantalla de inicio** (queda con su ícono, a pantalla completa) | Gratis | ✅ Igual que la computadora: depende de publicar la versión web nueva. |
 | 🍎 **iPhone, app de verdad** (App Store / TestFlight) | Compilar la app para iOS y subirla a Apple | **Cuenta de Apple Developer: unos 99 dólares al año** | ⏳ No se puede hacer sin esa cuenta ni desde esta rama sola: ver más abajo. |
-| 🤖 Android | Instalar el APK de [Releases](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/tag/sin-voz-apk) | Gratis | ✅ Listo. |
+| 🤖 Android | Instalar el APK de [Releases](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases/latest) | Gratis | ✅ Listo. |
 
 ## 1. La versión web (computadora y iPhone)
 

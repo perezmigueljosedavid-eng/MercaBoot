@@ -86,8 +86,8 @@ Tu proyecto de Supabase está conectado a Claude. Dile «aplica la actualizació
 
 ## 2. Instalar la APK de Mercaboot
 
-1. En el **celular Android**, abre [Releases](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases) y entra a **«Mercaboot»** (etiqueta `sin-voz-apk`).
-2. Toca **`Mercaboot-v2.apk`** para descargarlo y ábrelo. Si Android avisa que bloquea la instalación, permite instalar desde esa fuente
+1. En el **celular Android**, abre [Releases](https://github.com/perezmigueljosedavid-eng/MercaBoot/releases) y entra a **«Mercaboot»** (el primero de la lista es el más reciente; su etiqueta es un número de versión, como `v21`).
+2. Toca **`Mercaboot.apk`** para descargarlo y ábrelo. Si Android avisa que bloquea la instalación, permite instalar desde esa fuente
    (Configuración → Instalar apps desconocidas). Si aparece Play Protect, toca **Instalar de todos modos** (es normal: no viene de Play Store).
 3. Se instala **encima de la versión 2** si ya la tenías (es la misma app, llamada «Mercaboot»). **No reemplaza** a la versión final registrada ni a «Mercaboot Voz», que son otras apps.
 4. Usa la **misma base de datos y las mismas cuentas**: inicias sesión con el mismo correo y contraseña.
