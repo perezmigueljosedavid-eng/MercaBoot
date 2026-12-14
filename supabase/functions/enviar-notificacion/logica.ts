@@ -85,14 +85,39 @@ export function limpiarTexto(t: unknown, max: number): string {
   return s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s;
 }
 
-/** El mensaje de FCM v1 para un teléfono. */
+/** El grupo de botones que lleva el aviso de un mensaje (la app lo registra con el mismo nombre: «Responder» con cuadro de texto). */
+export const CATEGORIA_DE_MENSAJE = 'mensaje';
+
+/**
+ * El mensaje de FCM v1 para un teléfono.
+ *
+ * Los avisos de MENSAJE van como «solo datos» (sin el bloque `notification`): así la app es quien arma el aviso, también con la
+ * app cerrada, y puede ponerle el botón «Responder» con cuadro para escribir (`categoryId`). Si fueran un `notification`
+ * normal, Android los dibujaría él solo y no dejaría poner botones. Un teléfono con el APK anterior también los muestra (con
+ * título y texto), solo que sin el botón. Los demás avisos (pedidos, tiendas, productos) siguen igual que siempre.
+ */
 export function construirMensaje(token: string, a: AvisoParaEnviar): { message: Record<string, unknown> } {
   const canal = CANALES.has(a.canal) ? a.canal : 'avisos';
+  const titulo = limpiarTexto(a.titulo, 65) || 'Mercaboot';
+  const cuerpo = limpiarTexto(a.cuerpo, 160);
+  const ruta = rutaSegura(a.ruta);
+  const tipo = limpiarTexto(a.tipo, 20);
+  // (El aviso de prueba también lleva el botón: así se comprueba todo el camino sin necesitar otra cuenta.)
+  if ((a.tipo === 'mensaje' || a.tipo === 'prueba') && canal === 'mensajes') {
+    return {
+      message: {
+        token,
+        // `title` y `message` son los nombres que lee la app para armar el aviso; `channelId` y `categoryId`, el canal y los botones.
+        data: { title: titulo, message: cuerpo, ruta, tipo, canal, channelId: canal, categoryId: CATEGORIA_DE_MENSAJE },
+        android: { priority: 'HIGH' },
+      },
+    };
+  }
   return {
     message: {
       token,
-      notification: { title: limpiarTexto(a.titulo, 65) || 'Mercaboot', body: limpiarTexto(a.cuerpo, 160) },
-      data: { ruta: rutaSegura(a.ruta), tipo: limpiarTexto(a.tipo, 20), canal },
+      notification: { title: titulo, body: cuerpo },
+      data: { ruta, tipo, canal },
       android: {
         priority: 'HIGH',
         notification: { channel_id: canal },

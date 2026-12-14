@@ -9,8 +9,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { interpretarPrueba, debeMostrarEjemplo, mensajeDePrueba, rutaDeAviso, servidorNoListo } from '../src/lib/avisosLogica.ts';
+import { CATEGORIA_MENSAJE } from '../src/lib/respuestaLogica.ts';
 import {
   AVISO_DE_PRUEBA,
+  CATEGORIA_DE_MENSAJE,
   codigoDeErrorFcm,
   construirMensaje,
   crearJwt,
@@ -51,12 +53,12 @@ test('leerPeticion: la prueba pide el código del teléfono, no un id', () => {
 
 /* ───────── el mensaje que se le manda a Firebase ───────── */
 
-test('construirMensaje: prioridad alta, canal y pantalla a abrir', () => {
-  const { message } = construirMensaje(TOKEN, { titulo: 'Tienda Lupita', cuerpo: 'Sí hay aguacate', ruta: `/chat-cliente/${UUID}`, canal: 'mensajes', tipo: 'mensaje' });
+test('construirMensaje: los avisos de siempre (pedido, tienda, producto) llevan «notification», prioridad alta, canal y pantalla a abrir', () => {
+  const { message } = construirMensaje(TOKEN, { titulo: 'Tienda Lupita', cuerpo: 'Ya hay aguacate', ruta: '/negocio/lupita', canal: 'avisos', tipo: 'aviso' });
   assert.equal(message.token, TOKEN);
-  assert.deepEqual(message.notification, { title: 'Tienda Lupita', body: 'Sí hay aguacate' });
-  assert.deepEqual(message.data, { ruta: `/chat-cliente/${UUID}`, tipo: 'mensaje', canal: 'mensajes' });
-  assert.deepEqual(message.android, { priority: 'HIGH', notification: { channel_id: 'mensajes' } });
+  assert.deepEqual(message.notification, { title: 'Tienda Lupita', body: 'Ya hay aguacate' });
+  assert.deepEqual(message.data, { ruta: '/negocio/lupita', tipo: 'aviso', canal: 'avisos' });
+  assert.deepEqual(message.android, { priority: 'HIGH', notification: { channel_id: 'avisos' } });
 });
 
 test('construirMensaje: un canal raro cae en «avisos», una ruta rara en «/» y el título vacío en «Mercaboot»', () => {
@@ -67,13 +69,51 @@ test('construirMensaje: un canal raro cae en «avisos», una ruta rara en «/» 
   assert.equal(message.android.notification.channel_id, 'avisos');
 });
 
-test('el aviso de prueba sale por el canal que salta arriba de la pantalla y no abre nada raro', () => {
+test('construirMensaje: el aviso de un MENSAJE va como «solo datos» con el botón «Responder» (categoryId), canal y pantalla', () => {
+  const { message } = construirMensaje(TOKEN, { titulo: 'Tienda Lupita', cuerpo: 'Sí hay aguacate', ruta: `/chat-cliente/${UUID}`, canal: 'mensajes', tipo: 'mensaje' });
+  assert.equal(message.token, TOKEN);
+  // Sin «notification»: si lo llevara, Android lo dibujaría él solo (con la app cerrada) y no podría llevar botones.
+  assert.equal(message.notification, undefined);
+  assert.deepEqual(message.data, {
+    title: 'Tienda Lupita',
+    message: 'Sí hay aguacate',
+    ruta: `/chat-cliente/${UUID}`,
+    tipo: 'mensaje',
+    canal: 'mensajes',
+    channelId: 'mensajes',
+    categoryId: CATEGORIA_MENSAJE,
+  });
+  assert.deepEqual(message.android, { priority: 'HIGH' });
+  for (const v of Object.values(message.data)) assert.equal(typeof v, 'string', 'FCM solo acepta textos en data');
+});
+
+test('construirMensaje: el aviso de mensaje también se limpia (título vacío, ruta rara, texto largo)', () => {
+  const { message } = construirMensaje(TOKEN, { titulo: '  ', cuerpo: `hola\n\n${'a'.repeat(300)}`, ruta: 'https://malo.example', canal: 'mensajes', tipo: 'mensaje' });
+  assert.equal(message.data.title, 'Mercaboot');
+  assert.equal(message.data.ruta, '/');
+  assert.ok(message.data.message.length <= 160);
+  assert.ok(!/[\n\r]/.test(message.data.message));
+});
+
+test('construirMensaje: un mensaje por un canal que no es «mensajes» no lleva botón (no hay a dónde contestar)', () => {
+  const { message } = construirMensaje(TOKEN, { titulo: 'x', cuerpo: 'y', ruta: '/', canal: 'pedidos', tipo: 'mensaje' });
+  assert.ok(message.notification, 'sigue como aviso normal');
+  assert.equal(message.data.categoryId, undefined);
+});
+
+test('el nombre del grupo de botones es el mismo en el servidor y en la app', () => {
+  assert.equal(CATEGORIA_DE_MENSAJE, CATEGORIA_MENSAJE);
+});
+
+test('el aviso de prueba sale por el canal que salta arriba de la pantalla, con el botón «Responder», y no abre nada raro', () => {
   assert.equal(AVISO_DE_PRUEBA.canal, 'mensajes');
   const { message } = construirMensaje(TOKEN, AVISO_DE_PRUEBA);
-  assert.equal(message.android.notification.channel_id, 'mensajes');
   assert.equal(message.android.priority, 'HIGH');
   assert.equal(message.data.ruta, '/');
-  assert.ok(message.notification.body.length > 5);
+  assert.equal(message.data.tipo, 'prueba', 'la app sabe que contestarlo no escribe en ningún chat');
+  assert.equal(message.data.categoryId, CATEGORIA_MENSAJE);
+  assert.equal(message.data.channelId, 'mensajes');
+  assert.ok(message.data.message.length > 5);
 });
 
 test('rutaSegura y limpiarTexto', () => {

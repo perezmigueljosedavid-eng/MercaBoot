@@ -54,7 +54,7 @@ test('el índice de la documentación enlaza a cada documento de la carpeta docs
 test('en la raíz del proyecto solo quedan los archivos que tienen que estar ahí', () => {
   const permitidos = new Set([
     '.git', '.gitattributes', '.claude', '.github', '.gitignore', 'AGENTS.md', 'LEEME.md', 'LICENSE', 'README.md', 'THIRD-PARTY-LICENSES.md', 'app.config.js', 'app.json', 'assets',
-    'disparador-aab.txt', 'disparador-apk.txt', 'disparador-web.txt', 'docs', 'eas.json', 'eslint.config.js', 'node_modules', 'package-lock.json',
+    'disparador-aab.txt', 'disparador-apk.txt', 'disparador-web.txt', 'docs', 'eas.json', 'eslint.config.js', 'index.js', 'node_modules', 'package-lock.json',
     'package.json', 'plugins', 'pruebas', 'public', 'publicar-web.txt', 'scripts', 'src', 'supabase', 'tsconfig.json', 'dist', 'dist-web', '.expo',
   ]);
   const sobran = readdirSync('.').filter((n) => !permitidos.has(n));

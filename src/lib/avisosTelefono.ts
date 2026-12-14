@@ -3,6 +3,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { interpretarPrueba, rutaDeAviso, servidorNoListo, type ResultadoPrueba } from './avisosLogica';
+import { responderDesdeAviso } from './responderAviso';
+import { ACCION_RESPONDER, CATEGORIA_MENSAJE, esRespuestaDeAviso, TAREA_DE_AVISOS } from './respuestaLogica';
 import { alTocarAvisoWeb, mostrarAvisoWeb, pedirPermisoWeb, permisoWeb, prepararServiceWorker, soportaAvisosWeb } from './avisosWeb';
 import { supabase } from './supabase';
 
@@ -147,6 +149,25 @@ async function prepararModulo(N: Modulo): Promise<void> {
   } catch {
     // Android no dejó crear los canales
   }
+  // El botón «Responder» de los avisos de mensaje (Android deja escribir ahí mismo, sin abrir la app) y la tarea que manda lo que
+  // se escribió cuando la app está cerrada. Si algo de esto falla, los avisos salen igual, solo que sin el botón.
+  try {
+    await N.setNotificationCategoryAsync(CATEGORIA_MENSAJE, [
+      {
+        identifier: ACCION_RESPONDER,
+        buttonTitle: 'Responder',
+        textInput: { submitButtonTitle: 'Enviar', placeholder: 'Escribe tu respuesta' },
+        options: { opensAppToForeground: false },
+      },
+    ]);
+  } catch {
+    // sin el botón «Responder»
+  }
+  try {
+    await N.registerTaskAsync(TAREA_DE_AVISOS);
+  } catch {
+    // sin la tarea, «Responder» solo funciona con la app abierta
+  }
 }
 
 /* ───────── permiso y registro ───────── */
@@ -276,8 +297,13 @@ export async function registrarSiEstaActivo(): Promise<void> {
 
 let tocadoAntes = '';
 
-function abrirDesde(respuesta: { notification: { request: { identifier: string; content: { data?: unknown } } } } | null | undefined) {
+function abrirDesde(respuesta: { actionIdentifier?: string; userText?: string; notification: { request: { identifier: string; content: { data?: unknown } } } } | null | undefined) {
   if (!respuesta) return;
+  // El botón «Responder» no abre nada: se manda lo que se escribió (si la tarea de segundo plano ya lo mandó, no se repite).
+  if (esRespuestaDeAviso(respuesta)) {
+    void responderDesdeAviso(respuesta);
+    return;
+  }
   const id = respuesta.notification.request.identifier;
   if (id === tocadoAntes) return;
   tocadoAntes = id;
