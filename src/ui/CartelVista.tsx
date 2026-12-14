@@ -9,7 +9,7 @@ import { C } from './theme';
  * Autor: José David Pérez Miguel
  */
 export function CartelVista({ datos, modo, ancho }: { datos: DatosCartel; modo: ModoCartel; ancho: number }) {
-  const xml = useMemo(() => cartelSvg({ id: datos.id, nombre: datos.nombre, giro: datos.giro }, modo, { paraPantalla: true }), [datos.id, datos.nombre, datos.giro, modo]);
+  const xml = useMemo(() => cartelSvg({ id: datos.id, nombre: datos.nombre, giro: datos.giro }, modo, { paraPantalla: true, sinEntidades: true }), [datos.id, datos.nombre, datos.giro, modo]);
   const alto = Math.round((ancho * ALTO_CARTEL) / ANCHO_CARTEL);
   return (
     <View

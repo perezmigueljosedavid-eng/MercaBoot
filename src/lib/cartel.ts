@@ -250,11 +250,28 @@ function globo(x: number, y: number, trazo: string): string {
   return `<path d="${d}" fill="#FFFFFF" stroke="${trazo}" stroke-width="3.5" stroke-linejoin="round"/>`;
 }
 
-/** Un texto centrado. */
-function texto(x: number, y: number, t: string, tam: number, color: string, opciones: { peso?: number; espacio?: number; opacidad?: number } = {}): string {
+/**
+ * El texto de la vista previa en pantalla. `SvgXml` (react-native-svg) NO entiende «&quot;», «&amp;» ni «&#39;»: los dibuja tal
+ * cual («Abarrotes &quot;David&quot;»). Por eso ahí el texto va en crudo; solo se cambian «<» y «>» por «‹» y «›» para que nadie
+ * pueda meter etiquetas en el dibujo.
+ */
+export function textoSvgCrudo(t: string): string {
+  return t.replace(/</g, '‹').replace(/>/g, '›');
+}
+
+/** Un texto centrado. `esc` decide cómo se escribe el texto dentro del SVG (con entidades para el HTML/PDF, en crudo para la pantalla). */
+function textoBase(
+  x: number,
+  y: number,
+  t: string,
+  tam: number,
+  color: string,
+  opciones: { peso?: number; espacio?: number; opacidad?: number } = {},
+  esc: (t: string) => string = escaparHtml,
+): string {
   const { peso = 700, espacio, opacidad } = opciones;
   const extra = `${espacio ? ` letter-spacing="${espacio}"` : ''}${opacidad !== undefined ? ` opacity="${opacidad}"` : ''}`;
-  return `<text x="${num(x)}" y="${num(y)}" font-family="${FUENTE}" font-size="${num(tam)}" font-weight="${peso}" fill="${color}" text-anchor="middle"${extra}>${escaparHtml(t)}</text>`;
+  return `<text x="${num(x)}" y="${num(y)}" font-family="${FUENTE}" font-size="${num(tam)}" font-weight="${peso}" fill="${color}" text-anchor="middle"${extra}>${esc(t)}</text>`;
 }
 
 /* ───────── el cartel ───────── */
@@ -262,8 +279,12 @@ function texto(x: number, y: number, t: string, tam: number, color: string, opci
 /**
  * El cartel como imagen SVG (612 × 792). Todo lo que escribió el comerciante se escapa para que no pueda meter código.
  * `paraPantalla`: sin título ni etiquetas de accesibilidad en la imagen (la vista previa de la app los pone en su propio contenedor).
+ * `sinEntidades`: solo para la vista previa dibujada con `SvgXml`, que no decodifica «&quot;» y compañía (ver `textoSvgCrudo`).
  */
-export function cartelSvg(n: DatosCartel, modo: ModoCartel = 'color', opciones: { paraPantalla?: boolean } = {}): string {
+export function cartelSvg(n: DatosCartel, modo: ModoCartel = 'color', opciones: { paraPantalla?: boolean; sinEntidades?: boolean } = {}): string {
+  const esc = opciones.sinEntidades ? textoSvgCrudo : escaparHtml;
+  const texto = (x: number, y: number, t: string, tam: number, color: string, o: { peso?: number; espacio?: number; opacidad?: number } = {}) =>
+    textoBase(x, y, t, tam, color, o, esc);
   const p = PALETAS[modo];
   const W = ANCHO_CARTEL;
   const H = ALTO_CARTEL;
@@ -286,7 +307,7 @@ export function cartelSvg(n: DatosCartel, modo: ModoCartel = 'color', opciones: 
   const fondoBanda = bordeBanda + 17; // el centro de la curva baja 17 más que los lados
 
   const lineasNombre = nombre.lineas
-    .map((l, i) => texto(cx, topeNombre + nombre.tam * (0.8 + interlinea * i), l, nombre.tam, p.textoBanda, { peso: 800 }))
+    .map((l, i) => texto(cx, topeNombre + nombre.tam * (0.8 + interlinea * i), l, nombre.tam, p.textoBanda, { peso: 700 }))
     .join('\n  ');
   const anchoGiro = giro ? Math.max(90, anchoDeTexto(giro, 17) + 40) : 0;
   const pastillaGiro = giro

@@ -182,3 +182,29 @@ test('la pantalla y la impresión están conectadas', () => {
   // el cartel viejo ya no existe en enlaces.ts
   assert.ok(!leer('src/lib/enlaces.ts').includes('cartelHtml'));
 });
+
+test('en la vista previa de la pantalla el nombre sale como lo escribió el comerciante (sin «&quot;» ni «&amp;» a la vista)', () => {
+  // SvgXml (react-native-svg) no decodifica entidades: las dibujaría tal cual. Por eso la pantalla pide el texto en crudo.
+  const nombres = ['Abarrotes "David"', 'Tacos & Más', "Doña Mary's", 'Frutería "La Güera" & Hijos'];
+  for (const nombre of nombres) {
+    for (const modo of ['color', 'bn']) {
+      const svg = K.cartelSvg({ id: ID, nombre, giro: 'Abarrotes y miscelánea' }, modo, { paraPantalla: true, sinEntidades: true });
+      const textos = textosDe(svg);
+      assert.ok(!textos.some((t) => /&(quot|amp|lt|gt|#39);/.test(t)), `se ve una entidad en ${JSON.stringify(nombre)}: ${textos.join(' | ')}`);
+      assert.ok(textos.join(' ').replace(/\s+/g, ' ').includes(nombre.replace(/\s+/g, ' ').split(' ')[0]), 'falta el nombre');
+      // el nombre completo está en el dibujo, partido en renglones si hace falta
+      const dibujado = textos.slice(1).join(' ').replace(/\s+/g, ' ');
+      assert.ok(dibujado.includes(nombre), `el nombre no sale completo: ${dibujado}`);
+    }
+  }
+  // sin entidades NO significa sin protección: nadie puede meter etiquetas
+  const malo = { id: ID, nombre: '</text><script>alert(1)</script><b>Tienda</b>', giro: '"><img src=x onerror=alert(2)>' };
+  for (const modo of ['color', 'bn']) {
+    const svg = K.cartelSvg(malo, modo, { paraPantalla: true, sinEntidades: true });
+    assert.ok(!/<script|<img|<b\b/i.test(svg), 'se coló una etiqueta en la vista previa');
+    assert.equal((svg.match(/<svg\b/g) ?? []).length, 1);
+  }
+  // el HTML que se imprime SÍ lleva entidades (el navegador las decodifica) y la vista previa de la app pide el texto en crudo
+  assert.ok(K.cartelHtml(negocio, 'color').includes('&quot;David&quot;'));
+  assert.match(leer('src/ui/CartelVista.tsx'), /sinEntidades:\s*true/);
+});

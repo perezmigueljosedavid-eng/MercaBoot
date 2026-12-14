@@ -3,18 +3,26 @@ import { decodificarArchivo } from './csvProductos';
 
 /**
  * Leer la lista de productos de más tipos de archivo: Excel (.xlsx), LibreOffice (.ods), y los de texto (.csv, .tsv, .txt).
- * Un libro de Excel u OpenOffice es un zip con archivos XML; aquí se abre, se toma la PRIMERA hoja y se convierte a texto con
- * comas (CSV), que luego lee `leerCsv` igual que cualquier otro archivo. No importa nada de react-native: se puede probar con node.
+ * Un libro de Excel u OpenOffice es un zip con archivos XML; aquí se abre y cada hoja visible se convierte a texto con comas (CSV),
+ * que luego lee `leerHojas` (cada hoja sola, porque pueden tener columnas distintas). No importa nada de react-native: se puede probar con node.
  * Autor: José David Pérez Miguel
  */
 
+export interface HojaLeida {
+  /** El nombre de la hoja («Verduras»); vacío si el archivo era de texto. */
+  nombre: string;
+  texto: string;
+}
+
 export type LecturaDeLista =
-  | { ok: true; texto: string; de: 'xlsx' | 'ods' | 'texto' }
+  | { ok: true; /** El texto de la primera hoja con datos. */ texto: string; /** Todas las hojas con datos (hasta 12). */ hojas: HojaLeida[]; de: 'xlsx' | 'ods' | 'texto' }
   | { ok: false; motivo: 'xls' | 'vacio' | 'binario' | 'ilegible' };
 
 /** Lo máximo que se lee de una hoja (filas y columnas): una lista de productos no necesita más. */
 const MAX_FILAS_HOJA = 5000;
 const MAX_COLUMNAS = 30;
+/** Cuántas hojas de un libro se leen como máximo. */
+const MAX_HOJAS = 12;
 /** Lo más que puede pesar un archivo ya descomprimido (por seguridad: un zip pequeño puede esconder uno enorme). */
 const MAX_DESCOMPRIMIDO = 12_000_000;
 
@@ -104,37 +112,35 @@ function textosCompartidos(xml: string | undefined): string[] {
   return res;
 }
 
-/** Cuál es el archivo de la primera hoja del libro. */
-function primeraHojaXlsx(z: Unzipped): string | undefined {
+/** Las hojas del libro en orden: su nombre y el archivo donde está cada una (sin las ocultas). */
+function hojasDelXlsx(z: Unzipped): { nombre: string; ruta: string }[] {
   const libro = textoDe(z, 'xl/workbook.xml');
   const rels = textoDe(z, 'xl/_rels/workbook.xml.rels');
+  const res: { nombre: string; ruta: string }[] = [];
   if (libro && rels) {
-    const hoja = /<sheet\b[^>]*>/.exec(libro)?.[0];
-    const rid = hoja ? (atributo(hoja, 'r:id') ?? atributo(hoja, 'id')) : undefined;
-    if (rid) {
-      for (const m of rels.matchAll(/<Relationship\b[^>]*>/g)) {
-        if (atributo(m[0], 'Id') === rid) {
-          const destino = atributo(m[0], 'Target');
-          if (destino) {
-            const ruta = destino.startsWith('/') ? destino.slice(1) : `xl/${destino.replace(/^\.\//, '')}`;
-            if (z[ruta]) return ruta;
-          }
-        }
-      }
+    const destinos = new Map<string, string>();
+    for (const m of rels.matchAll(/<Relationship\b[^>]*>/g)) {
+      const id = atributo(m[0], 'Id');
+      const destino = atributo(m[0], 'Target');
+      if (id && destino) destinos.set(id, destino.startsWith('/') ? destino.slice(1) : `xl/${destino.replace(/^\.\//, '')}`);
+    }
+    for (const m of libro.matchAll(/<sheet\b[^>]*>/g)) {
+      const estado = atributo(m[0], 'state');
+      if (estado === 'hidden' || estado === 'veryHidden') continue;
+      const rid = atributo(m[0], 'r:id') ?? atributo(m[0], 'id');
+      const ruta = rid ? destinos.get(rid) : undefined;
+      if (ruta && z[ruta]) res.push({ nombre: atributo(m[0], 'name') ?? `Hoja ${res.length + 1}`, ruta });
     }
   }
+  if (res.length > 0) return res;
   return Object.keys(z)
     .filter((n) => /^xl\/worksheets\/[^/]+\.xml$/.test(n))
-    .sort()[0];
+    .sort()
+    .map((ruta, k) => ({ nombre: `Hoja ${k + 1}`, ruta }));
 }
 
-function leerXlsx(b: Uint8Array): string | null {
-  const z = abrirZip(b, (n) => n === 'xl/workbook.xml' || n === 'xl/_rels/workbook.xml.rels' || n === 'xl/sharedStrings.xml' || /^xl\/worksheets\/[^/]+\.xml$/.test(n));
-  if (!z) return null;
-  const rutaHoja = primeraHojaXlsx(z);
-  const hoja = rutaHoja ? textoDe(z, rutaHoja) : undefined;
-  if (!hoja) return null;
-  const compartidos = textosCompartidos(textoDe(z, 'xl/sharedStrings.xml'));
+/** Las filas de una hoja de Excel como celdas de texto. */
+function filasDeHojaXlsx(hoja: string, compartidos: string[]): string[][] {
   const filas: string[][] = [];
   let siguiente = 0;
   for (const fila of hoja.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
@@ -162,36 +168,62 @@ function leerXlsx(b: Uint8Array): string | null {
     while (filas.length < idx) filas.push([]);
     filas[idx] = Array.from(celdas, (x) => x ?? '');
   }
-  return aCsv(filas);
+  return filas;
+}
+
+/** Cada hoja visible del libro (con datos) convertida a texto. `null` si no se pudo abrir como libro de Excel. */
+function leerXlsx(b: Uint8Array): HojaLeida[] | null {
+  const z = abrirZip(b, (n) => n === 'xl/workbook.xml' || n === 'xl/_rels/workbook.xml.rels' || n === 'xl/sharedStrings.xml' || /^xl\/worksheets\/[^/]+\.xml$/.test(n));
+  if (!z) return null;
+  const hojas = hojasDelXlsx(z);
+  if (hojas.length === 0) return null;
+  const compartidos = textosCompartidos(textoDe(z, 'xl/sharedStrings.xml'));
+  const res: HojaLeida[] = [];
+  let abrio = false;
+  for (const h of hojas.slice(0, MAX_HOJAS)) {
+    const xml = textoDe(z, h.ruta);
+    if (!xml) continue;
+    abrio = true;
+    const texto = aCsv(filasDeHojaXlsx(xml, compartidos));
+    if (texto.trim()) res.push({ nombre: h.nombre, texto });
+  }
+  return abrio ? res : null;
 }
 
 /* ───────── LibreOffice (.ods) ───────── */
 
-function leerOds(b: Uint8Array): string | null {
+function leerOds(b: Uint8Array): HojaLeida[] | null {
   const z = abrirZip(b, (n) => n === 'content.xml');
   const xml = z ? textoDe(z, 'content.xml') : undefined;
   if (!xml) return null;
-  const tabla = /<table:table\b[^>]*>([\s\S]*?)<\/table:table>/.exec(xml)?.[1];
-  if (!tabla) return null;
-  const filas: string[][] = [];
-  for (const fila of tabla.matchAll(/<table:table-row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/table:table-row>)/g)) {
-    const veces = Math.min(Number.parseInt(atributo(fila[1], 'table:number-rows-repeated') ?? '1', 10) || 1, 200);
-    const celdas: string[] = [];
-    for (const c of (fila[2] ?? '').matchAll(/<table:(?:covered-)?table-cell\b([^>]*?)(?:\/>|>([\s\S]*?)<\/table:(?:covered-)?table-cell>)/g)) {
-      const repite = Math.min(Number.parseInt(atributo(c[1], 'table:number-columns-repeated') ?? '1', 10) || 1, MAX_COLUMNAS);
-      const numerico = atributo(c[1], 'office:value');
-      const texto = (c[2] ?? '').match(/<text:p\b[^>]*>[\s\S]*?<\/text:p>/g)?.map(sinEtiquetas).join('\n') ?? '';
-      const valor = numerico !== undefined && atributo(c[1], 'office:value-type') !== 'string' ? numerico : texto;
-      for (let i = 0; i < repite && celdas.length < MAX_COLUMNAS; i++) celdas.push(valor);
+  const res: HojaLeida[] = [];
+  let hayTablas = false;
+  for (const tabla of xml.matchAll(/<table:table\s([^>]*?)>([\s\S]*?)<\/table:table>/g)) {
+    hayTablas = true;
+    if (res.length >= MAX_HOJAS) break;
+    if (atributo(tabla[1], 'table:display') === 'false') continue;
+    const filas: string[][] = [];
+    for (const fila of tabla[2].matchAll(/<table:table-row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/table:table-row>)/g)) {
+      const veces = Math.min(Number.parseInt(atributo(fila[1], 'table:number-rows-repeated') ?? '1', 10) || 1, 200);
+      const celdas: string[] = [];
+      for (const c of (fila[2] ?? '').matchAll(/<table:(?:covered-)?table-cell\b([^>]*?)(?:\/>|>([\s\S]*?)<\/table:(?:covered-)?table-cell>)/g)) {
+        const repite = Math.min(Number.parseInt(atributo(c[1], 'table:number-columns-repeated') ?? '1', 10) || 1, MAX_COLUMNAS);
+        const numerico = atributo(c[1], 'office:value');
+        const texto = (c[2] ?? '').match(/<text:p\b[^>]*>[\s\S]*?<\/text:p>/g)?.map(sinEtiquetas).join('\n') ?? '';
+        const valor = numerico !== undefined && atributo(c[1], 'office:value-type') !== 'string' ? numerico : texto;
+        for (let i = 0; i < repite && celdas.length < MAX_COLUMNAS; i++) celdas.push(valor);
+      }
+      const vacia = celdas.every((x) => !x.trim());
+      for (let i = 0; i < veces && filas.length < MAX_FILAS_HOJA; i++) {
+        // Las filas vacías repetidas del final de la hoja (LibreOffice pone miles) no se copian
+        if (vacia && veces > 1) break;
+        filas.push(celdas);
+      }
     }
-    const vacia = celdas.every((x) => !x.trim());
-    for (let i = 0; i < veces && filas.length < MAX_FILAS_HOJA; i++) {
-      // Las filas vacías repetidas del final de la hoja (LibreOffice pone miles) no se copian
-      if (vacia && veces > 1) break;
-      filas.push(celdas);
-    }
+    const texto = aCsv(filas);
+    if (texto.trim()) res.push({ nombre: atributo(tabla[1], 'table:name') ?? `Hoja ${res.length + 1}`, texto });
   }
-  return aCsv(filas);
+  return hayTablas ? res : null;
 }
 
 /* ───────── lo que usa la pantalla ───────── */
@@ -201,13 +233,13 @@ export function archivoALista(b: Uint8Array): LecturaDeLista {
   if (b.length === 0) return { ok: false, motivo: 'vacio' };
   if (esZip(b)) {
     const xlsx = leerXlsx(b);
-    const texto = xlsx ?? leerOds(b);
-    if (texto === null) return { ok: false, motivo: 'ilegible' };
-    if (!texto.trim()) return { ok: false, motivo: 'vacio' };
-    return { ok: true, texto, de: xlsx !== null ? 'xlsx' : 'ods' };
+    const hojas = xlsx ?? leerOds(b);
+    if (hojas === null) return { ok: false, motivo: 'ilegible' };
+    if (hojas.length === 0) return { ok: false, motivo: 'vacio' };
+    return { ok: true, texto: hojas[0].texto, hojas, de: xlsx !== null ? 'xlsx' : 'ods' };
   }
   if (esXlsAntiguo(b)) return { ok: false, motivo: 'xls' };
   const d = decodificarArchivo(b);
   if (!d.ok) return { ok: false, motivo: d.motivo === 'excel' ? 'xls' : d.motivo };
-  return { ok: true, texto: d.texto, de: 'texto' };
+  return { ok: true, texto: d.texto, hojas: [{ nombre: '', texto: d.texto }], de: 'texto' };
 }

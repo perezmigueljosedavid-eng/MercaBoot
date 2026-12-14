@@ -117,6 +117,7 @@ export default function PerfilCliente() {
         <Fila texto={avisosSonDelNavegador ? 'Avisos' : 'Avisos al teléfono'} onPress={() => router.push('/avisos-telefono')} />
         <Fila texto="Personas bloqueadas" onPress={() => router.push('/bloqueados')} />
         <Fila texto="Ayuda" onPress={() => router.push('/ayuda')} />
+        <Fila texto="Créditos" onPress={() => router.push('/creditos')} />
         <Fila texto="Acerca de Mercaboot" onPress={() => router.push('/acerca-de')} />
       </Group>
       <CerrarSesion rol="cliente" />

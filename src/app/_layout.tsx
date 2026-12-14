@@ -78,7 +78,7 @@ function Aviso({ texto }: { texto: string | null }) {
 }
 
 /** Las únicas pantallas que se pueden abrir sin haber iniciado sesión (el primer tramo de su dirección). */
-const PANTALLAS_PUBLICAS = new Set(['', 'tipo-cuenta', 'registro', 'iniciar-sesion', 'recuperar', 'restablecer', 'ayuda', 'acerca-de', 'juego', '+not-found']);
+const PANTALLAS_PUBLICAS = new Set(['', 'tipo-cuenta', 'registro', 'iniciar-sesion', 'recuperar', 'restablecer', 'ayuda', 'acerca-de', 'creditos', 'juego', '+not-found']);
 
 function Raiz({ fuentesListas }: { fuentesListas: boolean }) {
   const { ready, nubeOk, estadoRed, aviso, cuenta } = useStore();

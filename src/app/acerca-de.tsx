@@ -1,6 +1,7 @@
 import React from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { URL_ELIMINAR_CUENTA, URL_PRIVACIDAD } from '../config';
 import { BackBtn, Card, Screen } from '../ui/kit';
 import { T } from '../ui/T';
@@ -80,6 +81,11 @@ export default function AcercaDe() {
           Nació como proyecto de la materia de Inteligencia Artificial de la UABJO, en Oaxaca. © 2026 José David Pérez Miguel. Todos los derechos
           reservados.
         </T>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/creditos')} hitSlop={8}>
+          <T size={13} weight={700} color={C.green}>
+            Ver los créditos con fotos ›
+          </T>
+        </Pressable>
         <Pressable accessibilityRole="link" onPress={() => abrir('https://github.com/perezmigueljosedavid-eng')} hitSlop={8}>
           <T size={13} weight={700} color={C.green}>
             Contacto para permisos: perfil de GitHub «perezmigueljosedavid-eng» ›

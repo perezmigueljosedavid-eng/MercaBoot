@@ -13,10 +13,13 @@ import {
   MAX_BYTES,
   MAX_FILAS,
   comoCambios,
-  leerCsv,
+  comoSeLeyo,
+  leerHojas,
   plantillaCsv,
   productosACsv,
   repartirFilas,
+  type Campo,
+  type HojaDeTexto,
   type LecturaCsv,
 } from '../lib/csvProductos';
 import { productosDeFotoACsv } from '../lib/fotoAProductos';
@@ -47,6 +50,37 @@ function Dato({ icono, color = C.muted, texto }: { icono: IconName; color?: stri
   );
 }
 
+const CAMPOS_A_ELEGIR: { campo: Campo; nombre: string; obligatorio?: boolean }[] = [
+  { campo: 'nombre', nombre: 'Nombre del producto', obligatorio: true },
+  { campo: 'precio', nombre: 'Precio' },
+  { campo: 'unidad', nombre: 'Unidad (kg, pieza…)' },
+  { campo: 'categoria', nombre: 'Categoría' },
+  { campo: 'hay', nombre: '¿Hay o no hay?' },
+];
+
+/** Una opción para elegir (una columna del archivo, o «Ninguna»). */
+function Opcion({ texto, activa, onPress }: { texto: string; activa: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: activa }}
+      onPress={onPress}
+      style={{
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: activa ? C.green : C.line,
+        backgroundColor: activa ? C.greenTint : C.white,
+      }}
+    >
+      <T size={12.5} weight={activa ? 700 : 500} color={activa ? C.greenDark : C.greyText} numberOfLines={1}>
+        {texto}
+      </T>
+    </Pressable>
+  );
+}
+
 const plural = (n: number, uno: string, varios: string) => `${n.toLocaleString('es-MX')} ${n === 1 ? uno : varios}`;
 
 /**
@@ -60,6 +94,10 @@ export default function ImportarProductos() {
   const insets = useSafeAreaInsets();
   const { decir } = useBoti();
   const [lectura, setLectura] = useState<LecturaCsv | null>(null);
+  // Lo que se leyó (para volver a leerlo si la persona corrige qué columna es cada cosa)
+  const [fuente, setFuente] = useState<HojaDeTexto[]>([]);
+  const [corregidas, setCorregidas] = useState<Partial<Record<Campo, number>>>({});
+  const [verColumnas, setVerColumnas] = useState(false);
   const [origen, setOrigen] = useState('');
   const [actualizar, setActualizar] = useState(true);
   const [verProblemas, setVerProblemas] = useState(false);
@@ -95,14 +133,23 @@ export default function ImportarProductos() {
     );
   }
 
-  const empezar = (texto: string, de: string) => {
+  const empezar = (hojas: HojaDeTexto[], de: string) => {
     setError('');
     setAviso('');
     setVerProblemas(false);
-    const l = leerCsv(texto);
+    setVerColumnas(false);
+    setCorregidas({});
+    setFuente(hojas);
     setOrigen(de);
-    setLectura(l);
+    setLectura(leerHojas(hojas));
     setActualizar(true);
+  };
+
+  /** La persona dice qué columna es cada cosa: se vuelve a leer el mismo archivo con eso. */
+  const corregir = (campo: Campo, indice: number) => {
+    const nuevas = { ...corregidas, [campo]: indice };
+    setCorregidas(nuevas);
+    setLectura(leerHojas(fuente, { columnas: nuevas }));
   };
 
   const revisarBytes = (bytes: Uint8Array, nombre: string) => {
@@ -120,7 +167,7 @@ export default function ImportarProductos() {
       );
       return;
     }
-    empezar(d.texto, nombre);
+    empezar(d.hojas, nombre);
   };
 
   async function elegirArchivo() {
@@ -158,14 +205,14 @@ export default function ImportarProductos() {
     try {
       const t = await Clipboard.getStringAsync();
       if (!t.trim()) {
-        setError('No hay nada copiado todavía. En Excel o Google Sheets selecciona las celdas (con los títulos arriba), cópialas y vuelve a tocar este botón.');
+        setError('No hay nada copiado todavía. En Excel o Google Sheets selecciona las celdas (con los títulos arriba, si los tienes), cópialas y vuelve a tocar este botón.');
         return;
       }
       if (t.length > MAX_BYTES) {
         setError('Lo copiado es demasiado grande. Pega la lista por partes.');
         return;
       }
-      empezar(t, 'lo que copiaste');
+      empezar([{ nombre: '', texto: t }], 'lo que copiaste');
     } catch {
       setError('No pude leer lo que copiaste. Prueba con «Elegir archivo».');
     }
@@ -192,7 +239,7 @@ export default function ImportarProductos() {
       setError(r.mensaje);
       return;
     }
-    empezar(productosDeFotoACsv(r.productos), 'tu foto');
+    empezar([{ nombre: '', texto: productosDeFotoACsv(r.productos) }], 'tu foto');
     setAviso(r.nota ? `Ojo: ${r.nota} Revisa bien antes de agregar.` : 'Revisa que los nombres y los precios estén bien antes de agregar.');
   }
 
@@ -236,6 +283,8 @@ export default function ImportarProductos() {
   const pasaDelTope = tendra > MAX_PRODUCTOS;
   const haceAlgo = nuevas.length > 0 || (actualizar && cambios.length > 0);
   const sinPrecioNuevas = nuevas.filter((f) => f.precio === undefined).length;
+  // Solo se puede corregir una tabla (no un libro con varias hojas leídas cada una a su manera, ni texto suelto)
+  const puedeCorregir = !!lectura && fuente.length === 1 && lectura.hojas.length === 0 && lectura.modo !== 'lineas' && lectura.columnasDelArchivo.length > 0;
 
   async function aplicar() {
     if (!reparto || guardando || !haceAlgo || pasaDelTope) return;
@@ -303,7 +352,7 @@ export default function ImportarProductos() {
 
           <Btn label={trabajando ? 'Abriendo…' : 'Elegir mi archivo'} h={54} r={14} size={16} disabled={trabajando || leyendoFoto} onPress={() => void elegirArchivo()} />
           <T size={12.5} lh={1.4} color={C.muted} style={{ marginTop: -6, textAlign: 'center' }}>
-            Sirve Excel, Google Sheets, CSV o un archivo de texto.
+            Sirve Excel, Google Sheets, CSV o un archivo de texto. No necesita un formato especial: yo busco solo los nombres y los precios.
           </T>
           <Btn
             label={leyendoFoto ? 'Leyendo tu foto…' : 'Fotografiar mi lista'}
@@ -329,7 +378,7 @@ export default function ImportarProductos() {
               <Btn label="Pegar lo que copié" variant="outline" h={46} r={12} size={14} onPress={() => void pegar()} />
               <Btn label="Bajar un archivo de ejemplo" variant="outline" h={46} r={12} size={14} onPress={() => void entregar(plantillaCsv(), 'ejemplo-mercaboot.csv', 'Archivo de ejemplo')} />
               <T size={12.5} lh={1.4} color={C.muted}>
-                Solo el nombre es obligatorio. Lo demás, si lo tienes: precio, unidad, categoría y si hay. No fotografíes datos personales.
+                Tu lista puede venir como la tengas: con o sin títulos, en cualquier orden, con secciones («Verduras») o hasta como texto suelto («Tomate $25 kg»). Solo el nombre es obligatorio. No fotografíes datos personales.
               </T>
               {propios.length > 0 ? <Btn label="Bajar mis productos" variant="outline" h={46} r={12} size={14} onPress={exportar} /> : null}
             </Card>
@@ -369,7 +418,7 @@ export default function ImportarProductos() {
               {nuevas.length > 0 ? (
                 <View style={{ borderTopWidth: 1, borderTopColor: C.line }}>
                   {nuevas.slice(0, 6).map((f) => (
-                    <View key={f.linea} style={{ flexDirection: 'row', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.line }}>
+                    <View key={`${f.hoja ?? ''}-${f.linea}`} style={{ flexDirection: 'row', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.line }}>
                       <T size={14} weight={600} style={{ flex: 1 }} numberOfLines={1}>
                         {f.nombre}
                       </T>
@@ -405,6 +454,41 @@ export default function ImportarProductos() {
                 ) : null}
               </View>
 
+              <View style={{ gap: 6, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 12 }}>
+                <T size={13} weight={700}>
+                  Así leí tu lista
+                </T>
+                {comoSeLeyo(lectura).map((frase, i) => (
+                  <T key={i} size={12.5} lh={1.4} color={C.greyText}>
+                    {frase}
+                  </T>
+                ))}
+                {puedeCorregir ? (
+                  <Pressable accessibilityRole="button" accessibilityState={{ expanded: verColumnas }} onPress={() => setVerColumnas((v) => !v)} style={{ paddingVertical: 4 }}>
+                    <T size={13} weight={700} color={C.green}>
+                      {verColumnas ? 'Listo, así está bien' : '¿No quedó bien? Elegir las columnas'}
+                    </T>
+                  </Pressable>
+                ) : null}
+                {puedeCorregir && verColumnas ? (
+                  <View style={{ gap: 12, paddingTop: 4 }}>
+                    {CAMPOS_A_ELEGIR.map(({ campo, nombre, obligatorio }) => (
+                      <View key={campo} style={{ gap: 6 }}>
+                        <T size={12.5} weight={700}>
+                          {nombre}
+                        </T>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                          {obligatorio ? null : <Opcion texto="Ninguna" activa={lectura.columnas[campo] === -1} onPress={() => corregir(campo, -1)} />}
+                          {lectura.columnasDelArchivo.map((c) => (
+                            <Opcion key={c.indice} texto={c.etiqueta} activa={lectura.columnas[campo] === c.indice} onPress={() => corregir(campo, c.indice)} />
+                          ))}
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+
               {lectura.problemas.length + lectura.avisos.length > 0 ? (
                 <View style={{ gap: 6 }}>
                   <Pressable accessibilityRole="button" onPress={() => setVerProblemas((v) => !v)}>
@@ -419,7 +503,7 @@ export default function ImportarProductos() {
                         .slice(0, 12)
                         .map((p, i) => (
                           <T key={`${p.linea}-${i}`} size={12.5} lh={1.4} color={C.greyText}>
-                            Línea {p.linea}
+                            {p.hoja ? `Hoja «${p.hoja}» · ` : ''}Línea {p.linea}
                             {p.nombre ? ` («${p.nombre.slice(0, 30)}»)` : ''}: {p.motivo}
                           </T>
                         ))}
