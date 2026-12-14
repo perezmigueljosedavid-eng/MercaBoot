@@ -30,7 +30,9 @@ import {
   type Partida,
   type ResultadoDePartida,
 } from '../lib/juegoBoti';
-import { notaDeRacha } from '../lib/sonidosBoti';
+import { paletasDe, paqueteDe, regalosNuevos, resumenDeRegalos, type Paleta, type Regalo } from '../lib/regalitos';
+import { avisarRecord, useRegalitos } from '../lib/regalitosEstado';
+import { notaDePaquete } from '../lib/sonidosBoti';
 import { variarEmocion } from '../lib/variedad';
 import { useStore } from '../store';
 import { Boti, type DisparoEmocion, type EmocionBoti } from '../ui/Boti';
@@ -47,14 +49,8 @@ import { C } from '../ui/theme';
 
 const CLAVE_JUEGO = 'mercaboot:juego:v1';
 const COLUMNA_MAX = 520;
-/** El cielo cambia con lo que se va atrapando: día, durazno, atardecer, lila y noche. */
-const PALETAS: readonly (readonly [string, string])[] = [
-  ['#D5F4E4', '#FFF7DE'],
-  ['#FFE2D1', '#FFF4DE'],
-  ['#FFC6DC', '#FFE9C4'],
-  ['#CDB6F7', '#FFD8E8'],
-  ['#2A2C70', '#7C6DF7'],
-];
+/** El cielo cambia con lo que se va atrapando: día, durazno, atardecer, lila y noche (con los regalitos hay más cielos: ver lib/regalitos.ts). */
+const PALETAS: readonly Paleta[] = paletasDe('dia');
 const ESTRELLAS: readonly (readonly [number, number, number])[] = [
   [0.1, 0.14, 1.6], [0.26, 0.3, 1.1], [0.41, 0.12, 1.4], [0.55, 0.26, 1], [0.7, 0.1, 1.7], [0.86, 0.22, 1.2], [0.94, 0.4, 1.5],
   [0.06, 0.46, 1.2], [0.33, 0.52, 1.5], [0.62, 0.45, 1.1], [0.8, 0.58, 1.3], [0.18, 0.68, 1.4], [0.48, 0.7, 1.1], [0.9, 0.74, 1.6],
@@ -67,10 +63,10 @@ function mezclar(a: string, b: string, t: number): string {
 }
 
 /** Los dos colores del cielo para un «tono» de 0 (día) a 4 (noche). */
-function cielo(tono: number): [string, string] {
-  const i = Math.min(PALETAS.length - 2, Math.max(0, Math.floor(tono)));
+function cielo(tono: number, paletas: readonly Paleta[]): [string, string] {
+  const i = Math.min(paletas.length - 2, Math.max(0, Math.floor(tono)));
   const t = Math.min(1, Math.max(0, tono - i));
-  return [mezclar(PALETAS[i][0], PALETAS[i + 1][0], t), mezclar(PALETAS[i][1], PALETAS[i + 1][1], t)];
+  return [mezclar(paletas[i][0], paletas[i + 1][0], t), mezclar(paletas[i][1], paletas[i + 1][1], t)];
 }
 
 /** Lo que se dibuja en cada cuadro (una copia: así la pantalla no toca el juego mientras corre). */
@@ -116,6 +112,8 @@ interface Motor {
   dims: { izq: number; escala: number; altoMundo: number };
   teclas: { izq: boolean; der: boolean };
   idEmocion: number;
+  /** El instrumento de las notas que eligió la persona en sus regalitos (`null`: las de siempre). */
+  paquete: string | null;
 }
 
 const ajustar = (motor: Motor, cambios: Partial<Motor>) => {
@@ -142,8 +140,8 @@ function crearDedo(motor: Motor) {
 
 /* ───────── el fondo ───────── */
 
-const Fondo = memo(function Fondo({ ancho, alto, tono, abajo }: { ancho: number; alto: number; tono: number; abajo: number }) {
-  const [arriba, bajo] = cielo(tono);
+const Fondo = memo(function Fondo({ ancho, alto, tono, abajo, paletas }: { ancho: number; alto: number; tono: number; abajo: number; paletas: readonly Paleta[] }) {
+  const [arriba, bajo] = cielo(tono, paletas);
   const estrellas = Math.min(1, Math.max(0, (tono - 2.6) / 1.4));
   return (
     <Svg width={ancho} height={alto} style={{ position: 'absolute', left: 0, top: 0 }}>
@@ -191,6 +189,8 @@ const BotiDelJuego = memo(Boti);
 export default function Juego() {
   const { estadoRed } = useStore();
   const { ajustes, cambiar, sonar } = useBoti();
+  const { puesto } = useRegalitos();
+  const paletas = paletasDe(puesto.cielo);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const colAncho = Math.min(width, COLUMNA_MAX);
@@ -204,12 +204,14 @@ export default function Juego() {
   const [vista, setVista] = useState<Vista>(VISTA_VACIA);
   const [est, setEst] = useState<Estadistica>(ESTADISTICA_VACIA);
   const [resultado, setResultado] = useState<ResultadoDePartida | null>(null);
+  /** Los regalitos que se abrieron con esta partida (si subió de rango). */
+  const [regalosAbiertos, setRegalosAbiertos] = useState<Regalo[]>([]);
   const [resumen, setResumen] = useState({ atrapadas: 0, mejorRacha: 0 });
   const [emocion, setEmocion] = useState<DisparoEmocion | null>(null);
   const ultimaEmocion = useRef<EmocionBoti | undefined>(undefined);
 
   // Lo que cambia sin necesidad de volver a dibujar (el juego en marcha, las teclas…). Solo se toca en eventos y efectos.
-  const [motor] = useState<Motor>(() => ({ partida: null, fase: 'inicio', est: ESTADISTICA_VACIA, dims: { izq, escala, altoMundo }, teclas: { izq: false, der: false }, idEmocion: 0 }));
+  const [motor] = useState<Motor>(() => ({ partida: null, fase: 'inicio', est: ESTADISTICA_VACIA, dims: { izq, escala, altoMundo }, teclas: { izq: false, der: false }, idEmocion: 0, paquete: null }));
   const destello = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
@@ -218,6 +220,10 @@ export default function Juego() {
   useEffect(() => {
     ajustar(motor, { fase });
   }, [motor, fase]);
+  const paqueteElegido = paqueteDe(puesto.sonido);
+  useEffect(() => {
+    ajustar(motor, { paquete: paqueteElegido });
+  }, [motor, paqueteElegido]);
 
   // Lo guardado: el récord y las estadísticas.
   useEffect(() => {
@@ -254,10 +260,13 @@ export default function Juego() {
 
   const terminar = useCallback(
     (p: Partida) => {
+      const antes = motor.est.record;
       const r = registrarPartida(motor.est, p);
       ajustar(motor, { est: r.estadistica });
+      avisarRecord(r.estadistica.record);
       setEst(r.estadistica);
       setResultado(r);
+      setRegalosAbiertos(r.rangoNuevo ? regalosNuevos(antes, r.estadistica.record) : []);
       setResumen({ atrapadas: p.atrapadas, mejorRacha: p.mejorRacha });
       AsyncStorage.setItem(CLAVE_JUEGO, JSON.stringify(r.estadistica)).catch(() => {});
       sonar(r.nuevoRecord ? 'record' : 'fin');
@@ -274,7 +283,7 @@ export default function Juego() {
       for (const e of eventos) {
         switch (e.tipo) {
           case 'atrapa':
-            sonar(notaDeRacha(e.racha - 1));
+            sonar(notaDePaquete(motor.paquete, e.racha - 1));
             if (e.subeMultiplicador) emocionar('brinco');
             break;
           case 'dorada':
@@ -305,7 +314,7 @@ export default function Juego() {
         }
       }
     },
-    [sonar, emocionar, golpeDeLuz, terminar],
+    [sonar, emocionar, golpeDeLuz, terminar, motor],
   );
 
   const empezar = useCallback(() => {
@@ -313,6 +322,7 @@ export default function Juego() {
     ajustar(motor, { partida: nueva });
     setVista(tomarVista(nueva));
     setResultado(null);
+    setRegalosAbiertos([]);
     setFase('jugando');
     sonar('campanita');
   }, [motor, sonar]);
@@ -398,9 +408,9 @@ export default function Juego() {
   const tamCosa = COSA_R * 2.5 * escala;
 
   return (
-    <View style={{ flex: 1, backgroundColor: PALETAS[0][0] }}>
+    <View style={{ flex: 1, backgroundColor: paletas[0][0] }}>
       <StatusBar style="dark" />
-      <Fondo ancho={width} alto={height} tono={vista.tono} abajo={abajo} />
+      <Fondo ancho={width} alto={height} tono={vista.tono} abajo={abajo} paletas={paletas} />
       <NubeAdorno ancho={width} y={height * 0.2} tam={120} seg={70} desde={-120} />
       <NubeAdorno ancho={width} y={height * 0.45} tam={90} seg={55} desde={width * 0.4} />
       <NubeAdorno ancho={width} y={height * 0.66} tam={110} seg={85} desde={width * 0.8} />
@@ -565,6 +575,7 @@ export default function Juego() {
             Si se te caen {4} cosas ricas seguidas, también pierdes un corazón.
           </T>
           <ResumenDeRango est={est} />
+          <AccesoRegalitos record={est.record} />
           <Btn label="Jugar" onPress={empezar} h={52} style={{ alignSelf: 'stretch' }} />
           <InterruptorSonido activo={ajustes.activo && ajustes.sonidos} onPress={() => cambiar({ sonidos: !ajustes.sonidos })} />
           <T size={11.5} color={C.muted} style={{ textAlign: 'center' }}>
@@ -602,13 +613,23 @@ export default function Juego() {
             <Dato titulo="Mejor racha" valor={String(resumen.mejorRacha)} />
           </View>
           {resultado.rangoNuevo ? (
-            <View style={{ backgroundColor: C.amberTint, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8 }}>
+            <View style={{ backgroundColor: C.amberTint, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, gap: 4, alignSelf: 'stretch' }}>
               <T size={14} weight={800} color={C.amberDeep} style={{ textAlign: 'center' }}>
-                ¡Nuevo rango: {resultado.rangoNuevo.nombre}! Boti estrena algo nuevo.
+                ¡Nuevo rango: {resultado.rangoNuevo.nombre}!
               </T>
+              {regalosAbiertos.length > 0 ? (
+                <T size={12.5} lh={1.4} color={C.amberText} style={{ textAlign: 'center' }}>
+                  Boti abrió {regalosAbiertos.length === 1 ? 'un regalito' : `${regalosAbiertos.length} regalitos`}: {regalosAbiertos.map((r) => r.nombre).join(', ')}.
+                </T>
+              ) : null}
             </View>
           ) : null}
           <ResumenDeRango est={resultado.estadistica} />
+          {resultado.rangoNuevo ? (
+            <Btn label="Ver mis regalitos" variant="outline" onPress={() => router.push('/regalitos')} h={46} style={{ alignSelf: 'stretch' }} />
+          ) : (
+            <AccesoRegalitos record={resultado.estadistica.record} />
+          )}
           <Btn label="Otra vez" onPress={empezar} h={52} style={{ alignSelf: 'stretch' }} />
           <Btn label="Salir" variant="outline" onPress={salir} h={48} style={{ alignSelf: 'stretch' }} />
         </Cubierta>
@@ -697,9 +718,34 @@ function ResumenDeRango({ est }: { est: Estadistica }) {
         <View style={{ width: `${avanceDeRango(est.record) * 100}%`, height: 8, backgroundColor: C.amber }} />
       </View>
       <T size={11.5} color={C.muted}>
-        {sig ? `Con ${sig.desde} puntos Boti será «${sig.nombre}» y estrena otro objeto.` : '¡Tienes el rango más alto!'}
+        {sig ? `Con ${sig.desde} puntos Boti será «${sig.nombre}», estrena otro objeto y abre regalitos.` : '¡Tienes el rango más alto!'}
       </T>
     </View>
+  );
+}
+
+/** Una fila para ir a los regalitos de Boti, con cuántos lleva abiertos. */
+function AccesoRegalitos({ record }: { record: number }) {
+  const { abiertos, total } = resumenDeRegalos(record);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Regalitos de Boti, ${abiertos} de ${total} abiertos`}
+      onPress={() => router.push('/regalitos')}
+      style={({ pressed }) => ({ alignSelf: 'stretch', minHeight: 44, borderRadius: 14, backgroundColor: C.greenTint, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, opacity: pressed ? 0.85 : 1 })}
+    >
+      <View style={{ flex: 1 }}>
+        <T size={13.5} weight={800} color={C.greenDark}>
+          Regalitos de Boti
+        </T>
+        <T size={11.5} color={C.muted}>
+          {abiertos} de {total} abiertos · sombreros, cielos y sonidos
+        </T>
+      </View>
+      <T size={18} weight={700} color={C.greenDark}>
+        ›
+      </T>
+    </Pressable>
   );
 }
 

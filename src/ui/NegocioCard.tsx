@@ -3,11 +3,13 @@ import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import type { Insignia } from '../ia/comparar';
 import { abrirMapas, etiquetaDistancia } from '../lib/geo';
+import { diaDeHoy } from '../lib/rachaNegocio';
 import type { NegocioConDatos } from '../lib/usarDatos';
 import { useStore } from '../store';
 import { Logo } from './Logo';
 import { Btn, Card, OpenDot, Tag } from './kit';
 import { Insignias, textoEstrellas } from './Reputacion';
+import { selloDelNegocio, SelloChico } from './SelloAlDia';
 import { T } from './T';
 import { C } from './theme';
 
@@ -29,6 +31,8 @@ export function NegocioCard({
   const reclamado = !!n.duenoId;
   const dist = etiquetaDistancia(d.dist);
   const subtitulo = [n.giro, dist ?? n.direccion].filter(Boolean).join(' · ');
+  // El sello «Al día»: solo se ve si el comerciante lleva varios días seguidos con su lista actualizada.
+  const sello = reclamado ? selloDelNegocio(n.racha, diaDeHoy()) : null;
 
   return (
     <Card style={{ gap: 12, padding: 14 }}>
@@ -62,6 +66,7 @@ export function NegocioCard({
                 Aún sin productos publicados
               </Tag>
             )}
+            {sello ? <SelloChico sello={sello} /> : null}
             {n.aDomicilio ? (
               <Tag bg={C.greenTint} fg={C.greenDark}>
                 A domicilio

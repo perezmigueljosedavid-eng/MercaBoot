@@ -1,5 +1,7 @@
 /** Tipos de datos de Mercaboot (versión final: cuentas, negocios, productos, ubicación, chat, pedidos, reseñas y avisos). */
 
+import type { EstadoRacha } from '../lib/rachaNegocio';
+
 /** Un punto del mapa. */
 export interface Coord {
   lat: number;
@@ -99,6 +101,8 @@ export interface Negocio {
    * (el link en sí es privado y solo llega al cliente de un pedido aceptado). Puede faltar en copias de versiones anteriores.
    */
   aceptaTarjeta?: boolean;
+  /** La racha «Negocio al día»: la cuenta la base de datos y los clientes ven el sello (ver lib/rachaNegocio.ts). Puede faltar en copias de versiones anteriores. */
+  racha?: EstadoRacha;
   creado: number;
 }
 

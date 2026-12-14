@@ -323,7 +323,10 @@ function archivosDe(dir) {
 
 test('el juego solo se ofrece cuando no hay internet; con internet solo está en Perfil → Boti', () => {
   const quienLoPropone = archivosDe('src').filter((f) => /\.(tsx?|ts)$/.test(f) && f !== 'src/app/juego.tsx' && /['"`]\/juego['"`]/.test(leer(f)));
-  assert.deepEqual(quienLoPropone.sort(), ['src/app/_layout.tsx', 'src/ui/BotiAjustes.tsx', 'src/ui/BotiCompania.tsx']);
+  // «Regalitos de Boti» también lleva al juego, pero a esa pantalla solo se llega desde Perfil → Boti o desde el propio juego
+  assert.deepEqual(quienLoPropone.sort(), ['src/app/_layout.tsx', 'src/app/regalitos.tsx', 'src/ui/BotiAjustes.tsx', 'src/ui/BotiCompania.tsx']);
+  const quienLlevaARegalitos = archivosDe('src').filter((f) => /\.(tsx?|ts)$/.test(f) && f !== 'src/app/regalitos.tsx' && /['"`]\/regalitos['"`]/.test(leer(f)));
+  assert.deepEqual(quienLlevaARegalitos.sort(), ['src/app/juego.tsx', 'src/ui/BotiAjustes.tsx'], 'ni el aviso de sin señal ni el globo de Boti llevan a los regalitos');
 
   // el aviso de arriba y su botón «Jugar» solo existen con `sinInternet`
   const layout = leer('src/app/_layout.tsx');

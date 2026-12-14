@@ -5,7 +5,8 @@ y los que acompañan el entorno (la mañana, el carrito, un pedido, volver a ten
 Todos son notas suaves (escala pentatónica, que nunca desentona), cortos y sin ruido, a 22 050 Hz, mono, 16 bits,
 igual que los demás sonidos de Boti.
 
-    python3 scripts/generar-sonidos-boti.py          → escribe los .wav nuevos en assets/sonidos
+    python3 scripts/generar-sonidos-boti.py          → escribe todos los .wav en assets/sonidos
+    python3 scripts/generar-sonidos-boti.py --faltantes → escribe solo los que todavía no existen (no toca los demás)
     python3 scripts/generar-sonidos-boti.py --revisar → solo revisa que existan y sean válidos
 
 Autor: José David Pérez Miguel
@@ -262,6 +263,45 @@ def nota_juego(i):
     return eco(y, 55, 0.12, 1)
 
 
+# ───────── paquetes de notas del juego (los «regalitos de Boti» que se abren al subir de rango) ─────────
+# Son las mismas ocho notas de siempre (do, re, mi, sol, la, do, re, mi) con otro instrumento, así que suenan igual de bien juntas.
+ARPA = [(1.0, 1.0, 1.0), (2.0, 0.55, 1.3), (3.0, 0.32, 1.8), (4.0, 0.2, 2.4), (5.0, 0.1, 3.0)]
+
+
+def nota_cajita(i):
+    """Cajita de música: notas muy chiquitas y brillantes que se quedan sonando un poquito."""
+    f = ESCALA_JUEGO[i] * 2
+    y = silencio(0.05)
+    y = sumar(y, tono(f, 0.6, CAJITA, 6.5), 0.0)
+    y = sumar(y, tono(f * 2, 0.3, CAJITA, 15) * 0.16, 0.0)
+    return eco(y, 70, 0.2, 2)
+
+
+def nota_campanas(i):
+    """Campanitas: se alargan y se mezclan con la nota siguiente."""
+    f = ESCALA_JUEGO[i] * 2
+    y = silencio(0.05)
+    y = sumar(y, tono(f, 0.75, CAMPANA, 5.2), 0.0)
+    return eco(y, 90, 0.24, 2)
+
+
+def nota_arpa(i):
+    """Arpa: una cuerda pulsada, cálida y suave."""
+    f = ESCALA_JUEGO[i]
+    y = silencio(0.05)
+    y = sumar(y, tono(f, 0.55, ARPA, 7.5, 0.006), 0.0)
+    return eco(y, 60, 0.16, 1)
+
+
+def nota_burbujas(i):
+    """Burbujas: un «blup» que sube de tono, cada vez más alto."""
+    f = ESCALA_JUEGO[i]
+    y = silencio(0.05)
+    y = sumar(y, barrido(f * 0.72, f * 1.45, 0.16, 16), 0.0)
+    y = sumar(y, barrido(f * 1.44, f * 2.9, 0.1, 26) * 0.22, 0.01)
+    return eco(y, 50, 0.14, 1)
+
+
 def dorado():
     """Una estrella dorada: escalerita de brillitos."""
     y = silencio(0.1)
@@ -505,6 +545,11 @@ SONIDOS = {
     'oferta': oferta,
     # juego
     **{f'nota{i + 1}': (lambda i=i: nota_juego(i)) for i in range(8)},
+    # paquetes de notas (regalitos de Boti)
+    **{f'cajita{i + 1}': (lambda i=i: nota_cajita(i)) for i in range(8)},
+    **{f'campanas{i + 1}': (lambda i=i: nota_campanas(i)) for i in range(8)},
+    **{f'arpa{i + 1}': (lambda i=i: nota_arpa(i)) for i in range(8)},
+    **{f'burbujas{i + 1}': (lambda i=i: nota_burbujas(i)) for i in range(8)},
     'dorado': dorado,
     'golpe': golpe,
     'fin': fin,
@@ -573,7 +618,10 @@ if __name__ == '__main__':
         print(f'Los {len(SONIDOS)} sonidos de esta carpeta están bien.')
     else:
         os.makedirs(CARPETA, exist_ok=True)
+        solo_faltantes = '--faltantes' in sys.argv
         for nombre, hacer in SONIDOS.items():
+            if solo_faltantes and os.path.exists(os.path.join(CARPETA, nombre + '.wav')):
+                continue
             y = terminar(hacer())
             escribir(nombre, y)
             print(f'{nombre}.wav  {len(y) / SR:.2f} s')

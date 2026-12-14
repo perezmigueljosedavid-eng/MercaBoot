@@ -21,8 +21,9 @@ const leer = (r) => readFileSync(new URL('../' + r, import.meta.url), 'utf8');
 test('Boti: las capas de la cara llevan SIEMPRE su estilo animado (en Android, quitarlo dejaba la boca aplastada)', () => {
   const b = leer('src/ui/Boti.tsx');
   const inicio = b.indexOf('{/* cara: parpadea');
-  const fin = b.indexOf('{/* sombrero, lupa');
-  assert.ok(inicio > 0 && fin > inicio, 'no se encontró el bloque de la cara');
+  // la cara termina donde empiezan los regalitos (moñito, lentes…) o, si no hay, donde empieza el sombrero
+  const fin = b.indexOf('{/* regalito de la cabeza');
+  assert.ok(inicio > 0 && fin > inicio && fin < b.indexOf('{/* sombrero, lupa'), 'no se encontró el bloque de la cara');
   const cara = b.slice(inicio, fin);
   // Ninguna capa de la cara agrega o quita su transformación según la emoción: ni «cond ? { transform… } : null» ni «null» en el estilo
   assert.doesNotMatch(cara, /\?\s*\{[^}]*transform/);

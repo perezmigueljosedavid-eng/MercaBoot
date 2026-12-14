@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { useBoti, type SonidoBoti } from '../lib/boti';
+import { useRegalitos } from '../lib/regalitosEstado';
 import { sonidoDeToque } from '../lib/sonidosBoti';
 import { crearMazo, elegirDistinto } from '../lib/variedad';
+import { ArteDeAccesorio, esDeCabeza, seVeAccesorio } from './AccesoriosBoti';
 
 /**
  * Boti, la bolsa del mandado que guía al usuario y es la mascota de Mercaboot: una bolsa verde con asas,
@@ -297,6 +299,7 @@ export function Boti({
   onPress,
   emocion = null,
   alEmocionar,
+  sombrero,
 }: {
   pose?: PoseBoti;
   size?: number;
@@ -311,8 +314,12 @@ export function Boti({
   emocion?: DisparoEmocion | null;
   /** Avisa cuando Boti decide solo hacer una emoción al ser tocado, para que el globo diga algo acorde. */
   alEmocionar?: (e: EmocionBoti) => void;
+  /** Un regalito para la cabeza o la cara (`'monio'`, `'lentes'`, `'flores'`, `'corona'`). Sin decir nada trae el que la persona eligió en «Regalitos de Boti»; `null` no trae ninguno. */
+  sombrero?: string | null;
 }) {
   const { ajustes, sonar } = useBoti();
+  const regalitos = useRegalitos();
+  const accId = sombrero === undefined ? regalitos.puesto.sombrero : (sombrero ?? 'ninguno');
   const [sinMovimiento, setSinMovimiento] = useState(false);
   useEffect(() => {
     let vivo = true;
@@ -1343,6 +1350,17 @@ export function Boti({
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ scaleY: bocaY }], transformOrigin: origen(60, 78) }]}>
           {capa(cara.boca)}
         </Animated.View>
+
+        {/* regalito de la cabeza o la cara (moñito, lentes, corona…): los lentes se guardan cuando Boti hace una cara especial */}
+        {seVeAccesorio(accId, pose) && !(accId === 'lentes' && emo)
+          ? esDeCabeza(accId)
+            ? capaAnim(<ArteDeAccesorio id={accId} trazo={trazo} />, { transform: [{ rotate: giro(asas, 1.6) }], transformOrigin: origen(60, 42) })
+            : (
+                <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                  {capa(<ArteDeAccesorio id={accId} trazo={trazo} />)}
+                </View>
+              )
+          : null}
 
         {/* sombrero, lupa, megáfono… */}
         {accFrente ? capaAnim(accFrente, { ...accEstilo, transformOrigin: accOrigen }) : null}

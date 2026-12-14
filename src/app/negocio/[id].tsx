@@ -11,6 +11,7 @@ import { abrirMapas, abrirTelefono, distanciaA, etiquetaDistancia } from '../../
 import { useBoti } from '../../lib/boti';
 import { useUbicacion } from '../../lib/ubicacion';
 import { cuandoTexto, proximoCambio } from '../../lib/horario';
+import { diaDeHoy } from '../../lib/rachaNegocio';
 import { DESDE_CUANTOS, filtrarProductos, POR_PAGINA } from '../../lib/listaProductos';
 import { cantidadTexto, dinero, disponibleParaPedir, minutosEnPalabras, pasoCantidad, sePuedePedir } from '../../lib/pedidos';
 import { avisosVigentes, OTRO_NEGOCIO, ratingDe, textoRating, useStore } from '../../store';
@@ -22,6 +23,7 @@ import { Icon, IconName } from '../../ui/Icon';
 import { Badge, BackBtn, Btn, Card, Group, OpenDot, Screen, Tag } from '../../ui/kit';
 import { Logo } from '../../ui/Logo';
 import { Stepper } from '../../ui/pedidos';
+import { selloDelNegocio, SelloGrande } from '../../ui/SelloAlDia';
 import { ReportarHoja, type ObjetoReportado } from '../../ui/Reportar';
 import { T } from '../../ui/T';
 import { C } from '../../ui/theme';
@@ -243,6 +245,11 @@ export default function Negocio() {
             {n.descripcion}
           </T>
         ) : null}
+
+        {(() => {
+          const sello = reclamado ? selloDelNegocio(n.racha, diaDeHoy()) : null;
+          return sello ? <SelloGrande sello={sello} /> : null;
+        })()}
 
         <View style={{ gap: 8 }}>
           <Dato icono="pin" texto={[n.direccion, dist].filter(Boolean).join(' · ') || 'Dirección sin registrar. Usa «Cómo llegar» para ver el mapa.'} />

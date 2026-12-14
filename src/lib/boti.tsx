@@ -80,6 +80,39 @@ export type SonidoBoti =
   | 'fin'
   | 'record'
   | 'nivel'
+  // paquetes de notas del juego (regalitos de Boti): las mismas ocho notas con otro instrumento
+  | 'cajita1'
+  | 'cajita2'
+  | 'cajita3'
+  | 'cajita4'
+  | 'cajita5'
+  | 'cajita6'
+  | 'cajita7'
+  | 'cajita8'
+  | 'campanas1'
+  | 'campanas2'
+  | 'campanas3'
+  | 'campanas4'
+  | 'campanas5'
+  | 'campanas6'
+  | 'campanas7'
+  | 'campanas8'
+  | 'arpa1'
+  | 'arpa2'
+  | 'arpa3'
+  | 'arpa4'
+  | 'arpa5'
+  | 'arpa6'
+  | 'arpa7'
+  | 'arpa8'
+  | 'burbujas1'
+  | 'burbujas2'
+  | 'burbujas3'
+  | 'burbujas4'
+  | 'burbujas5'
+  | 'burbujas6'
+  | 'burbujas7'
+  | 'burbujas8'
   // más variedad: uno por cada emoción nueva y varios «pop» para los toques
   | 'jajaja'
   | 'hmm'
@@ -159,6 +192,38 @@ const ARCHIVOS: Record<SonidoBoti, number> = {
   fin: require('../../assets/sonidos/fin.wav'),
   record: require('../../assets/sonidos/record.wav'),
   nivel: require('../../assets/sonidos/nivel.wav'),
+  cajita1: require('../../assets/sonidos/cajita1.wav'),
+  cajita2: require('../../assets/sonidos/cajita2.wav'),
+  cajita3: require('../../assets/sonidos/cajita3.wav'),
+  cajita4: require('../../assets/sonidos/cajita4.wav'),
+  cajita5: require('../../assets/sonidos/cajita5.wav'),
+  cajita6: require('../../assets/sonidos/cajita6.wav'),
+  cajita7: require('../../assets/sonidos/cajita7.wav'),
+  cajita8: require('../../assets/sonidos/cajita8.wav'),
+  campanas1: require('../../assets/sonidos/campanas1.wav'),
+  campanas2: require('../../assets/sonidos/campanas2.wav'),
+  campanas3: require('../../assets/sonidos/campanas3.wav'),
+  campanas4: require('../../assets/sonidos/campanas4.wav'),
+  campanas5: require('../../assets/sonidos/campanas5.wav'),
+  campanas6: require('../../assets/sonidos/campanas6.wav'),
+  campanas7: require('../../assets/sonidos/campanas7.wav'),
+  campanas8: require('../../assets/sonidos/campanas8.wav'),
+  arpa1: require('../../assets/sonidos/arpa1.wav'),
+  arpa2: require('../../assets/sonidos/arpa2.wav'),
+  arpa3: require('../../assets/sonidos/arpa3.wav'),
+  arpa4: require('../../assets/sonidos/arpa4.wav'),
+  arpa5: require('../../assets/sonidos/arpa5.wav'),
+  arpa6: require('../../assets/sonidos/arpa6.wav'),
+  arpa7: require('../../assets/sonidos/arpa7.wav'),
+  arpa8: require('../../assets/sonidos/arpa8.wav'),
+  burbujas1: require('../../assets/sonidos/burbujas1.wav'),
+  burbujas2: require('../../assets/sonidos/burbujas2.wav'),
+  burbujas3: require('../../assets/sonidos/burbujas3.wav'),
+  burbujas4: require('../../assets/sonidos/burbujas4.wav'),
+  burbujas5: require('../../assets/sonidos/burbujas5.wav'),
+  burbujas6: require('../../assets/sonidos/burbujas6.wav'),
+  burbujas7: require('../../assets/sonidos/burbujas7.wav'),
+  burbujas8: require('../../assets/sonidos/burbujas8.wav'),
   jajaja: require('../../assets/sonidos/jajaja.wav'),
   hmm: require('../../assets/sonidos/hmm.wav'),
   lengua: require('../../assets/sonidos/lengua.wav'),

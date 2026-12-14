@@ -93,3 +93,24 @@ export function notaDeRacha(racha: number): SonidoBoti {
   const i = n % ciclo;
   return NOTAS_JUEGO[i < NOTAS_JUEGO.length ? i : ciclo - i];
 }
+
+/** Los instrumentos extra para las notas del juego (los «regalitos de Boti»): cada uno trae las mismas ocho notas. */
+export const PAQUETES_DE_NOTAS = {
+  cajita: ['cajita1', 'cajita2', 'cajita3', 'cajita4', 'cajita5', 'cajita6', 'cajita7', 'cajita8'],
+  campanas: ['campanas1', 'campanas2', 'campanas3', 'campanas4', 'campanas5', 'campanas6', 'campanas7', 'campanas8'],
+  arpa: ['arpa1', 'arpa2', 'arpa3', 'arpa4', 'arpa5', 'arpa6', 'arpa7', 'arpa8'],
+  burbujas: ['burbujas1', 'burbujas2', 'burbujas3', 'burbujas4', 'burbujas5', 'burbujas6', 'burbujas7', 'burbujas8'],
+} as const satisfies Record<string, readonly SonidoBoti[]>;
+
+export type PaqueteDeNotas = keyof typeof PAQUETES_DE_NOTAS;
+
+/**
+ * Igual que `notaDeRacha`, pero con el instrumento que la persona eligió en sus regalitos. Con `null` (o un nombre que no
+ * existe) suenan las notas de siempre, así que nunca falla.
+ */
+export function notaDePaquete(paquete: string | null | undefined, racha: number): SonidoBoti {
+  const base = notaDeRacha(racha);
+  if (!paquete || !Object.prototype.hasOwnProperty.call(PAQUETES_DE_NOTAS, paquete)) return base;
+  const i = NOTAS_JUEGO.indexOf(base as (typeof NOTAS_JUEGO)[number]);
+  return PAQUETES_DE_NOTAS[paquete as PaqueteDeNotas][i];
+}

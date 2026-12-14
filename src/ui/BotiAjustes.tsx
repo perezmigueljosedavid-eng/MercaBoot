@@ -2,6 +2,8 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useBoti } from '../lib/boti';
+import { abiertosCon, REGALOS } from '../lib/regalitos';
+import { useRegalitos } from '../lib/regalitosEstado';
 import { Boti } from './Boti';
 import { Card, Toggle } from './kit';
 import { T } from './T';
@@ -26,6 +28,8 @@ function Fila({ titulo, texto, valor, onChange, activa = true }: { titulo: strin
 /** Para la pantalla de Perfil: la persona decide cómo quiere a Boti. */
 export function BotiAjustes() {
   const { ajustes, cambiar, decir } = useBoti();
+  const { record } = useRegalitos();
+  const abiertos = abiertosCon(record).length;
   return (
     <Card style={{ gap: 14, padding: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -73,6 +77,24 @@ export function BotiAjustes() {
           </T>
         </View>
         <T size={18} weight={700} color={C.greenDark}>
+          ›
+        </T>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Regalitos de Boti: ${abiertos} de ${REGALOS.length} abiertos. Sombreros, cielos y sonidos que se abren jugando`}
+        onPress={() => router.push('/regalitos')}
+        style={{ minHeight: 48, borderRadius: 14, backgroundColor: C.amberTint, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}
+      >
+        <View style={{ flex: 1, gap: 1 }}>
+          <T size={14} weight={800} color={C.amberDeep}>
+            Regalitos de Boti
+          </T>
+          <T size={12} color={C.muted}>
+            {abiertos} de {REGALOS.length} abiertos: sombreros, cielos y sonidos.
+          </T>
+        </View>
+        <T size={18} weight={700} color={C.amberDeep}>
           ›
         </T>
       </Pressable>

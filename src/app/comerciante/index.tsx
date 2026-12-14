@@ -14,6 +14,7 @@ import { FiestaProxima } from '../../ui/Fiestas';
 import { Icon } from '../../ui/Icon';
 import { Btn, Card, Group, Screen, SectionTitle, Toggle } from '../../ui/kit';
 import { Logo } from '../../ui/Logo';
+import { NegocioAlDia } from '../../ui/NegocioAlDia';
 import { ResumenDelDia } from '../../ui/ResumenDelDia';
 import { T } from '../../ui/T';
 import { C } from '../../ui/theme';
@@ -162,6 +163,9 @@ export default function HomeComerciante() {
 
       {/* lo que hoy conviene atender y lo que buscaron los vecinos sin encontrar */}
       <ResumenDelDia />
+
+      {/* la racha «Negocio al día»: Boti cuenta los días seguidos con la lista actualizada */}
+      <NegocioAlDia />
 
       {/* cifras */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>

@@ -17,3 +17,4 @@ Compilación n.º 16 · Asesor de tu negocio: ideas de Boti con la foto de tu fa
 Compilación n.º 17 · el APK se publica por versión (v21) en vez de «sin-voz-apk»; es el mismo contenido de la versión 21
 Compilación n.º 18 · Responder desde el aviso: los avisos de mensaje traen el botón «Responder» con cuadro para escribir (cliente y comerciante), también con la app cerrada (versionCode 22)
 Compilación n.º 19 · Créditos con fotos y animaciones (carrera y facultad), «Subir mis productos» lee tu lista sin formato exacto (con o sin títulos, texto suelto, todas las hojas de Excel) y el nombre del negocio en el cartel sale tal cual (versionCode 23)
+Compilación n.º 20 · Regalitos de Boti (sombreros, cielos y sonidos que abren los rangos del juego) y Negocio al día (racha del comerciante con sello «Al día» para los clientes) (versionCode 24)

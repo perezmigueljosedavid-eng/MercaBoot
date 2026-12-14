@@ -33,6 +33,7 @@ const PARTES = [
   ['actualizacion-v2-endurecer.sql', 'Endurecer la base de datos (revisión de seguridad)'],
   ['actualizacion-v2-pedido-por-producto.sql', 'Pedido por producto: si falta algo, el cliente decide'],
   ['actualizacion-v2-borradores.sql', 'Productos en borrador: solo el dueño los ve hasta que los publica'],
+  ['actualizacion-v2-racha.sql', 'Racha «Negocio al día»: días seguidos con la lista al día y sello para los clientes'],
 ];
 
 // Quita los comentarios del SQL (los de dos guiones y los de bloque) para buscar instrucciones peligrosas sin confundirse con el texto explicativo.

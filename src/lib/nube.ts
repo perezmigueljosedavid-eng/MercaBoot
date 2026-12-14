@@ -23,6 +23,7 @@ import type {
   TipoPropuesta,
 } from '../data/tipos';
 import { leerSemana } from './horario';
+import { estadoDeFila } from './rachaNegocio';
 
 /**
  * Traducción entre las tablas de la nube (supabase/esquema.sql, con_guiones_bajos) y los tipos de la app,
@@ -65,6 +66,11 @@ export interface FilaNegocio {
   /** Horario automático (pueden faltar en copias guardadas de versiones anteriores). */
   horario_auto?: boolean | null;
   horario_semana?: unknown;
+  /** La racha «Negocio al día» (pueden faltar si la base de datos es de una versión anterior). */
+  racha_dias?: number | null;
+  racha_mejor?: number | null;
+  racha_ultimo?: string | null;
+  racha_descanso?: string | null;
   creado: string;
 }
 
@@ -275,6 +281,8 @@ export const negocioDeFila = (f: FilaNegocio): Negocio => ({
   aceptaTarjeta: !!f.acepta_tarjeta,
   horarioAuto: !!f.horario_auto,
   horarioSemana: leerSemana(f.horario_semana),
+  // Sin esas columnas (base de datos de una versión anterior) no hay racha, y la app no muestra la tarjeta ni el sello.
+  racha: 'racha_dias' in f ? estadoDeFila(f) : undefined,
   creado: ms(f.creado),
 });
 
