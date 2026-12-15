@@ -53,6 +53,40 @@ jobs:
         id: nube
         run: node scripts/revisar-config.cjs 2>&1 | tee -a build.log
 
+      # La firma del APK. Con los secretos ANDROID_KEYSTORE_BASE64 y ANDROID_KEYSTORE_PASSWORD (los crea scripts/crear-llave-de-subida.ps1,
+      # ver docs/play/LLAVE-DE-SUBIDA.md) el APK sale firmado con TU llave propia: Android lo trata como una app de un desarrollador
+      # conocido y las actualizaciones se instalan encima sin problema. Sin esos secretos sale como siempre, firmado con la llave de
+      # PRUEBAS de Android («Android Debug»), la misma que usa cualquier app en desarrollo: funciona, pero Play Protect desconfía más.
+      # Si los secretos existen pero no abren, la corrida se detiene al inicio (no después de 15 minutos de compilación).
+      - name: Preparar la firma del APK (llave propia si ya existe)
+        id: llave
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_CLAVE: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          archivo="$RUNNER_TEMP/llave-propia.jks"
+          alias="mercaboot-upload"
+          if [ -n "$KS_B64" ] && [ -n "$KS_CLAVE" ]; then
+            printf '%s' "$KS_B64" | tr -d '\r\n ' | base64 -d > "$archivo" 2>/dev/null || {
+              echo "✗ El secreto ANDROID_KEYSTORE_BASE64 no es un texto base64 válido. Vuelve a correr scripts/crear-llave-de-subida.ps1 y pega TODO lo que copia." | tee -a build.log
+              exit 1
+            }
+            if ! keytool -list -keystore "$archivo" -storepass:env KS_CLAVE -alias "$alias" > "$RUNNER_TEMP/llave-lista.txt" 2>&1; then
+              echo "✗ No pude abrir la llave propia: o el archivo (ANDROID_KEYSTORE_BASE64) está incompleto, o la clave (ANDROID_KEYSTORE_PASSWORD) no coincide, o el alias no es «$alias»." | tee -a build.log
+              exit 1
+            fi
+            echo "✓ Llave propia abierta correctamente (alias «$alias»): el APK saldrá firmado con ella." | tee -a build.log
+            echo "tipo=propia" >> "$GITHUB_OUTPUT"
+            # Aquí solo van el archivo y el alias (no son secretos). La CLAVE solo la recibe el paso que compila, más abajo.
+            {
+              echo "MERCABOOT_LLAVE_ARCHIVO=$archivo"
+              echo "MERCABOOT_LLAVE_ALIAS=$alias"
+            } >> "$GITHUB_ENV"
+          else
+            echo "• Sin los secretos ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD: el APK sale firmado con la llave de pruebas de Android (por eso Play Protect avisa más). Para firmarlo con tu llave propia: docs/play/LLAVE-DE-SUBIDA.md." | tee -a build.log
+            echo "tipo=pruebas" >> "$GITHUB_OUTPUT"
+          fi
+
       # El servidor de GitHub ya trae el SDK de Android; solo hay que aceptar las licencias.
       - name: Aceptar las licencias de Android
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
@@ -101,9 +135,23 @@ jobs:
       - name: Dar más memoria a Gradle
         run: sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g/' android/gradle.properties
 
+      # Con llave propia: el proyecto tiene que traer la firma propia en la versión «release» (y no la de pruebas de Android).
+      - name: Comprobar que el proyecto quedó con la firma propia
+        id: firma-proyecto
+        if: steps.llave.outputs.tipo == 'propia'
+        run: |
+          g=android/app/build.gradle
+          grep -q 'System.getenv("MERCABOOT_LLAVE_ARCHIVO")' "$g" || { echo "✗ El proyecto no trae la firma propia (falta el bloque en $g). Revisa plugins/con-firma-de-subida.js." | tee -a build.log; exit 1; }
+          awk '/buildTypes[ \t]*\{/{b=1} b&&/release[ \t]*\{/{r=1} r&&/signingConfig /{print; exit}' "$g" | grep -q 'signingConfigs.release' \
+            || { echo "✗ La versión release sigue firmándose con la llave de pruebas. Revisa plugins/con-firma-de-subida.js." | tee -a build.log; exit 1; }
+          echo "✓ La versión release usa la firma propia." | tee -a build.log
+
       - name: Compilar el APK
         id: gradle
         working-directory: android
+        env:
+          # Solo este paso recibe la clave de la llave propia (sin llave propia queda vacía y no se usa)
+          MERCABOOT_LLAVE_CLAVE: ${{ steps.llave.outputs.tipo == 'propia' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
         run: ./gradlew assembleRelease --no-daemon --stacktrace -PreactNativeArchitectures=armeabi-v7a,arm64-v8a 2>&1 | tee -a ../build.log
 
       - name: Renombrar el APK
@@ -131,6 +179,19 @@ jobs:
           "$BT/aapt2" dump permissions Mercaboot.apk > permisos-apk.txt
           node scripts/revisar-permisos.cjs --apk permisos-apk.txt 2>&1 | tee -a build.log
 
+      # Con llave propia, el APK ya armado tiene que estar firmado con ELLA y no con la de pruebas de Android; si no, no se publica.
+      - name: Comprobar la firma del APK (con llave propia, que no sea la de pruebas)
+        id: firma-apk
+        if: steps.llave.outputs.tipo == 'propia'
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BT/apksigner" verify --print-certs Mercaboot.apk > firma-apk.txt 2>&1 || { echo "✗ La firma del APK no se pudo verificar." | tee -a build.log; exit 1; }
+          if grep -q "CN=Android Debug" firma-apk.txt; then
+            echo "✗ El APK salió firmado con la llave de pruebas de Android aunque hay llave propia. No se publica." | tee -a build.log
+            exit 1
+          fi
+          echo "✓ El APK está firmado con la llave propia." | tee -a build.log
+
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.nube.outputs.lista == 'true' && 'Mercaboot-apk' || 'Mercaboot-PRUEBA-sin-base-de-datos-apk' }}
@@ -142,13 +203,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           AVISOS: ${{ steps.firebase.outputs.con == 'true' && 'sí' || 'no (se activan al conectar Firebase)' }}
+          FIRMA: ${{ steps.llave.outputs.tipo == 'propia' && 'llave propia de Mercaboot (si tenías una versión vieja con otra firma, Android dice que hay un conflicto, desinstálala una sola vez e instala esta)' || 'llave de pruebas de Android' }}
         run: |
           # Cada APK se publica con el número de su versión (el versionCode de app.json): v21, v22…
           CODIGO="$(node -p "require('./app.json').expo.android.versionCode")"
           [[ "$CODIGO" =~ ^[0-9]+$ ]] || { echo "No se pudo leer el número de versión de app.json"; exit 1; }
           TAG="v${CODIGO}"
           ULTIMO="$(git log -1 --format=%s)"
-          NOTAS="Mercaboot, versión ${CODIGO}. Último cambio: ${ULTIMO}. Se instala encima de la versión anterior (es la misma app, con el mismo nombre «Mercaboot») y usa la misma base de datos y las mismas cuentas. Descárgalo desde un celular Android y ábrelo para instalar; necesita internet. Si Android avisa que bloquea la instalación, permite instalar apps desde esta fuente (Configuración → Instalar apps desconocidas). Si aparece Play Protect, toca Instalar de todos modos. Avisos al teléfono en este APK: ${AVISOS}. Corrida #${{ github.run_number }}, commit ${{ github.sha }}."
+          NOTAS="Mercaboot, versión ${CODIGO}. Último cambio: ${ULTIMO}. Se instala encima de la versión anterior (es la misma app, con el mismo nombre «Mercaboot») y usa la misma base de datos y las mismas cuentas. Descárgalo desde un celular Android y ábrelo para instalar; necesita internet. Si Android avisa que bloquea la instalación, permite instalar apps desde esta fuente (Configuración → Instalar apps desconocidas). Si aparece Play Protect, toca Instalar de todos modos. Firma: ${FIRMA}. Avisos al teléfono en este APK: ${AVISOS}. Corrida #${{ github.run_number }}, commit ${{ github.sha }}."
           # Si se vuelve a armar la misma versión, se reemplaza solo esa; las versiones anteriores se quedan
           gh release delete "$TAG" --cleanup-tag --yes || true
           gh release create "$TAG" Mercaboot.apk \
@@ -176,12 +238,14 @@ jobs:
           P_PERMISOS_APK: ${{ steps.permisos-apk.outcome }}
           P_RELEASE: ${{ steps.release.outcome }}
           CON_FIREBASE: ${{ steps.firebase.outputs.con }}
+          FIRMA_TIPO: ${{ steps.llave.outputs.tipo }}
         run: |
           d="$(mktemp -d)"
           {
             echo "resultado: $RESULTADO"
             echo "avance: version-sin-voz"
             echo "avisos-al-telefono: ${CON_FIREBASE:-no}"
+            echo "firma: ${FIRMA_TIPO:-sin-dato}"
             echo "corrida: ${{ github.run_number }}"
             echo "commit: ${{ github.sha }}"
             echo "rama: ${{ github.ref_name }}"

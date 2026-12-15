@@ -29,7 +29,7 @@ const SI_NO_LLEGAN = [
   'El interruptor de arriba debe estar prendido y Android debe tener permitidos los avisos de Mercaboot (Ajustes del teléfono → Aplicaciones → Mercaboot → Notificaciones).',
   'El teléfono no debe estar en «No molestar» ni en ahorro de batería extremo.',
   'En algunos celulares (Xiaomi, Huawei, Oppo, Vivo, Samsung) hay que poner a Mercaboot en «Sin restricciones» dentro de Batería y permitir el inicio automático; si no, el teléfono duerme la app y no deja pasar los avisos.',
-  'Si cerraste la app deslizándola a la fuerza, algunos teléfonos no dejan pasar avisos hasta que la abras otra vez.',
+  'Si tocaste «Forzar cierre» en la información de la app (Ajustes), Android no deja pasar ningún aviso hasta que abras Mercaboot otra vez. Para cerrarla basta deslizarla desde las apps recientes.',
   'Y necesitas internet (datos o wifi).',
 ];
 

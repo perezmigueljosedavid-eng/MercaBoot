@@ -196,9 +196,10 @@ test('prueba: se manda SOLO al teléfono pedido, por el canal que salta arriba d
   assert.equal(fcm[0].direccion, 'https://fcm.googleapis.com/v1/projects/mercaboot-prueba/messages:send');
   assert.equal(fcm[0].autorizacion, 'Bearer pase-de-google');
   assert.equal(fcm[0].mensaje.android.priority, 'HIGH');
-  // Como los avisos de mensaje: «solo datos» con canal y botón «Responder» (así se prueba el botón sin necesitar otra cuenta)
-  assert.equal(fcm[0].mensaje.notification, undefined);
-  assert.equal(fcm[0].mensaje.data.channelId, 'mensajes');
+  // Como todos los avisos: «notification» normal (lo dibuja Android aunque la app esté cerrada), por el canal «mensajes»
+  assert.equal(fcm[0].mensaje.notification.title.length > 0, true);
+  assert.equal(fcm[0].mensaje.android.notification.channel_id, 'mensajes');
+  assert.equal(fcm[0].mensaje.data.canal, 'mensajes');
   assert.equal(fcm[0].mensaje.data.categoryId, 'mensaje');
   assert.equal(fcm[0].mensaje.data.tipo, 'prueba');
   assert.equal(bd.registro.rpc.some((x) => x.nombre === 'notif_preparar'), false, 'la prueba no pasa por la base de datos de avisos');
@@ -263,12 +264,11 @@ test('mensaje: la base de datos decide a quién y con qué texto; la función lo
   const r = await llamar({ tipo: 'mensaje', id: UUID });
   assert.deepEqual(r.cuerpo, { ok: true, enviado: 2, fallidos: 0, quitados: 0 });
   assert.deepEqual(fcm.map((f) => f.mensaje.token).sort(), [OTRO_TOKEN, TOKEN].sort());
-  // El aviso de un mensaje va como «solo datos»: la app lo arma y le pone el botón «Responder»
-  assert.equal(fcm[0].mensaje.notification, undefined);
-  assert.equal(fcm[0].mensaje.data.title, 'Tienda Lupita');
-  assert.equal(fcm[0].mensaje.data.message, 'Sí hay aguacate');
+  // El aviso de un mensaje va como «notification» normal: Android lo dibuja aunque la app esté cerrada
+  assert.deepEqual(fcm[0].mensaje.notification, { title: 'Tienda Lupita', body: 'Sí hay aguacate' });
+  assert.equal(fcm[0].mensaje.android.notification.channel_id, 'mensajes');
   assert.equal(fcm[0].mensaje.data.categoryId, 'mensaje');
-  assert.equal(fcm[0].mensaje.data.channelId, 'mensajes');
+  assert.equal(fcm[0].mensaje.data.canal, 'mensajes');
   assert.equal(fcm[0].mensaje.data.ruta, `/chat-cliente/${UUID}`);
   const preparar_ = bd.registro.rpc.find((x) => x.nombre === 'notif_preparar');
   assert.deepEqual(preparar_.args, { p_quien: 'usuario-1', p_tipo: 'mensaje', p_id: UUID });

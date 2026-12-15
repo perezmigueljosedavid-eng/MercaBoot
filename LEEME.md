@@ -24,6 +24,7 @@ Para activar lo que depende de tus cuentas (IA, avisos al teléfono) y actualiza
 1. Desde el **celular**, abre el enlace de Releases de la tabla de arriba y toca **`Mercaboot.apk`** (se descarga).
 2. Abre el archivo descargado. Si Android avisa que bloquea la instalación, toca **Configuración** y activa **Permitir desde esta fuente**.
 3. Toca **Instalar** y luego **Abrir**. Si aparece «Play Protect», toca **Instalar de todos modos** (es normal: la app no viene de Play Store).
+   - Si el navegador dice «este tipo de archivo puede dañar tu dispositivo», toca **Descargar de todos modos**: lo dice con cualquier `.apk`, no solo con este. Para que el APK salga firmado con una llave propia y esos avisos pesen menos: `docs/play/LLAVE-DE-SUBIDA.md` (sección «Bonus»).
 4. Necesita **internet** (Wi-Fi o datos). «Mercaboot» se instala **encima de la versión 2** si ya la tenías (es la misma app) y **no reemplaza** a la versión final ni a «Mercaboot Voz», que son otras apps; todas usan la misma base de datos y las mismas cuentas, así que no pierdes nada.
 5. La primera vez que abras el escáner de códigos, el lector de QR o «Desde una foto», Android pide permiso para la **cámara**: toca **Mientras se usa la app**.
 

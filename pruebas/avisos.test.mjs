@@ -69,30 +69,33 @@ test('construirMensaje: un canal raro cae en «avisos», una ruta rara en «/» 
   assert.equal(message.android.notification.channel_id, 'avisos');
 });
 
-test('construirMensaje: el aviso de un MENSAJE va como «solo datos» con el botón «Responder» (categoryId), canal y pantalla', () => {
+test('construirMensaje: el aviso de un MENSAJE también va como «notification» (Android lo dibuja aunque la app esté cerrada)', () => {
   const { message } = construirMensaje(TOKEN, { titulo: 'Tienda Lupita', cuerpo: 'Sí hay aguacate', ruta: `/chat-cliente/${UUID}`, canal: 'mensajes', tipo: 'mensaje' });
   assert.equal(message.token, TOKEN);
-  // Sin «notification»: si lo llevara, Android lo dibujaría él solo (con la app cerrada) y no podría llevar botones.
-  assert.equal(message.notification, undefined);
-  assert.deepEqual(message.data, {
-    title: 'Tienda Lupita',
-    message: 'Sí hay aguacate',
-    ruta: `/chat-cliente/${UUID}`,
-    tipo: 'mensaje',
-    canal: 'mensajes',
-    channelId: 'mensajes',
-    categoryId: CATEGORIA_MENSAJE,
-  });
-  assert.deepEqual(message.android, { priority: 'HIGH' });
+  // Con «notification», Google Play Services lo muestra solo: no depende de que el teléfono deje despertar la app (con «solo datos» en
+  // un Samsung no salía nada). Por eso «title», «message» y «channelId» ya no van en `data`.
+  assert.deepEqual(message.notification, { title: 'Tienda Lupita', body: 'Sí hay aguacate' });
+  assert.deepEqual(message.data, { ruta: `/chat-cliente/${UUID}`, tipo: 'mensaje', canal: 'mensajes', categoryId: CATEGORIA_MENSAJE });
+  assert.deepEqual(message.android, { priority: 'HIGH', notification: { channel_id: 'mensajes' } });
   for (const v of Object.values(message.data)) assert.equal(typeof v, 'string', 'FCM solo acepta textos en data');
+});
+
+test('construirMensaje: NINGÚN aviso va como «solo datos» (siempre lleva notification con título)', () => {
+  for (const [canal, tipo] of [['mensajes', 'mensaje'], ['mensajes', 'prueba'], ['pedidos', 'pedido'], ['avisos', 'aviso'], ['avisos', 'producto']]) {
+    const { message } = construirMensaje(TOKEN, { titulo: 'T', cuerpo: 'c', ruta: '/', canal, tipo });
+    assert.ok(message.notification?.title, `${tipo} debe llevar notification`);
+    assert.equal(message.android.notification.channel_id, canal);
+    assert.equal(message.data.title, undefined, 'el título no se repite en data');
+    assert.equal(message.data.message, undefined);
+  }
 });
 
 test('construirMensaje: el aviso de mensaje también se limpia (título vacío, ruta rara, texto largo)', () => {
   const { message } = construirMensaje(TOKEN, { titulo: '  ', cuerpo: `hola\n\n${'a'.repeat(300)}`, ruta: 'https://malo.example', canal: 'mensajes', tipo: 'mensaje' });
-  assert.equal(message.data.title, 'Mercaboot');
+  assert.equal(message.notification.title, 'Mercaboot');
   assert.equal(message.data.ruta, '/');
-  assert.ok(message.data.message.length <= 160);
-  assert.ok(!/[\n\r]/.test(message.data.message));
+  assert.ok(message.notification.body.length <= 160);
+  assert.ok(!/[\n\r]/.test(message.notification.body));
 });
 
 test('construirMensaje: un mensaje por un canal que no es «mensajes» no lleva botón (no hay a dónde contestar)', () => {
@@ -105,15 +108,15 @@ test('el nombre del grupo de botones es el mismo en el servidor y en la app', ()
   assert.equal(CATEGORIA_DE_MENSAJE, CATEGORIA_MENSAJE);
 });
 
-test('el aviso de prueba sale por el canal que salta arriba de la pantalla, con el botón «Responder», y no abre nada raro', () => {
+test('el aviso de prueba sale por el canal que salta arriba de la pantalla y no abre nada raro', () => {
   assert.equal(AVISO_DE_PRUEBA.canal, 'mensajes');
   const { message } = construirMensaje(TOKEN, AVISO_DE_PRUEBA);
   assert.equal(message.android.priority, 'HIGH');
+  assert.equal(message.android.notification.channel_id, 'mensajes');
   assert.equal(message.data.ruta, '/');
   assert.equal(message.data.tipo, 'prueba', 'la app sabe que contestarlo no escribe en ningún chat');
   assert.equal(message.data.categoryId, CATEGORIA_MENSAJE);
-  assert.equal(message.data.channelId, 'mensajes');
-  assert.ok(message.data.message.length > 5);
+  assert.ok(message.notification.body.length > 5);
 });
 
 test('rutaSegura y limpiarTexto', () => {

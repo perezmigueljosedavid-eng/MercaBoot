@@ -91,10 +91,12 @@ export const CATEGORIA_DE_MENSAJE = 'mensaje';
 /**
  * El mensaje de FCM v1 para un teléfono.
  *
- * Los avisos de MENSAJE van como «solo datos» (sin el bloque `notification`): así la app es quien arma el aviso, también con la
- * app cerrada, y puede ponerle el botón «Responder» con cuadro para escribir (`categoryId`). Si fueran un `notification`
- * normal, Android los dibujaría él solo y no dejaría poner botones. Un teléfono con el APK anterior también los muestra (con
- * título y texto), solo que sin el botón. Los demás avisos (pedidos, tiendas, productos) siguen igual que siempre.
+ * TODOS los avisos (mensaje, pedido, tienda, producto y la prueba) van como «notification» normal: así los dibuja Android
+ * (Google Play Services) por su cuenta, con la app abierta, en segundo plano o cerrada, y NO dependen de que el teléfono deje
+ * despertar la app. (Probado con el formato «solo datos» de la versión 22: Firebase lo aceptaba, pero en un Samsung no salía
+ * nada, porque ese formato solo se muestra si el teléfono deja correr la app en segundo plano.)
+ * El costo: un aviso dibujado por Android no puede llevar el botón «Responder»; al tocarlo se abre el chat. Si la app está
+ * abierta en ese momento, el aviso sí lo arma la app y `categoryId` le pone el botón (en los de mensaje).
  */
 export function construirMensaje(token: string, a: AvisoParaEnviar): { message: Record<string, unknown> } {
   const canal = CANALES.has(a.canal) ? a.canal : 'avisos';
@@ -102,22 +104,14 @@ export function construirMensaje(token: string, a: AvisoParaEnviar): { message: 
   const cuerpo = limpiarTexto(a.cuerpo, 160);
   const ruta = rutaSegura(a.ruta);
   const tipo = limpiarTexto(a.tipo, 20);
-  // (El aviso de prueba también lleva el botón: así se comprueba todo el camino sin necesitar otra cuenta.)
-  if ((a.tipo === 'mensaje' || a.tipo === 'prueba') && canal === 'mensajes') {
-    return {
-      message: {
-        token,
-        // `title` y `message` son los nombres que lee la app para armar el aviso; `channelId` y `categoryId`, el canal y los botones.
-        data: { title: titulo, message: cuerpo, ruta, tipo, canal, channelId: canal, categoryId: CATEGORIA_DE_MENSAJE },
-        android: { priority: 'HIGH' },
-      },
-    };
-  }
+  const data: Record<string, string> = { ruta, tipo, canal };
+  // (El aviso de prueba también lleva el grupo de botones: así se comprueba todo el camino sin necesitar otra cuenta.)
+  if ((a.tipo === 'mensaje' || a.tipo === 'prueba') && canal === 'mensajes') data.categoryId = CATEGORIA_DE_MENSAJE;
   return {
     message: {
       token,
       notification: { title: titulo, body: cuerpo },
-      data: { ruta, tipo, canal },
+      data,
       android: {
         priority: 'HIGH',
         notification: { channel_id: canal },

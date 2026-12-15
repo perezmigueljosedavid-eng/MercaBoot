@@ -58,6 +58,18 @@ Lugares sugeridos: una memoria USB **y** tu Google Drive personal.
 
 ---
 
+## Bonus · La misma llave también quita el aviso de «app dañina» del APK
+
+Mientras no esté en Google Play, el APK que instalas en tu teléfono sale firmado con la **llave de pruebas de Android** (la misma que usa cualquier app en desarrollo). Android y Play Protect desconfían de ella y por eso salen avisos como «app no verificada» o «puede ser dañina».
+
+En cuanto existen los dos secretos de la Parte 1 (`ANDROID_KEYSTORE_BASE64` y `ANDROID_KEYSTORE_PASSWORD`), el flujo **Construir APK** se firma **solo** con tu llave propia, sin que hagas nada más. Antes de publicar comprueba que la firma sea la tuya y no la de pruebas; si no lo es, no publica.
+
+**Una sola cosa a tener en cuenta:** la primera vez que instales un APK firmado con tu llave, si ya tenías la app instalada con la firma anterior, Android dirá que hay un **conflicto** con la app existente. Desinstala «Mercaboot» (tus cuentas y datos están en la nube, no se pierden) e instala la nueva. Después, todas las versiones se instalan encima sin problema.
+
+**Lo que esto NO quita:** el aviso que pone el navegador al descargar cualquier `.apk` («este tipo de archivo puede dañar tu dispositivo») y el de Play Protect de las apps que no vienen de Google Play siguen existiendo, pero con la firma propia dejan de verse como una app anónima y desconocida. Para que desaparezcan del todo, la app tiene que estar en Google Play (Partes 2 y 3).
+
+---
+
 ## Parte 2 · Armar el AAB firmado (lo hago yo, o tú con un clic)
 
 Cuando ya estén los dos secretos en GitHub:

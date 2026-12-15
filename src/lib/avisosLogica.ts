@@ -113,7 +113,7 @@ export function mensajeDePrueba(r: ResultadoPrueba): MensajeDePrueba {
       return {
         tono: 'ok',
         titulo: '¡Listo, te lo mandamos!',
-        texto: 'Firebase aceptó el aviso. En unos segundos debe aparecer arriba de tu pantalla. Si trae el botón «Responder», escribe algo y envíalo: debe salir otro aviso que diga «¡Funciona!». Si no ves el aviso en un minuto, revisa la lista de abajo.',
+        texto: 'Firebase aceptó el aviso. En unos segundos debe aparecer arriba de tu pantalla. Si no ves el aviso en un minuto, revisa la lista de abajo.',
       };
     case 'web-mostrado':
       return {

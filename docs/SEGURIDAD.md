@@ -50,7 +50,7 @@ tienes que hacer tú (porque solo tú tienes esas cuentas).
 
 - ✅ `receta-ia`, `foto-a-productos`, `asesor-negocio` y `enviar-notificacion` **exigen sesión iniciada** (se comprueba el token de la persona; no basta la
   llave pública de la app).
-- ✅ **«Responder» desde el aviso** escribe el mensaje con la **sesión de la persona** (nunca con una llave de servidor): la base de datos aplica las mismas reglas de siempre (solo quien es parte del chat puede escribir, bloqueos y límites). Si la sesión ya no existe o algo falla, no se manda y la persona recibe un aviso que lo dice. Cada aviso se atiende una sola vez (no se duplica el envío).
+- ✅ **«Responder» desde el aviso** (solo con la app abierta desde la versión 25) escribe el mensaje con la **sesión de la persona** (nunca con una llave de servidor): la base de datos aplica las mismas reglas de siempre (solo quien es parte del chat puede escribir, bloqueos y límites). Si la sesión ya no existe o algo falla, no se manda y la persona recibe un aviso que lo dice. Cada aviso se atiende una sola vez (no se duplica el envío).
 - ✅ Las llaves (`ANTHROPIC_API_KEY`, `FCM_SERVICE_ACCOUNT`) viven **solo como secretos del servidor**. No están en la app ni en el
   código.
 - ✅ Hay **límites por persona** (por minuto, hora y día) y un tope diario para todos juntos: nadie puede gastar sin límite tu cuenta de IA.
