@@ -43,7 +43,7 @@ do $$
 begin
   if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'negocio_dias_al_dia' and policyname = 'dias_al_dia_ver') then
     create policy dias_al_dia_ver on public.negocio_dias_al_dia for select to authenticated
-      using (exists (select 1 from public.negocios n where n.id = negocio_id and n.dueno_id = auth.uid()));
+      using (exists (select 1 from public.negocios n where n.id = negocio_id and n.dueno_id = (select auth.uid())));
   end if;
 end $$;
 
