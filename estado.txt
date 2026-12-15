@@ -1,0 +1,10 @@
+resultado: success
+avance: version-sin-voz
+avisos-al-telefono: true
+firma: pruebas
+corrida: 32
+commit: 9620899a83285d51ef01323cad73ef632ac1fec1
+rama: version-sin-voz
+fecha: 2026-12-15T02:47:04Z
+config-lista: true
+pasos: nube=success instalar=success iconos=success tipos=success prebuild=success permisos-proyecto=success gradle=success apk=success permisos-apk=success release=success
